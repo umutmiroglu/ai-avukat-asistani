@@ -1,0 +1,109 @@
+<h2>Demo Tasarımı — Tam Görünüm</h2>
+<p class="subtitle">Onaylarsan bu spec'e dönüşüyor. Değiştirmek istediğin var mı?</p>
+
+<div class="section">
+  <h3>Kullanıcı Akışı</h3>
+  <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:1.25rem;font-size:0.83rem;line-height:2">
+    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+      <div style="background:#1a1d27;border:1px solid #c9a84c33;border-radius:6px;padding:0.4rem 0.8rem;color:#c9a84c">📋 Form doldur</div>
+      <div style="color:#555">→</div>
+      <div style="background:#1a1d27;border:1px solid #2a2d3a;border-radius:6px;padding:0.4rem 0.8rem;color:#aaa">🔀 Dal tespiti <span style="font-size:0.72rem;color:#666">(Groq 8B)</span></div>
+      <div style="color:#555">→</div>
+      <div style="background:#1a1d27;border:1px solid #2a2d3a;border-radius:6px;padding:0.4rem 0.8rem;color:#aaa">⚖️ Yargılama <span style="font-size:0.72rem;color:#666">(Gemini Flash)</span></div>
+      <div style="color:#555">→</div>
+      <div style="background:#1a1d27;border:1px solid #2a2d3a;border-radius:6px;padding:0.4rem 0.8rem;color:#aaa">🔍 İnceleme <span style="font-size:0.72rem;color:#666">(Gemini Flash)</span></div>
+      <div style="color:#555">→</div>
+      <div style="background:#1a1d27;border:1px solid #2a5a35;border-radius:6px;padding:0.4rem 0.8rem;color:#7affaa">📄 Hukuki Dossier</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Input — Yapılandırılmış Form (6 Alan)</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#c9a84c;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Davacı Bilgisi</div>
+      <div style="color:#888">Ad, talep edilen miktar/hak</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#c9a84c;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Davalı Bilgisi</div>
+      <div style="color:#888">Ad, savunması / iddiası</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#c9a84c;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Olay Özeti</div>
+      <div style="color:#888">Ne oldu, ne zaman, nasıl</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#c9a84c;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Talep</div>
+      <div style="color:#888">Müvekkil ne istiyor?</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#c9a84c;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Mevcut Deliller</div>
+      <div style="color:#888">Belgeler, tanıklar, kayıtlar</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#c9a84c;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Karşı Taraf Argümanları</div>
+      <div style="color:#888">Bilinen savunma / itirazlar</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Output — Hukuki Dossier (4 Bölüm)</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+    <div style="background:#0f1117;border:1px solid #2a5a35;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#7affaa;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">1 — Analiz Raporu</div>
+      <div style="color:#888">Güçlü/zayıf taraflar, riskler, kazanma ihtimali</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a5a35;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#7affaa;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">2 — Dilekçe Taslağı</div>
+      <div style="color:#888">Biçimsel, madde numaralı, imzaya hazır taslak</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a5a35;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#7affaa;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">3 — Dava Stratejisi</div>
+      <div style="color:#888">Öne çıkarılacak argümanlar, karşı taraf itiraz tahmini</div>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a5a35;border-radius:6px;padding:0.75rem;font-size:0.8rem">
+      <div style="color:#7affaa;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">4 — Emsal Kararlar</div>
+      <div style="color:#888">Gerçek Yargıtay/UYAP kararları, numarasıyla</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Teknik Değişiklikler</h3>
+  <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:1.25rem">
+    <table style="width:100%;font-size:0.8rem;border-collapse:collapse">
+      <tr style="color:#666;font-size:0.72rem;letter-spacing:0.05em">
+        <th style="text-align:left;padding:0.4rem 0;width:35%">Dosya</th>
+        <th style="text-align:left;padding:0.4rem 0">Değişiklik</th>
+      </tr>
+      <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+        <td style="padding:0.5rem 0"><code>crews/llms.py</code></td>
+        <td style="padding:0.5rem 0">llm_analiz → <code>gemini/gemini-2.0-flash-exp</code></td>
+      </tr>
+      <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+        <td style="padding:0.5rem 0"><code>crews/dilekce.py</code> <span style="color:#c9a84c">yeni</span></td>
+        <td style="padding:0.5rem 0">Hukuki Dossier crew — 4 bölümlü çıktı üretir</td>
+      </tr>
+      <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+        <td style="padding:0.5rem 0"><code>router.py</code></td>
+        <td style="padding:0.5rem 0">Son adım dilekce.calistir() çağrısı eklenir</td>
+      </tr>
+      <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+        <td style="padding:0.5rem 0"><code>app.py</code></td>
+        <td style="padding:0.5rem 0">Yapılandırılmış form + 4 bölümlü çıktı UI + PDF export</td>
+      </tr>
+      <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+        <td style="padding:0.5rem 0"><code>.env</code></td>
+        <td style="padding:0.5rem 0">GEMINI_API_KEY eklenir</td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<div style="background:#101e14;border:1px solid #2a5a35;border-radius:8px;padding:1rem;font-size:0.83rem;color:#aaa;line-height:1.7">
+  ✅ Mevcut mimari (routing, yargilama, inceleme, yargi-mcp, ChromaDB) tamamen korunur.<br>
+  ✅ Sadece llm_analiz modeli + yeni dilekce crew + app.py formu değişir.<br>
+  ✅ Demo riski sıfır: Gemini'de günlük limit yok.
+</div>

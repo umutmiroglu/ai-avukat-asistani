@@ -1,0 +1,68 @@
+# tests/test_dilekce.py
+from unittest.mock import MagicMock, patch
+
+
+@patch("crews.dilekce._yargi_mcp_baglanti", return_value=(None, []))
+@patch("crews.dilekce.Crew")
+def test_calistir_donusu_string_olmali(mock_crew_cls, mock_mcp):
+    from crews.dilekce import calistir
+
+    mock_crew = MagicMock()
+    mock_crew.kickoff.return_value = "## BÖLÜM 1 — ANALİZ RAPORU\ntest"
+    mock_crew_cls.return_value = mock_crew
+
+    sonuc = calistir("dava metni", "nihai karar")
+    assert isinstance(sonuc, str)
+    assert len(sonuc) > 0
+
+
+@patch("crews.dilekce._yargi_mcp_baglanti", return_value=(None, []))
+@patch("crews.dilekce.Crew")
+def test_calistir_dava_metni_ve_nihai_karar_alir(mock_crew_cls, mock_mcp):
+    from crews.dilekce import calistir
+
+    mock_crew = MagicMock()
+    mock_crew.kickoff.return_value = "dossier"
+    mock_crew_cls.return_value = mock_crew
+
+    # Hata vermeden çalışmalı
+    sonuc = calistir("dava metni örneği", "kilitlenmiş hüküm örneği")
+    assert mock_crew.kickoff.called
+
+
+def test_dossier_to_docx_gecerli_bytes_doner():
+    """dossier_to_docx() geçerli .docx bytes döndürmeli (4 bölüm + disclaimer)."""
+    from crews.dilekce import dossier_to_docx
+    from docx import Document
+    import io
+
+    dossier = (
+        "## BÖLÜM 1 — ANALİZ RAPORU\n"
+        "Güçlü taraf: TKHK md. 11 uyarınca iade hakkı mevcuttur.\n\n"
+        "## BÖLÜM 2 — DİLEKÇE TASLAĞI\n"
+        "Ankara Mahkemesi Sayın Başkanlığına...\n\n"
+        "## BÖLÜM 3 — DAVA STRATEJİSİ\n"
+        "Argüman 1: Teslimat yapılmamıştır.\n\n"
+        "## BÖLÜM 4 — EMSAL KARARLAR\n"
+        "Yargıtay 13. HD 2023/1234\n"
+    )
+
+    sonuc = dossier_to_docx(dossier)
+
+    # Geçerli bytes mı?
+    assert isinstance(sonuc, bytes)
+    assert len(sonuc) > 500  # boş docx ~4KB
+
+    # python-docx ile açılabiliyor mu?
+    doc = Document(io.BytesIO(sonuc))
+    paragraflar = [p.text for p in doc.paragraphs if p.text.strip()]
+
+    # Ana başlık var mı?
+    assert any("JUS DİGİTALİS" in p for p in paragraflar)
+
+    # 4 bölüm başlığı var mı?
+    for n in range(1, 5):
+        assert any(f"BÖLÜM {n}" in p for p in paragraflar), f"BÖLÜM {n} bulunamadı"
+
+    # Disclaimer var mı?
+    assert any("yapay zeka" in p.lower() for p in paragraflar)

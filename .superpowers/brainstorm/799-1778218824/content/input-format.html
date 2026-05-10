@@ -1,0 +1,37 @@
+<h2>Avukat sisteme ne giriyor?</h2>
+<p class="subtitle">Input ne kadar yapılandırılmış olursa çıktı o kadar iyi olur — ama sürtüşme de artar.</p>
+
+<div class="options">
+  <div class="option" data-choice="serbest_metin" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Serbest Metin (Şu Anki Hali)</h3>
+      <p>Avukat dava hikayesini tek kutucuğa yazar — hem davacı tarafı hem karşı taraf savunmasını. Sürtüşme sıfır. Ama çıktı kalitesi verilen bilginin kalitesiyle sınırlı.</p>
+    </div>
+  </div>
+  <div class="option" data-choice="yapilandirilmis" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Yapılandırılmış Form</h3>
+      <p>Ayrı ayrı alanlar: Davacı bilgisi / Davalı bilgisi / Olay özeti / Talep / Mevcut deliller / Karşı taraf argümanları. Avukat 5 dk doldurur, çıktı çok daha isabetli olur.</p>
+    </div>
+  </div>
+  <div class="option" data-choice="dosya_yukleme" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Dosya Yükleme</h3>
+      <p>Avukat PDF/Word dosya yükler (dava dilekçesi, sözleşme, tutanak). Sistem okur, analiz eder. Gerçek avukatlık pratiğine en yakın — ama teknik olarak daha karmaşık.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:2rem">
+  <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:1.25rem">
+    <div style="font-size:0.75rem;letter-spacing:0.08em;color:#c9a84c;text-transform:uppercase;margin-bottom:0.75rem">Demo için öneri</div>
+    <p style="font-size:0.85rem;color:#aaa;line-height:1.7">
+      <strong style="color:#e8e6e1">B (Yapılandırılmış Form)</strong> — Demo'da avukat formu dolduruyor, sistem anlık analiz + dilekçe taslağı + strateji + emsal listesi üretiyor.
+      Hem "wow" etkisi var hem kontrol edilebilir bir deneyim sunuyor.
+      Dosya yükleme ilerleyen sürüme bırakılabilir.
+    </p>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<h2>Demo mu, Beta mı — önce hangisi?</h2>
+<p class="subtitle">İkisi farklı şeyler. Hangisi için ne gerektiğini görelim.</p>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">🎯 Demo — 1-2 Hafta</div>
+    <div class="mockup-body" style="font-size:0.83rem;line-height:1.8;color:#bbb">
+      <ul style="padding-left:1rem">
+        <li>Tek, mükemmel senaryoyu gösterir</li>
+        <li>Giriş gerektirmez</li>
+        <li>Çıktı PDF'e aktarılabilir</li>
+        <li>Yapılandırılmış form → Hukuki Dossier</li>
+        <li>Avukata / yatırımcıya gösterme amaçlı</li>
+      </ul>
+      <div style="margin-top:1rem;padding:0.75rem;background:#1a1d27;border-radius:6px;border:1px solid #2a3a5a">
+        <span style="color:#7aadff;font-size:0.78rem">Eksik olan:</span>
+        <ul style="padding-left:1rem;margin-top:0.5rem;color:#888;font-size:0.78rem">
+          <li>Kullanıcı girişi yok</li>
+          <li>Tarihçe / geçmiş dava yok</li>
+          <li>Hata toleransı minimal</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">🚀 Beta — 1-2 Ay</div>
+    <div class="mockup-body" style="font-size:0.83rem;line-height:1.8;color:#bbb">
+      <ul style="padding-left:1rem">
+        <li>Gerçek avukatlar gerçek davalarla kullanır</li>
+        <li>Kullanıcı girişi + kişisel dava geçmişi</li>
+        <li>Word/PDF çıktı indirme</li>
+        <li>Birden fazla hukuk dalı (tüketici + ticaret + ...)</li>
+        <li>Geri bildirim mekanizması</li>
+      </ul>
+      <div style="margin-top:1rem;padding:0.75rem;background:#1a1d27;border-radius:6px;border:1px solid #2a5a35">
+        <span style="color:#7affaa;font-size:0.78rem">Ek gereksinimler:</span>
+        <ul style="padding-left:1rem;margin-top:0.5rem;color:#888;font-size:0.78rem">
+          <li>Auth sistemi (login)</li>
+          <li>Veritabanı (dava geçmişi)</li>
+          <li>Hata yönetimi + retry</li>
+          <li>Rate limit çözümü (Groq ötesi)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="options" style="margin-top:1.5rem">
+  <div class="option" data-choice="demo_once" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Önce Demo, sonra Beta</h3>
+      <p>1-2 haftada çalışan demo çıkar, avukatlara/yatırımcılara göster, geri bildirimle beta'yı şekillendir.</p>
+    </div>
+  </div>
+  <div class="option" data-choice="direkt_beta" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Direkt Beta Hedefle</h3>
+      <p>Demo yapmadan doğrudan 2-3 avukatla kapalı beta başlat. Demo gereksiz — gerçek kullanım verisi çok daha değerli.</p>
+    </div>
+  </div>
+</div>

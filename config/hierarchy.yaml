@@ -1,0 +1,36 @@
+# config/hierarchy.yaml
+# Yeni dal eklemek için bu dosyaya yeni bir blok ekle — Python koduna dokunma.
+
+dallar:
+  tuketici:
+    isim: "Tüketici Hukuku"
+    alt_hakim: "Kıdemli Tüketici Hukuku Hakimi"
+    alt_dallar:
+      eticaret:
+        isim: "E-Ticaret Uyuşmazlıkları"
+        ilk_derece_hakim: "E-Ticaret İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "6502 sayılı Tüketicinin Korunması Hakkında Kanun"
+          - "TBK md. 207-231"
+      ayipli_urun:
+        isim: "Ayıplı Ürün / Hizmet"
+        ilk_derece_hakim: "Ayıplı Ürün İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "6502 sayılı Kanun md. 56-63"
+          - "TBK md. 219"
+
+  ticaret:
+    isim: "Ticaret Hukuku"
+    alt_hakim: "Kıdemli Ticaret Hakimi"
+    alt_dallar:
+      sirketler:
+        isim: "Şirketler Hukuku"
+        ilk_derece_hakim: "Şirketler İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "TTK md. 124-644"
+      sozlesme:
+        isim: "Ticari Sözleşme Uyuşmazlıkları"
+        ilk_derece_hakim: "Ticari Sözleşme Hakimi"
+        ilgili_kanunlar:
+          - "TBK md. 1-82"
+          - "TTK md. 19-20"

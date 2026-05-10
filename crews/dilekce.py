@@ -1,0 +1,422 @@
+# crews/dilekce.py
+"""
+Hukuki Dossier Crew.
+Girdi : dava_metni (str) + nihai_karar (str)
+Cikis : 4 bolumlü Hukuki Dossier (str)
+
+Bolumler:
+  ## BÖLÜM 1 — ANALİZ RAPORU
+  ## BÖLÜM 2 — DİLEKÇE TASLAĞI
+  ## BÖLÜM 3 — DAVA STRATEJİSİ
+  ## BÖLÜM 4 — EMSAL KARARLAR   ← LLM DEĞİL, Python üretir; sıfır halüsinasyon
+"""
+import io
+import json
+import re
+from textwrap import dedent
+from crewai import Agent, Crew, Process, Task
+from crews.llms import llm_analiz
+from crews.tools import MevzuatAramaAraci
+
+DISCLAIMER = (
+    "Bu içerik yapay zeka tarafından üretilmiş bir taslaktır ve hukuki tavsiye "
+    "niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından "
+    "incelenmesi ve onaylanması zorunludur."
+)
+
+
+def dossier_to_docx(dossier_text: str) -> bytes:
+    """
+    Dossier metnini Word (.docx) formatına dönüştürür.
+    Geçici dosya oluşturmaz; bytes olarak döndürür.
+    """
+    from docx import Document
+    from docx.shared import Pt, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    doc = Document()
+
+    # Ana başlık
+    baslik = doc.add_heading("JUS DİGİTALİS — HUKUKİ DOSSİER", level=1)
+    baslik.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    # Dossier'i bölümlere ayır: "## BÖLÜM N — BAŞLIK\nİçerik"
+    parcalar = re.split(r"(## BÖLÜM \d+ —[^\n]*)", dossier_text)
+    # parcalar: ['', '## BÖLÜM 1 — ANALİZ RAPORU', 'içerik', '## BÖLÜM 2 — ...', ...]
+
+    i = 0
+    bolum_eklendi = False
+    while i < len(parcalar):
+        parca = parcalar[i].strip()
+        if re.match(r"## BÖLÜM \d+ —", parca):
+            # Başlığı temizle: "## BÖLÜM 1 — ANALİZ RAPORU" → "BÖLÜM 1 — ANALİZ RAPORU"
+            temiz_baslik = parca.lstrip("#").strip()
+            doc.add_heading(temiz_baslik, level=2)
+            bolum_eklendi = True
+            # Bir sonraki parça bu bölümün içeriği
+            if i + 1 < len(parcalar):
+                icerik = parcalar[i + 1].strip()
+                if icerik:
+                    for satir in icerik.split("\n"):
+                        satir = satir.strip()
+                        if satir:
+                            doc.add_paragraph(satir)
+                i += 2
+            else:
+                i += 1
+        else:
+            # Bölüm başlığı olmayan metin (nadir — bölüm yoksa tamamı buraya gelir)
+            if parca and not bolum_eklendi:
+                doc.add_paragraph(parca)
+            i += 1
+
+    # Disclaimer
+    doc.add_paragraph("")
+    dis = doc.add_paragraph(DISCLAIMER)
+    dis.runs[0].italic = True
+    dis.runs[0].font.color.rgb = RGBColor(0x88, 0x88, 0x88)
+    dis.runs[0].font.size = Pt(9)
+
+    buf = io.BytesIO()
+    doc.save(buf)
+    buf.seek(0)
+    return buf.read()
+
+
+def _bekle(_):
+    pass  # Rate limit icin gerekiyordu; Together AI'da gerekmiyor
+
+
+def _yargi_mcp_baglanti(tool_names: list):
+    """
+    Yargi-MCP STDIO sunucusuna baglanir, istenen araclari dondurur.
+    Basarisiz olursa bos liste dondurur (ChromaDB fallback).
+    Donenler: (adapter | None, [tool, ...])
+    """
+    try:
+        from mcp import StdioServerParameters
+        from crewai_tools import MCPServerAdapter
+        adapter = MCPServerAdapter(
+            StdioServerParameters(command="yargi-mcp", args=[]),
+            *tool_names,
+            connect_timeout=30,
+        )
+        araclar = adapter.tools
+        print(f"[Yargi MCP] {len(araclar)} canli mahkeme karari araci baglandi.")
+        return adapter, araclar
+    except Exception as hata:
+        print(f"[UYARI] Yargi MCP baglanamadi ({hata}) — sadece ChromaDB kullaniliyor.")
+        return None, []
+
+
+def _alan_degerini_al(dava_metni: str, etiket: str) -> str:
+    """'ETİKET: değer' formatındaki form alanının değerini döndürür."""
+    pat = re.compile(
+        r'(?:^|\n)' + re.escape(etiket) + r'\s*[:\-]?\s*(.+?)(?=\n[A-ZÇĞİÖŞÜ]{3}|\Z)',
+        re.IGNORECASE | re.DOTALL,
+    )
+    m = pat.search(dava_metni)
+    return m.group(1).strip()[:300] if m else ""
+
+
+def _sorgular_olustur(dava_metni: str, nihai_karar: str) -> list[str]:
+    """
+    Bedesten için anlamlı hukuki sorgular üretir.
+    - Dava metninin ham formu (DAVACI:/DAVALI: etiketleri) değil, içerik kullanılır.
+    - Nihai karardan kanun maddeleri çekilir.
+    """
+    # Kanun maddesi referanslarini nihai karardan çek (en güvenilir kaynak)
+    madde_pat = re.compile(
+        r'\b(?:(?:TKHK|TMK|TBK|TTK|HMK|CMK|İYUK)\s*(?:md\.?\s*)?\d+|'
+        r'(?:md\.?|madde)\s*\d+)\b',
+        re.IGNORECASE,
+    )
+    maddeler = list(dict.fromkeys(madde_pat.findall(nihai_karar)))
+
+    # Dava metninden anlamlı içerik alanlarını çek (form etiketlerini atla)
+    olay = _alan_degerini_al(dava_metni, "OLAY ÖZETİ")
+    talep = _alan_degerini_al(dava_metni, "TALEP")
+
+    # Etiket temizleme: dava_metni etiket içermiyorsa tamamını kullan
+    if not olay:
+        # Etiket satırlarını at, kalan metni al
+        temiz = re.sub(
+            r'^(DAVACI|DAVALI|OLAY\s*ÖZETİ|TALEP|DELİLLER|KARŞI\s*TARAF)[^\n]*\n?',
+            '', dava_metni, flags=re.IGNORECASE | re.MULTILINE,
+        )
+        olay = re.sub(r'\s+', ' ', temiz).strip()[:200]
+
+    sorgular = []
+
+    # Sorgu 1 — en spesifik: talep (davacının tam isteği)
+    if talep:
+        sorgular.append(re.sub(r'\s+', ' ', talep)[:150])
+
+    # Sorgu 2 — orta spesifik: olay özeti kısası
+    if olay:
+        # İlk 120 karakter yerine en anlamlı 3-8 kelimelik çekirdeği al
+        kelimeler = re.findall(r'[A-ZÇĞİÖŞÜa-zçğıişöşü]{4,}', olay)
+        ozet_sorgu = ' '.join(kelimeler[:8])
+        if ozet_sorgu:
+            sorgular.append(ozet_sorgu)
+
+    # Sorgu 3 — geniş fallback: kanun maddeleri (her zaman bir şey döndürür ama
+    # alakasız olabilir; sadece yukarıdakiler boş kalırsa ulaşılır)
+    if maddeler:
+        sorgular.append(" ".join(maddeler[:3]))
+
+    # Hiç sorgu üretilemezse nihai kararın ilk cümlesini kullan
+    if not sorgular:
+        cumle = re.search(r'[A-ZÇĞİÖŞÜa-zçğışöşü][^.!?]{20,}[.!?]', nihai_karar)
+        if cumle:
+            sorgular.append(cumle.group(0)[:200])
+
+    return list(dict.fromkeys(sorgular))[:3]
+
+
+def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list) -> str:
+    """
+    Bedesten'den GERÇEK mahkeme kararlarini ceker, Python ile formatlar.
+    LLM hic devreye girmez — sifir halusinasyon garantisi.
+
+    Dondurur: '## BÖLÜM 4 — EMSAL KARARLAR' ile baslayan hazir string.
+    """
+    BASLIK = "## BÖLÜM 4 — EMSAL KARARLAR"
+
+    if not yargi_araclar:
+        return f"{BASLIK}\n\nEmsal karar servisi (yargi-mcp) bu oturumda baglanti kuramadi."
+
+    bedesten = next(
+        (t for t in yargi_araclar if "bedesten" in t.name.lower()),
+        None,
+    )
+    if bedesten is None:
+        return f"{BASLIK}\n\nBedesten araci bu oturumda mevcut degil."
+
+    sorgular = _sorgular_olustur(dava_metni, nihai_karar)
+    print(f"[Emsal] {len(sorgular)} sorgu deneniyor: {sorgular}")
+
+    kararlar = []
+    for sorgu in sorgular:
+        try:
+            ham = bedesten._run(
+                phrase=sorgu,
+                court_types=["YARGITAYKARARI"],
+            )
+            veri = json.loads(ham)
+            decisions = veri.get("decisions", [])
+            print(f"[Emsal] '{sorgu[:60]}' → {len(decisions)} karar (Yargıtay filtreli)")
+            if decisions:
+                kararlar = decisions
+                break
+        except Exception as e:
+            print(f"[Emsal] Sorgu hatasi ('{sorgu[:60]}'): {e}")
+            continue
+
+    if not kararlar:
+        return (
+            f"{BASLIK}\n\n"
+            "Otomatik emsal araması sonuç vermedi.\n"
+            "Sorgular: " + " | ".join(f'"{s[:60]}"' for s in sorgular)
+        )
+
+    satirlar = [BASLIK, ""]
+    for i, k in enumerate(kararlar[:6], 1):
+        karar_no  = k.get("kararNo", "—")
+        esas_no   = k.get("esasNo", "—")
+        daire     = k.get("birimAdi", "—")
+        tarih     = k.get("kararTarihiStr", "—")
+        tur       = k.get("itemType", {}).get("description", "Mahkeme Kararı")
+
+        satirlar.append(f"{i}. {tur} — {daire}")
+        satirlar.append(f"   Karar No : {karar_no}  |  Esas No : {esas_no}")
+        satirlar.append(f"   Tarih    : {tarih}")
+        satirlar.append("")
+
+    satirlar.append(
+        f"Kaynak: Bedesten (adalet.gov.tr) — {len(kararlar[:6])} karar listelendi."
+    )
+    return "\n".join(satirlar)
+
+
+def calistir(dava_metni: str, nihai_karar: str) -> str:
+    """
+    Hukuki Dossier oturumunu calistirir.
+    Dondrulen deger: 4 bolumlü dossier belgesi (string).
+    """
+    mevzuat_araci = MevzuatAramaAraci()
+
+    _mcp, yargi_araclar = _yargi_mcp_baglanti([
+        "search_bedesten_unified",
+        "search_emsal_detailed_decisions",
+    ])
+
+    # BÖLÜM 4 Python tarafından üretilir — LLM'e bırakılmaz
+    emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar)
+
+    try:
+        uzman = Agent(
+            role="Kıdemli Hukuk Danışmanı",
+            goal=dedent("""\
+                Verilen dava dosyasını ve mahkeme kararını yorumlayarak avukata
+                kullanıma hazır, özlü ve özgün üç belge hazırlamak.
+                KURALLAR:
+                - Kanun metnini kopyalama; madde numarasını ver, yorumunu yaz.
+                - Aynı cümleyi veya fikri iki kez yazma.
+                - Köşeli parantez [] bırakma; dava metnindeki gerçek ad/tarih/yer kullan.
+                - Her bölümü verilen başlıkla başlat, başka başlık ekleme.
+            """),
+            backstory=dedent("""\
+                İstanbul Barosu'na kayıtlı, tüketici ve sözleşme hukukunda
+                uzmanlaşmış 20 yıllık kıdemli avukatsın. Mahkeme dilini
+                yerinde kullanır, gereksiz tekrardan kaçınırsın.
+                MevzuatAramaAraci ile mevzuat okur, bellekten madde metni üretmezsin.
+            """),
+            verbose=True,
+            allow_delegation=False,
+            llm=llm_analiz,
+            tools=[mevzuat_araci],
+        )
+
+        analiz_gorevi = Task(
+            description=dedent(f"""\
+                Aşağıdaki dava dosyasını ve nihai mahkeme kararını oku.
+                İlgili kanun maddelerini MevzuatAramaAraci ile ara.
+
+                DAVA METNİ:
+                {dava_metni}
+
+                NİHAİ KARAR:
+                {nihai_karar}
+
+                Tam olarak şu başlıkla başla:
+                ## BÖLÜM 1 — ANALİZ RAPORU
+
+                Sonra şu üç maddeyi yaz — her madde için 2-4 cümle, kanun metnini
+                kopyalama, kendi yorumunu yaz:
+
+                **1. Güçlü Taraflar**
+                Davacının elindeki en güçlü 2-3 hukuki argümanı listele.
+                Her argüman için: hangi madde (no ile) + neden güçlü olduğu.
+
+                **2. Zayıf Taraflar ve Riskler**
+                Davanın zayıf noktalarını ve karşı tarafın kullanabileceği
+                açıkları listele. Spesifik ol — "belirsizlik var" değil,
+                "ispat yükü X nedenle davacıda" gibi.
+
+                **3. Tahmini Kazanma İhtimali**
+                %0-100 arası somut tahmin ver ve tek paragrafta gerekçele.
+                Hem destekleyen hem zayıflatan faktörleri say.
+            """),
+            expected_output=dedent("""\
+                '## BÖLÜM 1 — ANALİZ RAPORU' ile başlayan Türkçe rapor.
+                3 numaralı başlık içermeli. Her biri 2-4 özgün cümle,
+                kanun metni kopyası yok, tekrar yok.
+            """),
+            agent=uzman,
+            callback=_bekle,
+        )
+
+        dilekce_gorevi = Task(
+            description=dedent(f"""\
+                Analiz raporunu ve orijinal dava metnini kullanarak
+                mahkemeye sunulmaya hazır resmi dilekçe taslağı yaz.
+
+                DAVA METNİNDEKİ BİLGİLER (bunları doldur, köşeli parantez bırakma):
+                {dava_metni}
+
+                Tam olarak şu başlıkla başla:
+                ## BÖLÜM 2 — DİLEKÇE TASLAĞI
+
+                Sonra resmi dilekçe formatını kullan:
+
+                [İlgili mahkeme adı] MAHKEMESİ SAYIN BAŞKANLIĞINA
+
+                DAVACI      : [dava metninden gerçek ad ve adres]
+                VEKİLİ      : (varsa)
+                DAVALI      : [dava metninden gerçek ad ve adres]
+                KONU        : [tek cümle — somut talep]
+                AÇIKLAMALAR : (aşağıda)
+
+                OLGULAR:
+                1. [tarihe göre sıralı olay özeti — dava metnindeki bilgileri kullan]
+                2. ...
+                3. ...
+
+                HUKUKİ DAYANAK:
+                - [Kanun adı] [madde no]: [bu maddenin davaya nasıl uygulandığı — 1 cümle]
+                - ...
+
+                SONUÇ VE İSTEM:
+                [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.]
+
+                Saygılarımla,
+                [Tarih]
+                [Davacı adı / Avukat adı]
+            """),
+            expected_output=dedent("""\
+                '## BÖLÜM 2 — DİLEKÇE TASLAĞI' ile başlayan resmi Türkçe dilekçe.
+                Köşeli parantez yok, gerçek kişi adları doldurulmuş,
+                kanun madde numaraları mevcut.
+            """),
+            agent=uzman,
+            context=[analiz_gorevi],
+            callback=_bekle,
+        )
+
+        strateji_gorevi = Task(
+            description=dedent("""\
+                Analiz raporundaki tespitleri kullanarak avukat için
+                somut bir dava stratejisi yaz.
+
+                Tam olarak şu başlıkla başla:
+                ## BÖLÜM 3 — DAVA STRATEJİSİ
+
+                **A. Üç Ana Argüman**
+                Her argüman için şu formatı kullan:
+                → Argüman: [tek cümle — ne iddia ediyoruz]
+                   Dayanak: [Kanun no + madde no]
+                   Neden güçlü: [1-2 cümle — bu argüman neden kazandırır]
+
+                **B. Karşı Tarafın Savunması ve Yanıtlar**
+                Karşı tarafın öne süreceği 2-3 itiraza karşı somut yanıt ver.
+                Her itiraz için:
+                → İtiraz: [karşı tarafın argümanı]
+                   Yanıt: [hukuki çürütme — madde no veya delil ile]
+
+                **C. Delil Öncelikleri**
+                En kritik 3 delilin adını yaz ve her birinin hangi
+                argümanı desteklediğini tek cümleyle açıkla.
+
+                KURAL: Analiz raporundaki cümleleri tekrar yazma.
+                Her fikir bu bölümde yalnızca bir kez geçmeli.
+            """),
+            expected_output=dedent("""\
+                '## BÖLÜM 3 — DAVA STRATEJİSİ' ile başlayan Türkçe strateji belgesi.
+                A/B/C bölümleri mevcut, tekrar yok, her argüman özgün.
+            """),
+            agent=uzman,
+            context=[analiz_gorevi],
+            callback=_bekle,
+        )
+
+        crew = Crew(
+            agents=[uzman],
+            tasks=[analiz_gorevi, dilekce_gorevi, strateji_gorevi],
+            process=Process.sequential,
+            verbose=True,
+        )
+        crew.kickoff(inputs={})
+
+        parcalar = []
+        for task in [analiz_gorevi, dilekce_gorevi, strateji_gorevi]:
+            if task.output and task.output.raw:
+                parcalar.append(task.output.raw)
+
+        # BÖLÜM 4 dogrudan eklenir — LLM dokunmamis, gercek Bedesten verisi
+        parcalar.append(emsal_bolumu)
+
+        return "\n\n".join(parcalar) if parcalar else ""
+    finally:
+        if _mcp is not None:
+            _mcp.stop()

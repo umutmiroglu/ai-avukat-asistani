@@ -1,0 +1,213 @@
+# crews/yargilama.py
+"""
+Ilk Derece Hakim + Tuketici Avukati + Karsi Avukat.
+Akis: Hakim on degerlendirme -> iki avukat arguman -> Hakim ilk karar.
+Cikis: Ilk derece karar metni (str)
+"""
+import time
+from textwrap import dedent
+from crewai import Agent, Crew, Process, Task
+from crews.llms import llm_analiz
+from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
+
+
+def _bekle(_):
+    pass  # Groq TPM limiti icin gerekiyordu; Gemini'de rate limit yok
+
+
+def _yargi_mcp_baglanti(tool_names: list[str]):
+    """
+    Yargi-MCP STDIO sunucusuna baglanir, istenen araclari dondurur.
+    Basarisiz olursa bos liste dondurur (ChromaDB fallback).
+    Donenler: (adapter | None, [tool, ...])
+    """
+    try:
+        from mcp import StdioServerParameters
+        from crewai_tools import MCPServerAdapter
+        adapter = MCPServerAdapter(
+            StdioServerParameters(command="yargi-mcp", args=[]),
+            *tool_names,
+            connect_timeout=30,
+        )
+        araclar = adapter.tools
+        print(f"[Yargi MCP] {len(araclar)} canli mahkeme karari araci baglandi.")
+        return adapter, araclar
+    except Exception as hata:
+        print(f"[UYARI] Yargi MCP baglanamaadi ({hata}) — sadece ChromaDB kullaniliyor.")
+        return None, []
+
+
+def calistir(
+    dava_metni: str,
+    ilk_derece_hakim_isim: str,
+    kanunlar: list,
+    dal: str = "tuketici",  # API uyumlulugu icin korundu
+) -> str:
+    """
+    Ilk derece yargilama oturumunu calistirir.
+    Dondrulen deger: ilk derece karar belgesi (string).
+    """
+    kanun_listesi = "\n".join(f"  - {k}" for k in kanunlar)
+    mevzuat_araci = MevzuatAramaAraci()
+
+    _mcp, yargi_araclar = _yargi_mcp_baglanti([
+        "search_bedesten_unified",
+        "search_emsal_detailed_decisions",
+    ])
+    tum_araclar = [mevzuat_araci] + sanitize_mcp_tools(yargi_araclar)
+
+    try:
+        ilk_derece_hakim = Agent(
+            role=ilk_derece_hakim_isim,
+            goal=dedent("""\
+                Davay tarafsiz bicimde degerlendirip her iki avukati dinleyerek
+                gerekçeli bir ilk derece karari vermek.
+                Kanun metni icin MevzuatAramaAraci, emsal Yargitay/UYAP kararlari
+                icin search_bedesten_unified veya search_emsal_detailed_decisions kullan.
+            """),
+            backstory=dedent(f"""\
+                {ilk_derece_hakim_isim} olarak gorev yapan, ilgili hukuk alaninda
+                15 yillik deneyime sahip uzman bir hakimsin.
+                Kararlarinda delil ustunlugu ilkesini ve hakkaniyet dengesini gozetirsin.
+                Bellekten kanun maddeleri veya emsal uretmezsin; araclari kullanarak
+                buldugun mevzuati ve Yargitay kararlarini dogrudan alintilarsın.
+            """),
+            verbose=True,
+            allow_delegation=False,
+            llm=llm_analiz,
+            tools=tum_araclar,
+        )
+
+        tuketici_avukati = Agent(
+            role="Tuketici / Davaci Haklari Avukati",
+            goal=dedent("""\
+                Davaci lehine en guclu hukuki argumani olusturmak.
+                Kanun metni icin MevzuatAramaAraci, emsal Yargitay/UYAP kararlari
+                icin search_bedesten_unified veya search_emsal_detailed_decisions kullan.
+            """),
+            backstory=dedent("""\
+                Tuketici ve davaci haklari alaninda uzmanlasmis, 12 yillik
+                deneyimli bir avukatsin. Delilleri sistematik sunar,
+                kanun maddelerini ve emsal Yargitay kararlarini davaci lehine
+                yorumlarsın. Bellekten hukuki kaynak uretmezsin; araclari kullan.
+            """),
+            verbose=True,
+            allow_delegation=False,
+            llm=llm_analiz,
+            tools=tum_araclar,
+        )
+
+        karsi_avukat = Agent(
+            role="Davali / Satici Avukati",
+            goal=dedent("""\
+                Davali lehine tum itirazlari ortaya koyup davay dusurmek.
+                Kanun metni icin MevzuatAramaAraci, emsal Yargitay/UYAP kararlari
+                icin search_bedesten_unified veya search_emsal_detailed_decisions kullan.
+            """),
+            backstory=dedent("""\
+                Kurumsal ve ticari hukukta uzmanlasmis, agresif bir savunma
+                avukatisın. Ispat yuku eksikliklerini bulur, alternatif
+                hukuki yorumlar uretirsin. Bellekten hukuki kaynak uretmezsin;
+                emsal kararlari araclari kullanarak bulursun.
+            """),
+            verbose=True,
+            allow_delegation=False,
+            llm=llm_analiz,
+            tools=tum_araclar,
+        )
+
+        on_degerlendirme = Task(
+            description=dedent(f"""\
+                ## On Degerlendirme
+
+                Asagidaki davay incele:
+                {dava_metni}
+
+                Ilgili mevzuat basliklari (aramanizi yonlendirmek icin):
+                {kanun_listesi}
+
+                MevzuatAramaAraci ile kanun maddelerini, search_bedesten_unified
+                veya search_emsal_detailed_decisions ile emsal kararlari ara,
+                sonra tarafsiz bir on degerlendirme yap:
+                1. Uyusmazligin ozeti
+                2. Uygulanacak hukuki normlar (kanun maddesi numarasiyla)
+                3. Ilgili Yargitay/UYAP emsal kararlari (varsa)
+                4. Acik kalan sorular
+            """),
+            expected_output="Yapilandirilmis Turkce on degerlendirme raporu (kanun maddeleri ve emsal kararlarla destekli).",
+            agent=ilk_derece_hakim,
+            callback=_bekle,
+        )
+
+        davaci_arguman = Task(
+            description=dedent("""\
+                ## Davaci Avukati - Acilis Beyani
+
+                On degerlendirmeyi dikkate alarak davaci lehine guclu bir
+                hukuki arguman olustur. Gerekirse MevzuatAramaAraci ile
+                ek kanun maddesi, search_bedesten_unified ile emsal karar ara.
+
+                1. Hukuki dayanak (kanun maddesi numarasiyla)
+                2. Emsal Yargitay/UYAP kararlari (davaci lehine)
+                3. Delil analizi (davaci lehine yorum)
+                4. Talep (somut ve acik)
+            """),
+            expected_output="Turkce, numarali maddeler halinde davaci beyani (emsal kararlar ve mevzuatla destekli).",
+            agent=tuketici_avukati,
+            context=[on_degerlendirme],
+            callback=_bekle,
+        )
+
+        davali_arguman = Task(
+            description=dedent("""\
+                ## Davali Avukati - Savunma Beyani
+
+                Davaci avukatinin beyanini ve on degerlendirmeyi dikkate alarak
+                davali lehine kapsamli savunma yaz. Gerekirse MevzuatAramaAraci
+                ile ek kanun maddesi, search_bedesten_unified ile emsal karar ara.
+
+                1. Ispat yuku itirazlari (madde numarasiyla)
+                2. Alternatif hukuki yorum (emsal karar varsa alintila)
+                3. Prosedürel itirazlar (varsa)
+                4. Sonuc talebi (reddet / dusur)
+            """),
+            expected_output="Turkce, agresif ve numarali savunma beyani (emsal kararlar ve mevzuatla destekli).",
+            agent=karsi_avukat,
+            context=[on_degerlendirme, davaci_arguman],
+            callback=_bekle,
+        )
+
+        ilk_karar = Task(
+            description=dedent("""\
+                ## Ilk Derece Karar
+
+                Her iki tarafin beyanlarini degerlendirerek ilk derece kararini ver.
+                Eksik hukuki dayanak icin MevzuatAramaAraci veya
+                search_bedesten_unified ile ek arama yap.
+
+                1. Uyusmazlik tespiti
+                2. Davaci argümanlarinin degerlendirmesi (kabul/ret + gerekce)
+                3. Davali argümanlarinin degerlendirmesi (kabul/ret + gerekce)
+                4. Hukuki gerekce (kanun maddesi + emsal karar numaralarıyla)
+                5. HUKÜM: Tek cumlelik net karar
+                6. Uygulama talimatlari
+            """),
+            expected_output=dedent("""\
+                Turkce, mahkeme karari formatinda ilk derece karar belgesi.
+                5. maddede tek cumlelik hukum acikca yer almali.
+            """),
+            agent=ilk_derece_hakim,
+            context=[on_degerlendirme, davaci_arguman, davali_arguman],
+        )
+
+        crew = Crew(
+            agents=[ilk_derece_hakim, tuketici_avukati, karsi_avukat],
+            tasks=[on_degerlendirme, davaci_arguman, davali_arguman, ilk_karar],
+            process=Process.sequential,
+            verbose=True,
+        )
+        sonuc = crew.kickoff(inputs={})
+        return str(sonuc)
+    finally:
+        if _mcp is not None:
+            _mcp.stop()

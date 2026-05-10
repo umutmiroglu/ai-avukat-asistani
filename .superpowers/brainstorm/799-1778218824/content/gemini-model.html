@@ -1,0 +1,68 @@
+<h2>Gemini ile nasıl kullanalım?</h2>
+<p class="subtitle">Groq (ücretsiz ama limitli) + Gemini (ücretli ama güvenilir) — ikisini nasıl birleştirelim?</p>
+
+<div class="options">
+  <div class="option" data-choice="gemini_only" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Tam Gemini'ye Geç</h3>
+      <p>Groq'u tamamen bırak. 8B routing için de, 70B analiz için de Gemini kullan.
+      <code>gemini-2.0-flash</code> her ikisini de karşılar — ucuz, hızlı, limit yok.</p>
+      <ul style="font-size:0.8rem;color:#aaa;margin-top:0.5rem;padding-left:1rem;line-height:1.7">
+        <li>Tahmini maliyet: ~$0.02-0.05 / tam oturum</li>
+        <li>Günlük limit yok</li>
+        <li>Tek API, tek config</li>
+      </ul>
+    </div>
+  </div>
+  <div class="option" data-choice="groq_gemini" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Groq (routing) + Gemini (analiz)</h3>
+      <p>8B routing için Groq ücretsiz devam eder, token yoğun 70B analiz görevleri Gemini'ye kayar. Mevcut mimariyi bozmaz.</p>
+      <ul style="font-size:0.8rem;color:#aaa;margin-top:0.5rem;padding-left:1rem;line-height:1.7">
+        <li>Routing maliyeti sıfır kalır</li>
+        <li>Analiz için ~$0.01-0.03 / oturum</li>
+        <li><code>llms.py</code>'de sadece <code>llm_analiz</code> değişir</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:1.5rem;background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:1.25rem">
+  <div style="font-size:0.75rem;letter-spacing:0.08em;color:#c9a84c;text-transform:uppercase;margin-bottom:0.75rem">Model Karşılaştırması</div>
+  <table style="width:100%;font-size:0.8rem;border-collapse:collapse">
+    <tr style="color:#666;font-size:0.72rem;letter-spacing:0.05em">
+      <th style="text-align:left;padding:0.4rem 0">Model</th>
+      <th style="text-align:left;padding:0.4rem 0">Input</th>
+      <th style="text-align:left;padding:0.4rem 0">Output</th>
+      <th style="text-align:left;padding:0.4rem 0">Bağlam</th>
+    </tr>
+    <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+      <td style="padding:0.5rem 0">gemini-2.0-flash ⭐</td>
+      <td style="padding:0.5rem 0;color:#7affaa">$0.10/1M</td>
+      <td style="padding:0.5rem 0;color:#7affaa">$0.40/1M</td>
+      <td style="padding:0.5rem 0">1M token</td>
+    </tr>
+    <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+      <td style="padding:0.5rem 0">gemini-2.5-flash</td>
+      <td style="padding:0.5rem 0">$0.15/1M</td>
+      <td style="padding:0.5rem 0">$0.60/1M</td>
+      <td style="padding:0.5rem 0">1M token</td>
+    </tr>
+    <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+      <td style="padding:0.5rem 0">Groq llama-3.1-8b</td>
+      <td style="padding:0.5rem 0;color:#7affaa">Ücretsiz</td>
+      <td style="padding:0.5rem 0;color:#7affaa">Ücretsiz</td>
+      <td style="padding:0.5rem 0">128K</td>
+    </tr>
+    <tr style="color:#aaa;border-top:1px solid #2a2d3a">
+      <td style="padding:0.5rem 0">Groq llama-3.3-70b</td>
+      <td style="padding:0.5rem 0;color:#ff9966">100K TPD limit</td>
+      <td style="padding:0.5rem 0;color:#ff9966">100K TPD limit</td>
+      <td style="padding:0.5rem 0">128K</td>
+    </tr>
+  </table>
+</div>
+
+<p class="subtitle" style="margin-top:1rem">⭐ Önerim: <strong>B</strong> — routing Groq ücretsiz kalır, analiz Gemini'ye geçer. llms.py'de tek satır değişiklik.</p>

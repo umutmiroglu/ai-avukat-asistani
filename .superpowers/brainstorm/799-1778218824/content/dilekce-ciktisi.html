@@ -1,0 +1,48 @@
+<h2>Avukat dilekçeyi ne formatta görmeli?</h2>
+<p class="subtitle">Sistemin çıktısı ne olursa avukat direkt kullanabilir — ekranda ne görmeli?</p>
+
+<div class="options">
+  <div class="option" data-choice="tam_dilekce" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Hazır Mahkeme Dilekçesi</h3>
+      <p>Başlık, taraflar, hukuki dayanak (madde numarasıyla), olgular, sonuç ve talep bölümleriyle tam biçimsel dilekçe. Avukat sadece imzalar. Word/PDF olarak indir.</p>
+    </div>
+  </div>
+  <div class="option" data-choice="analiz_plus_taslak" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Analiz Raporu + Dilekçe Taslağı</h3>
+      <p>Önce "güçlü/zayıf tarafların, öne sürülecek argümanlar, emsal kararlar" analizi — sonra buna dayalı dilekçe taslağı. Avukat önce durumu okur, sonra taslağı düzenler.</p>
+    </div>
+  </div>
+  <div class="option" data-choice="strateji" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Dava Stratejisi + Argüman Listesi</h3>
+      <p>Dilekçe yazmıyor ama avukata "kullan şu 3 argümanı, bu Yargıtay kararını öne çıkar, şu riski göz önünde bulundur" diyor. Avukat kendi dilekçesini çok daha hızlı yazar.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:2rem">
+  <h3 style="font-size:0.85rem;margin-bottom:0.75rem">Halüsinasyon kalkanı — sistemin farkı</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div style="background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:1rem">
+      <div style="font-size:0.7rem;letter-spacing:0.1em;color:#ff6b6b;text-transform:uppercase;margin-bottom:0.5rem">ChatGPT / Genel LLM</div>
+      <ul style="font-size:0.82rem;color:#888;line-height:1.8;padding-left:1rem">
+        <li>Madde numarasını uydurabilir</li>
+        <li>Geçersiz emsal üretebilir</li>
+        <li>Her çıktıyı tek tek doğrulamak gerekir</li>
+      </ul>
+    </div>
+    <div style="background:#0f1117;border:1px solid #2a5a35;border-radius:8px;padding:1rem">
+      <div style="font-size:0.7rem;letter-spacing:0.1em;color:#7affaa;text-transform:uppercase;margin-bottom:0.5rem">Jus Digitalis</div>
+      <ul style="font-size:0.82rem;color:#888;line-height:1.8;padding-left:1rem">
+        <li>Her madde → gerçek PDF'ten (ChromaDB)</li>
+        <li>Her emsal → canlı Yargıtay/UYAP (yargi-mcp)</li>
+        <li>Kaynak linki ile birlikte gelir, doğrulanamaz şey yazılmaz</li>
+      </ul>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<h2>Demo için 3 yaklaşım</h2>
+<p class="subtitle">Mevcut sistemi demo'ya taşımak için ne kadar değiştireceğiz?</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Minimal — Mevcut pipeline'ı uzat</h3>
+      <p><strong style="color:#c9a84c">~1 hafta</strong></p>
+      <ul style="font-size:0.82rem;color:#aaa;margin-top:0.5rem;padding-left:1rem;line-height:1.8">
+        <li>app.py'ye yapılandırılmış form ekle (6 alan)</li>
+        <li>Mevcut 5 crew korunur, son çıktıya yeni bir <code>dilekce_crew</code> eklenir</li>
+        <li>Çıktı: Hukuki Dossier (4 bölüm, aynı sayfada)</li>
+        <li>PDF export (weasyprint)</li>
+        <li>UI: mevcut altın sarısı tema korunur, form eklenir</li>
+      </ul>
+      <div class="pros-cons" style="margin-top:0.75rem">
+        <div class="pros"><h4>Artı</h4><ul><li>Az risk, az iş</li><li>Mevcut kod bozulmaz</li></ul></div>
+        <div class="cons"><h4>Eksi</h4><ul><li>Groq rate limit demo'yu durdurabilir</li><li>UI çok minimal kalabilir</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Önerilen — Dossier modu + güvenli model</h3>
+      <p><strong style="color:#c9a84c">~1.5 hafta</strong></p>
+      <ul style="font-size:0.82rem;color:#aaa;margin-top:0.5rem;padding-left:1rem;line-height:1.8">
+        <li>Yapılandırılmış form (6 alan → tek dava_metni'ne dönüştür)</li>
+        <li>Yeni <code>dilekce_crew</code>: Analiz + Dilekçe + Strateji + Emsal bölümleri</li>
+        <li>LLM katmanına Groq <em>ve</em> Anthropic/OpenAI desteği — demo'da limit riski yok</li>
+        <li>PDF export + "Kaynaklar" bölümü (gerçek madde ve karar numaraları)</li>
+        <li>UI: adım adım ilerleme göstergesi (hangi ajan ne yapıyor)</li>
+      </ul>
+      <div class="pros-cons" style="margin-top:0.75rem">
+        <div class="pros"><h4>Artı</h4><ul><li>Demo kesilmez</li><li>Halüsinasyon farkı somut görünür</li><li>Avukata gerçekten değerli çıktı</li></ul></div>
+        <div class="cons"><h4>Eksi</h4><ul><li>Anthropic/OpenAI API maliyeti (demo için küçük)</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Tam Demo App — Bağımsız ürün hissi</h3>
+      <p><strong style="color:#c9a84c">~2-3 hafta</strong></p>
+      <ul style="font-size:0.82rem;color:#aaa;margin-top:0.5rem;padding-left:1rem;line-height:1.8">
+        <li>B'nin her şeyi +</li>
+        <li>Ayrı landing page (ürün tanıtımı, "nasıl çalışır")</li>
+        <li>Demo giriş ekranı (avukat adı, baro no — kayıt değil, sadece kişiselleştirme)</li>
+        <li>Geçmiş davalar (session bazlı)</li>
+        <li>Mobil uyumlu</li>
+      </ul>
+      <div class="pros-cons" style="margin-top:0.75rem">
+        <div class="pros"><h4>Artı</h4><ul><li>Yatırımcıya gösterilecek kadar parlak</li><li>Gerçek ürün hissi</li></ul></div>
+        <div class="cons"><h4>Eksi</h4><ul><li>2-3 hafta iş</li><li>Demo aşamasında fazla</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:1.5rem">⭐ Önerim: <strong>B</strong> — demo için doğru denge. Groq limiti en büyük demo riski; Anthropic API ekleyerek bunu çözüyoruz.</p>
