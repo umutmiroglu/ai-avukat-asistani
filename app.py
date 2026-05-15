@@ -635,16 +635,21 @@ HTML_FORM = """<!DOCTYPE html>
             .then(r => r.json())
             .then(data => {
               setDurum('tamamlandi', 'Hukuki Dossier hazır.');
-              document.getElementById('bolum-analiz').textContent = data.bolumler.analiz || '';
-              document.getElementById('bolum-dilekce').textContent = data.bolumler.dilekce || '';
-              document.getElementById('bolum-strateji').textContent = data.bolumler.strateji || '';
-              document.getElementById('bolum-emsal').textContent = data.bolumler.emsal || '';
+              const b = data.bolumler || {};
+              document.getElementById('bolum-analiz').textContent = b.analiz || '';
+              document.getElementById('bolum-dilekce').textContent = b.dilekce || '';
+              document.getElementById('bolum-strateji').textContent = b.strateji || '';
+              document.getElementById('bolum-emsal').textContent = b.emsal || '';
               document.getElementById('sonuc').style.display = 'block';
               const pdfBtn = document.getElementById('pdf-btn');
               pdfBtn.style.display = 'inline-block';
               pdfBtn.setAttribute('data-job', jobId);
               const docxBtn = document.getElementById('docx-btn');
               docxBtn.style.display = 'inline-block';
+              document.getElementById('gonder').disabled = false;
+            })
+            .catch(function() {
+              setDurum('hata', 'Sonuçlar alınamadı. Sayfayı yenileyin.');
               document.getElementById('gonder').disabled = false;
             });
         } else {
