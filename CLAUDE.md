@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project: Jus Digitalis
+## Project: Jussi
 
 An autonomous AI legal council for Turkish law, built on CrewAI's multi-agent framework. The system takes a case file (6-field form), routes it through sequential AI agents arguing opposing legal positions, and produces a 4-section Hukuki Dossier (analysis, petition draft, strategy, precedents).
 
@@ -36,6 +36,19 @@ python council.py "30 Nisan 2026 tarihinde aldığım telefon..."
 
 # Web API (http://localhost:8080):
 uvicorn app:app --port 8080
+```
+
+## Desktop App (Tauri)
+
+```bash
+# Geliştirme (hot-reload):
+cd desktop && npm run tauri dev
+
+# Production build (Windows .msi):
+cd desktop && npm run tauri build
+
+# Sadece frontend (Tauri olmadan):
+cd desktop && npm run dev
 ```
 
 ## Tests
@@ -114,6 +127,17 @@ Yeni PDF eklemek için: `mevzuat/<dal>/` klasörüne koy → `python veri_yukley
 
 Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnızca ChromaDB kullanılır.
 
+### Desktop UI — desktop/
+
+Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
+
+- `App.tsx` — `MemoryRouter` + `AuthProvider` sarmalı; korumalı/açık route'lar
+- `AuthContext.tsx` — JWT state yönetimi; token `auth.bin` Tauri Store'da saklanır; uygulama açılışında otomatik yüklenir; `API_BASE = "https://api.jussi.tr"` burada tanımlı
+- `LoginPage.tsx` — `POST /api/auth/login` çağırır, başarılı girişte `/`'e yönlendirir
+- `Dashboard.tsx` — placeholder; Aşama 2 devamında 5 sekme eklenecek
+- Rust tarafı: `src-tauri/src/lib.rs` — store/updater/notification plugin'leri kayıtlı
+- Tauri webview origin: Windows `http://tauri.localhost`, macOS `tauri://localhost` → `app.py`'de `CORSMiddleware` ile izin verildi
+
 ### Web UI — app.py
 
 FastAPI + **ARQ + Redis** async job queue (threading kaldırıldı).
@@ -135,6 +159,15 @@ FastAPI + **ARQ + Redis** async job queue (threading kaldırıldı).
 - `app.state.redis` (async) — API endpoint'leri; `app.state.redis_sync` (sync) — PDF/DOCX endpoint'leri
 - `WorkerSettings`: `max_jobs=2`, `job_timeout=1200`, `max_tries=1`
 - Job TTL: 7 gün (`expire 86400 * 7`)
+
+#### Auth — auth.py
+
+`POST /api/auth/login` → PyJWT token (7 gün geçerli). Tüm `/api/dava` rotaları `Depends(require_auth)` ile korunur.
+
+- Test credentials: `jussi` / `jussi2026` (env: `TEST_PASSWORD`) — Aşama 4'te PostgreSQL'e taşınır
+- `JWT_SECRET` env değişkeni — `.env`'de tanımlı (varsayılan prod'da mutlaka değiştirilmeli)
+- SSE endpoint Bearer header **ve** `?token=` query param'ı her ikisini kabul eder (EventSource header taşıyamaz)
+- Web form: `localStorage`'da `jussi_token` / `jussi_user` saklanır; Tauri'de `auth.bin` Store'da
 
 #### KVKK Anonimleştirme — kvkk.py
 
@@ -179,6 +212,17 @@ Docker altyapısı ve VPS kurulumu tamamlandı:
 - `docker-compose.yml` — chroma_data named volume, mevzuat/ read-only mount
 - `.env.example` — TOGETHERAI_API_KEY + OPENAI_API_KEY=NA + JWT_SECRET şablonu
 
+**VPS dizin yapısı** (`~/jus-digitalis/`):
+```
+~/jus-digitalis/
+  app/            ← Python uygulama kodu (git repo buraya clone edilmeli)
+  docker-compose.yml
+  mevzuat/        ← PDF'ler (read-only mount)
+  chromadb_data/  ← ChromaDB kalıcı volume
+```
+VPS'te git yoksa: `cd ~/jus-digitalis/app && git init && git remote add origin <url> && git fetch origin main && git checkout origin/main -- app.py`  
+Güncelleme: `cd ~/jus-digitalis/app && git pull && cd .. && docker-compose restart web`
+
 ## Planlar
 
 - `C:\Users\umutm\Downloads\jussi master plan v3.docx` — Güncel master plan (Mayıs 2026) — 5 aşamalı yol haritası
@@ -196,8 +240,10 @@ Docker altyapısı ve VPS kurulumu tamamlandı:
 - **KVKK regex anonimleştirme** (`kvkk.py`) — IBAN/TELEFON/TC/EMAIL/PLAKA maskesi
 - **ARQ + Redis job queue** (`jobs.py`) — threading tamamen kaldırıldı, async pipeline
 - **SSE endpoint** (`/api/dava/{job_id}/events`) — crew adımları gerçek zamanlı akış
+- **Rebrand** — Jus Digitalis → **Jussi** (UI başlık, footer, PDF export, API title)
 - **Minimal JWT auth** (`auth.py`) — `POST /api/auth/login`, tüm `/api/dava` rotaları korundu, web form login kartı eklendi
-- **Aşama 2 devam ediyor** (2026-05-15) — Tauri CLI 2.11.1, `desktop/` scaffold (Tauri v2 + React 19 + Tailwind v4 + store/updater/notification plugins)
+- **Yakında modül kartları** — web UI'da footer öncesi 4 kart: İçtihat Arama / Hukuki Asistan / Dava Ekonomisi / Dilekçe Kontrolü (shimmer + fade-in animasyonları)
+- **Aşama 2 devam ediyor** (2026-05-15) — Tauri CLI 2.11.1, `desktop/` scaffold (Tauri v2 + React 19 + Tailwind v4 + store/updater/notification plugins), Login ekranı + JWT Tauri Store auth tamamlandı
 
 ### 5 Aşamalı Yol Haritası (Master Plan v3)
 
@@ -221,7 +267,7 @@ Docker altyapısı ve VPS kurulumu tamamlandı:
 - ✅ Backend: `auth.py` + `app.py` — minimal JWT, `POST /api/auth/login`, `Depends(require_auth)`, test: `jussi`/`jussi2026` (env: TEST_PASSWORD)
 - ✅ `desktop/` Tauri scaffold — create-tauri-app@4.6.2, Tauri v2, React 19, react-ts, identifier: `tr.jussi.desktop`
 - ✅ Tailwind v4 + @tailwindcss/vite + plugin'ler (store, updater, notification) — Cargo.toml + lib.rs + vite.config.ts güncellendi
-- ☐ Login ekranı + JWT token (Tauri store plugin)
+- ✅ Login ekranı + JWT token (Tauri store plugin) — `AuthContext.tsx` + `LoginPage.tsx`, token `auth.bin` Store'da
 - ☐ 5 sekmeli dashboard: Dilekçe / Kontrol / Asistan / Ekonomi / İçtihat
 - ☐ Dilekçe sekmesi: 6 alan form + polling + 4 sekme sonuç + PDF/Word indir
 - ☐ Auto-updater + system tray + Windows .msi build
