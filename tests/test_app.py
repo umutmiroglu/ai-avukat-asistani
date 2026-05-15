@@ -55,6 +55,8 @@ def test_bos_alan_400_dondurmeli():
          patch("app.aioredis.from_url", return_value=mock_redis), \
          patch("app.create_pool", new=AsyncMock(return_value=mock_arq)):
         from app import app
+        from auth import create_token
+        token = create_token("test")
         with TestClient(app) as client:
             resp = client.post("/api/dava", json={
                 "davaci": "",
@@ -63,7 +65,7 @@ def test_bos_alan_400_dondurmeli():
                 "talep": "Z",
                 "deliller": "W",
                 "karsi_taraf_argumanlari": "V",
-            })
+            }, headers={"Authorization": f"Bearer {token}"})
             assert resp.status_code == 400
 
 

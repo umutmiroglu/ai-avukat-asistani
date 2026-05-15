@@ -30,7 +30,7 @@ import redis as sync_redis
 import redis.asyncio as aioredis
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
@@ -52,6 +52,7 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 
 from router import Router
 import kvkk as _kvkk
+from auth import LoginGirdi, check_login, create_token, require_auth, verify_token
 
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
@@ -172,8 +173,16 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
     return job
 
 
+@app.post("/api/auth/login")
+async def login(girdi: LoginGirdi):
+    """Test credentials ile JWT token üretir (Aşama 4'te DB'ye taşınır)."""
+    if not check_login(girdi.username, girdi.password):
+        raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
+    return {"token": create_token(girdi.username), "username": girdi.username}
+
+
 @app.post("/api/dava", status_code=202)
-async def yeni_dava(girdi: DavaGirdi, request: Request):
+async def yeni_dava(girdi: DavaGirdi, request: Request, _: str = Depends(require_auth)):
     """Yeni bir dava oturumu baslatir."""
     if not girdi.davaci.strip() or not girdi.olay_ozeti.strip():
         return JSONResponse(status_code=400, content={"hata": "Davacı ve olay özeti zorunludur."})
@@ -208,7 +217,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request):
 
 
 @app.get("/api/dava/{job_id}/pdf")
-def dava_pdf(job_id: str, request: Request):
+def dava_pdf(job_id: str, request: Request, _: str = Depends(require_auth)):
     """Dossier'i PDF olarak indirir."""
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
@@ -247,7 +256,7 @@ def dava_pdf(job_id: str, request: Request):
 
     pdf.add_page()
     _set_font(bold=True, size=16)
-    pdf.cell(0, 10, "JUS DIGITALIS - HUKUKI DOSSIER", ln=True, align="C")
+    pdf.cell(0, 10, "JUSSI - HUKUKI DOSSIER", ln=True, align="C")
     _set_font(size=9)
     pdf.cell(0, 6, f"Tarih: {(job.get('bitis') or '')[:10]}", ln=True, align="C")
     pdf.ln(6)
@@ -281,7 +290,7 @@ def dava_pdf(job_id: str, request: Request):
 
 
 @app.get("/api/dava/{job_id}/docx")
-def dava_docx(job_id: str, request: Request):
+def dava_docx(job_id: str, request: Request, _: str = Depends(require_auth)):
     """Dossier'i Word (.docx) olarak indirir."""
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
@@ -298,8 +307,21 @@ def dava_docx(job_id: str, request: Request):
 
 
 @app.get("/api/dava/{job_id}/events")
-async def dava_etkinlikleri(job_id: str, request: Request):
-    """SSE stream — adımlar Redis list'ten okunur; pipeline bitince 'bitti' eventi gönderilir."""
+async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] = None):
+    """SSE stream — adımlar Redis list'ten okunur; pipeline bitince 'bitti' eventi gönderilir.
+
+    Kimlik doğrulama: Bearer header VEYA ?token= query param (EventSource header desteklemez).
+    """
+    # Bearer header veya ?token= query param kontrolü
+    raw_token = token
+    if raw_token is None:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            raw_token = auth_header[7:]
+    if raw_token is None:
+        raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
+    verify_token(raw_token)
+
     r = request.app.state.redis
 
     async def generator():
@@ -328,7 +350,7 @@ async def dava_etkinlikleri(job_id: str, request: Request):
 
 
 @app.get("/api/dava/{job_id}")
-async def dava_durumu(job_id: str, request: Request):
+async def dava_durumu(job_id: str, request: Request, _: str = Depends(require_auth)):
     """Dava durumunu sorgular."""
     r = request.app.state.redis
     job = await _job_oku(r, job_id)
@@ -522,21 +544,186 @@ HTML_FORM = """<!DOCTYPE html>
     }
     #pdf-btn:hover { background: #c9a84c; color: #0f1117; }
 
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2a2d3a;
+      border-radius: 6px;
+      color: #e8e6e1;
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.65rem 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus { border-color: #c9a84c; }
+
+    #login-btn {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.85rem;
+      background: #c9a84c;
+      color: #0f1117;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #login-btn:hover { background: #e0bf6a; }
+
+    .auth-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid #2a2d3a;
+      font-size: 0.8rem;
+      color: #888;
+    }
+    .auth-bar button {
+      background: transparent;
+      border: 1px solid #444;
+      color: #888;
+      padding: 0.3rem 0.8rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.78rem;
+      transition: all 0.2s;
+    }
+    .auth-bar button:hover { border-color: #c9a84c; color: #c9a84c; }
+
     footer {
       margin-top: 3rem;
       font-size: 0.72rem;
       color: #444;
       letter-spacing: 0.05em;
     }
+
+    /* --- Yakinda moduller --- */
+    .moduller {
+      width: 100%;
+      max-width: 860px;
+      margin-top: 2.5rem;
+    }
+    .moduller-baslik {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: #555;
+      text-transform: uppercase;
+      text-align: center;
+      margin-bottom: 1.2rem;
+    }
+    .moduller-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 600px) {
+      .moduller-grid { grid-template-columns: 1fr; }
+    }
+    .modul-kart {
+      background: #13161f;
+      border: 1px solid #222533;
+      border-radius: 10px;
+      padding: 1.25rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: kartGiris 0.5s ease forwards;
+    }
+    .modul-kart:nth-child(1) { animation-delay: 0.05s; }
+    .modul-kart:nth-child(2) { animation-delay: 0.15s; }
+    .modul-kart:nth-child(3) { animation-delay: 0.25s; }
+    .modul-kart:nth-child(4) { animation-delay: 0.35s; }
+    @keyframes kartGiris {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modul-kart::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(201,168,76,0.04) 50%, transparent 70%);
+      background-size: 200% 100%;
+      animation: shimmer 3s infinite linear;
+    }
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .modul-ikon {
+      font-size: 1.5rem;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+    .modul-ad {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #9a8060;
+      margin-bottom: 0.35rem;
+      letter-spacing: 0.04em;
+    }
+    .modul-aciklama {
+      font-size: 0.78rem;
+      color: #555;
+      line-height: 1.55;
+      font-family: 'Georgia', serif;
+    }
+    .modul-badge {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      color: #5a4a28;
+      border: 1px solid #3a3020;
+      border-radius: 20px;
+      padding: 0.2rem 0.55rem;
+      text-transform: uppercase;
+      animation: nabiz 2.5s ease-in-out infinite;
+    }
+    @keyframes nabiz {
+      0%, 100% { opacity: 0.5; }
+      50%       { opacity: 1; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>JUS DIGITALIS</h1>
+    <h1>JUSSI</h1>
     <p>Otonom Yapay Zeka Hukuk Konseyi &mdash; Türk Hukuku</p>
   </header>
 
+  <!-- Login kartı (giriş yapılmamışsa gösterilir) -->
+  <div id="login-card" class="card" style="max-width:400px">
+    <div class="field">
+      <label for="username">Kullanıcı Adı</label>
+      <input type="text" id="username" value="jussi" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="sifre">Şifre</label>
+      <input type="password" id="sifre" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter') girisYap()" />
+    </div>
+    <div id="login-hata" style="display:none;color:#ff7a7a;font-size:0.82rem;margin-top:0.5rem"></div>
+    <button id="login-btn" onclick="girisYap()">Giriş Yap</button>
+  </div>
+
+  <!-- Ana içerik (giriş yapıldıktan sonra gösterilir) -->
+  <div id="main-content" style="display:none;width:100%;display:flex;flex-direction:column;align-items:center;gap:0">
+
   <div class="card">
+    <div class="auth-bar">
+      <span id="auth-kullanici"></span>
+      <button onclick="cikisYap()">Çıkış</button>
+    </div>
     <!-- 6 alan form -->
     <div class="grid-2">
       <div>
@@ -590,9 +777,98 @@ HTML_FORM = """<!DOCTYPE html>
     </div>
   </div>
 
+  <div class="moduller">
+    <p class="moduller-baslik">Yakında</p>
+    <div class="moduller-grid">
+      <div class="modul-kart">
+        <span class="modul-badge">Yakında</span>
+        <span class="modul-ikon">&#128269;</span>
+        <div class="modul-ad">İçtihat Arama</div>
+        <div class="modul-aciklama">Yargıtay, Danıştay ve UYAP Emsal kararlarında anlık arama — yargi-mcp entegrasyonu.</div>
+      </div>
+      <div class="modul-kart">
+        <span class="modul-badge">Yakında</span>
+        <span class="modul-ikon">&#128172;</span>
+        <div class="modul-ad">Hukuki Asistan</div>
+        <div class="modul-aciklama">Mevzuat veritabanına dayalı serbest sohbet — sorularınızı doğal dilde sorun, kaynaklı yanıt alın.</div>
+      </div>
+      <div class="modul-kart">
+        <span class="modul-badge">Yakında</span>
+        <span class="modul-ikon">&#128202;</span>
+        <div class="modul-ad">Dava Ekonomisi</div>
+        <div class="modul-aciklama">TÜFE, faiz, BIST100, Altın ve BTC verisiyle talep tutarının gerçek değer kaybı raporu.</div>
+      </div>
+      <div class="modul-kart">
+        <span class="modul-badge">Yakında</span>
+        <span class="modul-ikon">&#9998;</span>
+        <div class="modul-ad">Dilekçe Kontrolü</div>
+        <div class="modul-aciklama">HMK prosedürel denetim (Katman 1) ve Anti-Hakim stratejik analizi (Katman 2) ile dilekçenizi güçlendirin.</div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /main-content -->
+
   <footer>Jussi &mdash; Together AI / Llama-3.3-70B &mdash; CrewAI &mdash; ChromaDB &mdash; Yargı MCP</footer>
 
   <script>
+    // --- Auth yönetimi ---
+
+    function getToken() { return localStorage.getItem('jussi_token'); }
+    function getUser()  { return localStorage.getItem('jussi_user'); }
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() };
+    }
+
+    function gosterAnaIcerik() {
+      document.getElementById('login-card').style.display = 'none';
+      document.getElementById('main-content').style.display = 'flex';
+      document.getElementById('auth-kullanici').textContent = getUser();
+    }
+
+    function gosterLoginForm() {
+      document.getElementById('login-card').style.display = 'block';
+      document.getElementById('main-content').style.display = 'none';
+    }
+
+    async function girisYap() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('sifre').value;
+      const hataEl = document.getElementById('login-hata');
+      hataEl.style.display = 'none';
+      try {
+        const r = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await r.json();
+        if (!r.ok) {
+          hataEl.textContent = data.detail || 'Giriş başarısız.';
+          hataEl.style.display = 'block';
+          return;
+        }
+        localStorage.setItem('jussi_token', data.token);
+        localStorage.setItem('jussi_user', data.username);
+        gosterAnaIcerik();
+      } catch (e) {
+        hataEl.textContent = 'Sunucuya bağlanılamadı.';
+        hataEl.style.display = 'block';
+      }
+    }
+
+    function cikisYap() {
+      localStorage.removeItem('jussi_token');
+      localStorage.removeItem('jussi_user');
+      gosterLoginForm();
+    }
+
+    // Sayfa yüklenince token kontrolü
+    if (getToken()) { gosterAnaIcerik(); } else { gosterLoginForm(); }
+
+    // --- Form işlemleri ---
+
     function setDurum(cls, mesaj) {
       const el = document.getElementById('durum');
       el.className = cls;
@@ -611,14 +887,26 @@ HTML_FORM = """<!DOCTYPE html>
       btn.classList.add('aktif');
     }
 
-    function pdfIndir() {
+    async function pdfIndir() {
       const jobId = document.getElementById('pdf-btn').getAttribute('data-job');
-      window.open('/api/dava/' + jobId + '/pdf', '_blank');
+      const r = await fetch('/api/dava/' + jobId + '/pdf', { headers: authHeaders() });
+      if (!r.ok) { alert('PDF indirilemedi.'); return; }
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'dossier-' + jobId.slice(0,8) + '.pdf'; a.click();
+      URL.revokeObjectURL(url);
     }
 
-    function docxIndir() {
+    async function docxIndir() {
       const jobId = document.getElementById('pdf-btn').getAttribute('data-job');
-      window.open('/api/dava/' + jobId + '/docx', '_blank');
+      const r = await fetch('/api/dava/' + jobId + '/docx', { headers: authHeaders() });
+      if (!r.ok) { alert('Word dosyası indirilemedi.'); return; }
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'dossier-' + jobId.slice(0,8) + '.docx'; a.click();
+      URL.revokeObjectURL(url);
     }
 
     async function gonderiDava() {
@@ -646,9 +934,10 @@ HTML_FORM = """<!DOCTYPE html>
       try {
         const r = await fetch('/api/dava', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders(),
           body: JSON.stringify(payload),
         });
+        if (r.status === 401) { cikisYap(); return; }
         const data = await r.json();
         if (!r.ok) { throw new Error(data.hata || 'Sunucu hatası'); }
         baslatSSE(data.job_id);
@@ -659,7 +948,8 @@ HTML_FORM = """<!DOCTYPE html>
     }
 
     function baslatSSE(jobId) {
-      const es = new EventSource('/api/dava/' + jobId + '/events');
+      // EventSource custom header desteklemez — token query param ile geçilir
+      const es = new EventSource('/api/dava/' + jobId + '/events?token=' + getToken());
       const ilerlemeEl = document.getElementById('ilerleme-mesaji');
 
       es.addEventListener('adim', function(e) {
@@ -669,7 +959,7 @@ HTML_FORM = """<!DOCTYPE html>
       es.addEventListener('bitti', function(e) {
         es.close();
         if (e.data === 'tamamlandi') {
-          fetch('/api/dava/' + jobId)
+          fetch('/api/dava/' + jobId, { headers: authHeaders() })
             .then(r => r.json())
             .then(data => {
               setDurum('tamamlandi', 'Hukuki Dossier hazır.');
