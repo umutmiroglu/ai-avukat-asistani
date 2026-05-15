@@ -116,14 +116,36 @@ Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnı
 
 ### Web UI — app.py
 
-FastAPI + in-memory job store (`_jobs` dict) + background thread.
+FastAPI + **ARQ + Redis** async job queue (threading kaldırıldı).
 
 - **6 alan form:** `davaci`, `davali`, `olay_ozeti`, `talep`, `deliller`, `karsi_taraf_argumanlari`
-- `_alanlari_birlestir()` → 6 alanı tek `dava_metni` string'ine birleştirir
+- `_alanlari_birlestir()` → 6 alanı tek `dava_metni` string'ine birleştirir; KVKK anonimleştirme burada uygulanır
 - `_bolumler_ayir()` → dossier string'ini `## BÖLÜM \d+ —` regex ile böler; eşleştirme `startswith` değil `in` ile yapılır (DAVA STRATEJİSİ "STRATEJİ" içeriyor ama "STRATEJİ" ile başlamıyor)
 - **4 sekme çıktı:** Analiz · Dilekçe · Strateji · Emsal Kararlar
-- **PDF export:** `/api/dava/{job_id}/pdf` — `C:\Windows\Fonts\arial.ttf` ile Unicode Türkçe desteği
+- **PDF export:** `/api/dava/{job_id}/pdf` — DejaVuSans font, plain `def` (sync), `redis_sync` client
+- **DOCX export:** `/api/dava/{job_id}/docx` — plain `def` (sync), `redis_sync` client
+- **SSE:** `GET /api/dava/{job_id}/events` — `sse-starlette`, 1s polling, `job:{job_id}:adimlar` Redis list
 - `crew.kickoff()` yalnızca son task'ı döndürür; 4 bölüm `task.output.raw` loop'uyla toplanır
+
+#### ARQ + Redis Mimarisi
+
+- `POST /api/dava` → Redis hash'e yaz (`job:{job_id}`) + ARQ job enqueue
+- `jobs.py::process_job()` — worker process'te çalışır, pipeline'ı executor'da koşturur
+- `router.py::kickoff(adim_callback=)` — 7 noktada callback çağırır, her adım `job:{job_id}:adimlar` listesine push edilir
+- `app.state.redis` (async) — API endpoint'leri; `app.state.redis_sync` (sync) — PDF/DOCX endpoint'leri
+- `WorkerSettings`: `max_jobs=2`, `job_timeout=1200`, `max_tries=1`
+- Job TTL: 7 gün (`expire 86400 * 7`)
+
+#### KVKK Anonimleştirme — kvkk.py
+
+`anonimize(metin)` fonksiyonu, regex ile 5 PII tipini sırayla maskeler:
+1. IBAN (`TR\d{24}`)
+2. TELEFON (11 haneli — TC'den önce gelir, yoksa 11 haneli telefon TC regex'e takılır)
+3. TC_KIMLIK (`\d{11}`)
+4. EMAIL
+5. PLAKA
+
+Her eşleşme `[LABEL_01]`, `[LABEL_02]` şeklinde numaralandırılır.
 
 ### Config-Driven Hiyerarşi
 
@@ -141,25 +163,15 @@ FastAPI + in-memory job store (`_jobs` dict) + background thread.
 - Agents are defined **inside** `calistir()` functions — not at module level.
 - `time.sleep()` kullanma — Together AI'da rate limit yok, tüm `_bekle()` fonksiyonları `pass`.
 
-## Deployment — Demo (Aşama 1a)
+## Deployment — Demo (Aşama 1a) — TAMAMLANDI
 
-Demo Cloudflare Tunnel üzerinden internete açıldı (2026-05-08):
+Demo Cloudflare Tunnel üzerinden internete açıldı (2026-05-08). Artık kullanılmıyor — VPS aktif.
 
-```powershell
-# Terminal 1 — uvicorn başlat
-uvicorn app:app --port 8080
+## Deployment — VPS (Aşama 1b) — TAMAMLANDI
 
-# Terminal 2 — tunnel başlat (C:\tools\cloudflared.exe indirilmiş olmalı)
-& "C:\tools\cloudflared.exe" tunnel --url http://localhost:8080
-```
+**Canlı URL: `https://api.jussi.tr`** (2026-05-15 itibarıyla aktif)
 
-Her oturumda URL değişir (`xxxx.trycloudflare.com`). Kalıcı URL için Aşama 1b (VPS) gerekir.
-
-Sonraki adımlar: `docs/superpowers/plans/2026-05-08-demo-deployment.md` — Task 5'ten itibaren (VPS kurulumu).
-
-## Deployment — VPS (Aşama 1b) — DEVAM EDİYOR
-
-Docker altyapısı hazır (2026-05-08), VPS kurulumu bekliyor:
+Docker altyapısı ve VPS kurulumu tamamlandı:
 
 - `requirements.txt` — oluşturuldu (347 satır, chromadb 1.5.9 ✓)
 - `Dockerfile` — python:3.11-slim, chromadb pin satırı dahil
@@ -167,20 +179,96 @@ Docker altyapısı hazır (2026-05-08), VPS kurulumu bekliyor:
 - `docker-compose.yml` — chroma_data named volume, mevzuat/ read-only mount
 - `.env.example` — TOGETHERAI_API_KEY + OPENAI_API_KEY=NA + JWT_SECRET şablonu
 
-**VPS kararı (2026-05-09):** Cenuta (Türkiye DC, x86_64). Oracle (ARM riski + instance reclaim) ve Hetzner (Türkiye'den erişim sorunu) değerlendirildi, Cenuta'ya karar verildi. Sunucu satın alındı, kurulum bekleniyor.
-
-**Sıradaki adım:** Cenuta sunucusu kurulunca IP + OS bilgisi ile Task 5'e devam.
-Plan: `docs/superpowers/plans/2026-05-08-demo-deployment.md` Task 5.
-
 ## Planlar
 
-- `docs/superpowers/plans/2026-05-08-demo-deployment.md` — Aşama 1a (bitti) + Aşama 1b VPS/Cenuta (Task 5'ten devam)
-- `docs/superpowers/plans/2026-05-08-tauri-desktop-shell.md` — Aşama 2 Tauri desktop (9 task, henüz başlanmadı)
+- `C:\Users\umutm\Downloads\jussi master plan v3.docx` — Güncel master plan (Mayıs 2026) — 5 aşamalı yol haritası
+- `docs/superpowers/plans/2026-05-08-tauri-desktop-shell.md` — Aşama 2 Tauri desktop detayları
 - `docs/superpowers/specs/2026-05-08-demo-deployment-ve-beta-vizyonu.md` — Onaylanmış tasarım dokümanı
 
-## Roadmap Context
+## Roadmap Context — Jussi Master Plan v3 (Mayıs 2026)
 
-- **Tamamlandı:** İki aşamalı routing, ChromaDB RAG, yargi-mcp entegrasyonu, Together AI geçişi, Web/API 6-alan form, 4 sekme çıktı + PDF export, 4 bölümlü Hukuki Dossier, emsal Python-driven arama, Word (.docx) export, DejaVuSans font (cross-platform), Cloudflare Tunnel demo (Aşama 1a), Docker altyapısı (requirements.txt + Dockerfile + docker-compose)
-- **Devam Eden (Aşama 1b):** Cenuta VPS kurulumu (Türkiye DC) — Docker + Nginx + SSL — sunucu satın alındı, kurulum bekleniyor
-- **Sıradaki (Aşama 2):** Tauri masaüstü shell — plan yazıldı, Aşama 1b bittikten sonra başlanacak
-- **Gelecek:** 4 modül (İçtihat/Asistan/Ekonomi/Dilekçe Kontrolü), abonelik sistemi, KVKK Presidio, lansman
+### Tamamlananlar
+- İki aşamalı routing, ChromaDB RAG, yargi-mcp entegrasyonu, Together AI geçişi
+- Web/API 6-alan form, 4 sekme çıktı + PDF export, 4 bölümlü Hukuki Dossier
+- Emsal Python-driven arama, Word (.docx) export, DejaVuSans font (cross-platform)
+- Cloudflare Tunnel demo (Aşama 1a), Docker altyapısı
+- **VPS canlı: `https://api.jussi.tr`** — Aşama 1b TAMAMLANDI
+- **KVKK regex anonimleştirme** (`kvkk.py`) — IBAN/TELEFON/TC/EMAIL/PLAKA maskesi
+- **ARQ + Redis job queue** (`jobs.py`) — threading tamamen kaldırıldı, async pipeline
+- **SSE endpoint** (`/api/dava/{job_id}/events`) — crew adımları gerçek zamanlı akış
+- **Minimal JWT auth** (`auth.py`) — `POST /api/auth/login`, tüm `/api/dava` rotaları korundu, web form login kartı eklendi
+- **Aşama 2 devam ediyor** (2026-05-15) — Tauri CLI 2.11.1, `desktop/` scaffold (Tauri v2 + React 19 + Tailwind v4 + store/updater/notification plugins)
+
+### 5 Aşamalı Yol Haritası (Master Plan v3)
+
+**Aşama 0 — Bug Fix + Stack Migration** (1–2 hafta) — `GEÇİŞ KRİTERİ: pytest 13/13 ✓ PDF 4 bölüm ✓ Word export ✓`
+- fpdf2 Unicode font (DejaVuSans/NotoSans) — Türkçe karakter fix
+- python-docx Word export — dilekce.py'ye .docx fonksiyonu
+- llms.py Together.ai geçişi doğrulama
+
+**Aşama 1 — VPS Deployment + İlk Gerçek Kullanıcı Testi** (2–3 hafta) — `GEÇİŞ KRİTERİ: Avukat gerçek davayla test etti ✓`
+- ✅ Hetzner/VPS + Docker + Nginx + SSL — api.jussi.tr aktif
+- ✅ Regex KVKK anonimleştirme — `kvkk.py`, 5 PII tipi, POST /api/dava middleware'inde
+- ✅ ARQ + Redis job queue — pipeline async job'a çevrildi, threading kaldırıldı, `docker-compose` worker service eklendi
+- ✅ SSE endpoint — `/api/dava/{job_id}/events`, sse-starlette, 7 adım noktası, JS EventSource
+- ☐ Bir avukatta gerçek dava testi + geri bildirim
+
+**Aşama 2 — Tauri Masaüstü Shell** (3–4 hafta) — `GEÇİŞ KRİTERİ: Avukat .msi kurdu, terminale dokunmadan kullandı ✓`
+- ✅ Rust kuruldu — rustup 1.29.0 / rustc 1.95.0; `~/.cargo/bin` PATH'e eklendi
+- ✅ Node.js 24.14.1 mevcut
+- ✅ Rust PATH doğrulandı — rustup 1.29.0 / rustc 1.95.0 ✓
+- ✅ `npm install -g @tauri-apps/cli@2` — Tauri CLI 2.11.1 kuruldu
+- ✅ Backend: `auth.py` + `app.py` — minimal JWT, `POST /api/auth/login`, `Depends(require_auth)`, test: `jussi`/`jussi2026` (env: TEST_PASSWORD)
+- ✅ `desktop/` Tauri scaffold — create-tauri-app@4.6.2, Tauri v2, React 19, react-ts, identifier: `tr.jussi.desktop`
+- ✅ Tailwind v4 + @tailwindcss/vite + plugin'ler (store, updater, notification) — Cargo.toml + lib.rs + vite.config.ts güncellendi
+- ☐ Login ekranı + JWT token (Tauri store plugin)
+- ☐ 5 sekmeli dashboard: Dilekçe / Kontrol / Asistan / Ekonomi / İçtihat
+- ☐ Dilekçe sekmesi: 6 alan form + polling + 4 sekme sonuç + PDF/Word indir
+- ☐ Auto-updater + system tray + Windows .msi build
+- ⚠ Windows Defender false positive — başlangıçta tanıdık kitleye gönder
+- Detaylı görev planı: `docs/superpowers/plans/2026-05-08-tauri-desktop-shell.md`
+
+**Aşama 3 — 4 Modül Ekleme** (4–6 hafta) — `GEÇİŞ KRİTERİ: Her modül gerçek davayla test edildi ✓`
+- İçtihat Arama: yargi-mcp wrapper endpoint + arama UI
+- Hukuki Asistan: ChromaDB RAG + Llama serbest sohbet + session geçmişi
+- Dava Ekonomisi: analiz.jussi.com mantığı FastAPI'ye port (Yahoo Finance + CoinGecko)
+- Dilekçe Kontrolü: Katman 1 (HMK prosedürel) + Katman 2 (Anti-Hakim + yargi-mcp stratejik)
+- Her modül PDF + Word çıktı
+
+**Aşama 4 — Abonelik Sistemi + Production Auth** (2–3 hafta)
+- PostgreSQL kullanıcı DB + tam JWT auth
+- Paddle entegrasyonu (Türkiye KDV otomatik)
+- Tier: Stajyer 300 TRY / Solo Pro 1.500 TRY / Büro Standard 4.500 TRY/seat / Büro Pro 6.000 TRY/seat
+- Kullanım takibi + dava geçmişi
+
+**Aşama 5 — Hukuki Uyum + Lansman** (2–3 hafta)
+- Her çıktıda disclaimer: "Bu taslak hukuki tavsiye değildir, avukat kontrolü zorunludur"
+- KVKK aydınlatma metni + gizlilik politikası
+- Avukatlık Kanunu md. 35 hukuki görüş (zorunlu)
+- Onboarding flow + Windows kod imzalama araştırması (EV sertifika ~$300-500/yıl)
+- İlk 10 kullanıcı (en az 5'i ödeme yapıyor)
+
+### 5 Modül
+1. **Dilekçe Oluşturucu** — 4 fazlı adversarial pipeline (mevcut) + domain hakimler (6 alan) + İçtihat Agenti (query rewriting + cross-encoder reranking)
+2. **İçtihat Arama** — yargi-mcp, Yargıtay/Danıştay/UYAP Emsal
+3. **Hukuki Asistan** — ChromaDB RAG + Llama serbest sohbet
+4. **Dava Ekonomisi** — TÜFE/faiz/BIST100/Altın/BTC bazlı gerçek değer kaybı raporu (analiz.jussi.com portu)
+5. **Dilekçe Kontrolü** — HMK prosedürel (Katman 1) + Anti-Hakim stratejik (Katman 2)
+
+### Domain Hakimler (Dilekçe Modülü)
+| Domain | RAG Kaynağı |
+|--------|-------------|
+| Tüketici | TKHK + Yargıtay 11. HD |
+| İş | İş K. + Yargıtay 9. HD |
+| Aile | TMK + Yargıtay 2. HD |
+| Ticaret | TTK + Yargıtay 11. HD |
+| İcra | İİK + Yargıtay 12. HD |
+| Ceza | TCK + CMK + Yargıtay ceza daireleri |
+
+### Hedef Kullanıcı — "Emre"
+Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + ChatGPT = 4.050 TRY/ay. Satış mesajı: "Jussi Solo Pro ile 1.500 TRY'ye aynı işi yapıyorsun, üstelik içtihat entegre."
+
+### Planlanan Mimari Eklemeler (Aşama 2+)
+- **PostgreSQL** — kullanıcı + abonelik DB
+- **Paddle** — abonelik + Türkiye KDV
+- **Tauri** — Windows .msi desktop shell, auto-updater
