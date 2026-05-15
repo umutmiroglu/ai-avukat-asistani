@@ -42,6 +42,7 @@ if not os.environ.get("TOGETHERAI_API_KEY"):
 os.environ.setdefault("OPENAI_API_KEY", "NA")
 
 from router import Router
+import kvkk as _kvkk
 
 # --- In-Memory Job Store --------------------------------------------------
 
@@ -147,6 +148,7 @@ def yeni_dava(girdi: DavaGirdi):
         deliller=girdi.deliller,
         karsi_taraf_argumanlari=girdi.karsi_taraf_argumanlari,
     )
+    dava_metni = _kvkk.anonimize(dava_metni)
 
     job_id = str(uuid.uuid4())
     with _jobs_lock:
