@@ -10,23 +10,29 @@ Endpoints:
   GET  /                    → HTML form
   POST /api/dava            → Yeni dava baslat  (6 alan)
   GET  /api/dava/{id}       → Durumu sorgula
+  GET  /api/dava/{id}/events → SSE ilerleme akışı
   GET  /api/dava/{id}/pdf   → Dossier'i PDF indir
+  GET  /api/dava/{id}/docx  → Dossier'i Word indir
 """
 
 import asyncio
 import io
+import json
 import os
 import re
 import sys
 import uuid
-import threading
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
 
+import redis.asyncio as aioredis
+from arq import create_pool
+from arq.connections import RedisSettings
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
-from sse_starlette.sse import EventSourceResponse
 from pydantic import BaseModel
+from sse_starlette.sse import EventSourceResponse
 
 # --- Ortam Kurulumu -------------------------------------------------------
 
@@ -46,11 +52,21 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 from router import Router
 import kvkk as _kvkk
 
-# --- In-Memory Job Store --------------------------------------------------
+# --- Redis / ARQ Ayarları -------------------------------------------------
 
-# { job_id: { durum, baslangic, bitis, sonuc, bolumler, hata } }
-_jobs: dict[str, dict] = {}
-_jobs_lock = threading.Lock()
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.redis = aioredis.from_url(
+        f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
+    )
+    app.state.arq = await create_pool(RedisSettings(host=REDIS_HOST, port=REDIS_PORT))
+    yield
+    await app.state.redis.aclose()
+    await app.state.arq.aclose()
 
 
 # --- Pydantic Model --------------------------------------------------------
@@ -108,47 +124,35 @@ def _bolumler_ayir(dossier: str) -> dict:
     return bolumler
 
 
-def _adim_ekle(job_id: str, mesaj: str) -> None:
-    """İlerleme mesajını job'ın adimlar listesine thread-safe ekler."""
-    with _jobs_lock:
-        if job_id in _jobs:
-            _jobs[job_id]["adimlar"].append(mesaj)
-
-
-def _isle(job_id: str, dava_metni: str) -> None:
-    """Router'i arka planda (thread) calistirir, sonucu job store'a yazar."""
-    try:
-        router = Router()
-        sonuc = router.kickoff(
-            dava_metni,
-            kullanici_onayi=True,
-            adim_callback=lambda m: _adim_ekle(job_id, m),
-        )
-        sonuc_str = str(sonuc)
-        bolumler = _bolumler_ayir(sonuc_str)
-        with _jobs_lock:
-            _jobs[job_id]["durum"] = "tamamlandi"
-            _jobs[job_id]["sonuc"] = sonuc_str
-            _jobs[job_id]["bolumler"] = bolumler
-            _jobs[job_id]["bitis"] = datetime.now(timezone.utc).isoformat()
-    except Exception as hata:
-        with _jobs_lock:
-            _jobs[job_id]["durum"] = "hata"
-            _jobs[job_id]["hata"] = str(hata)
-            _jobs[job_id]["bitis"] = datetime.now(timezone.utc).isoformat()
-
-
 # --- FastAPI App ----------------------------------------------------------
 
 app = FastAPI(
     title="Jus Digitalis API",
     description="Otonom yapay zeka hukuk konseyi — Türk hukuku",
-    version="2.0.0",
+    version="3.0.0",
+    lifespan=lifespan,
 )
 
 
+async def _job_oku(r, job_id: str) -> Optional[dict]:
+    """Redis hash'ten job bilgisini okur; bulunamazsa None döner."""
+    job = await r.hgetall(f"job:{job_id}")
+    if not job:
+        return None
+    if job.get("bolumler"):
+        try:
+            job["bolumler"] = json.loads(job["bolumler"])
+        except (json.JSONDecodeError, TypeError):
+            job["bolumler"] = None
+    # Boş stringleri None'a çevir (Redis "" saklar, client None bekler)
+    for alan in ("bitis", "sonuc", "hata"):
+        if job.get(alan) == "":
+            job[alan] = None
+    return job
+
+
 @app.post("/api/dava", status_code=202)
-def yeni_dava(girdi: DavaGirdi):
+async def yeni_dava(girdi: DavaGirdi, request: Request):
     """Yeni bir dava oturumu baslatir."""
     if not girdi.davaci.strip() or not girdi.olay_ozeti.strip():
         return JSONResponse(status_code=400, content={"hata": "Davacı ve olay özeti zorunludur."})
@@ -164,28 +168,30 @@ def yeni_dava(girdi: DavaGirdi):
     dava_metni = _kvkk.anonimize(dava_metni)
 
     job_id = str(uuid.uuid4())
-    with _jobs_lock:
-        _jobs[job_id] = {
+    r = request.app.state.redis
+    await r.hset(
+        f"job:{job_id}",
+        mapping={
             "durum": "isleniyor",
             "baslangic": datetime.now(timezone.utc).isoformat(),
-            "bitis": None,
-            "sonuc": None,
-            "bolumler": None,
-            "hata": None,
-            "adimlar": [],
-        }
+            "bitis": "",
+            "sonuc": "",
+            "bolumler": "",
+            "hata": "",
+        },
+    )
 
-    t = threading.Thread(target=_isle, args=(job_id, dava_metni), daemon=True)
-    t.start()
+    arq_pool = request.app.state.arq
+    await arq_pool.enqueue_job("process_job", job_id, dava_metni)
     return {"job_id": job_id, "durum": "isleniyor"}
 
 
 @app.get("/api/dava/{job_id}/pdf")
-def dava_pdf(job_id: str):
+async def dava_pdf(job_id: str, request: Request):
     """Dossier'i PDF olarak indirir."""
-    with _jobs_lock:
-        job = _jobs.get(job_id)
-    if job is None or job["durum"] != "tamamlandi":
+    r = request.app.state.redis
+    job = await _job_oku(r, job_id)
+    if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
 
     from fpdf import FPDF
@@ -254,11 +260,11 @@ def dava_pdf(job_id: str):
 
 
 @app.get("/api/dava/{job_id}/docx")
-def dava_docx(job_id: str):
+async def dava_docx(job_id: str, request: Request):
     """Dossier'i Word (.docx) olarak indirir."""
-    with _jobs_lock:
-        job = _jobs.get(job_id)
-    if job is None or job["durum"] != "tamamlandi":
+    r = request.app.state.redis
+    job = await _job_oku(r, job_id)
+    if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
 
     from crews.dilekce import dossier_to_docx
@@ -272,27 +278,27 @@ def dava_docx(job_id: str):
 
 @app.get("/api/dava/{job_id}/events")
 async def dava_etkinlikleri(job_id: str, request: Request):
-    """SSE stream — her yeni adım istemciye itilir; pipeline bitince 'bitti' eventi gönderilir."""
+    """SSE stream — adımlar Redis list'ten okunur; pipeline bitince 'bitti' eventi gönderilir."""
+    r = request.app.state.redis
+
     async def generator():
         gonderilen = 0
         while True:
             if await request.is_disconnected():
                 return
 
-            with _jobs_lock:
-                job = _jobs.get(job_id)
-
-            if job is None:
-                yield {"event": "hata", "data": "Dava bulunamadı"}
-                return
-
-            adimlar = job.get("adimlar", [])
-            for adim in adimlar[gonderilen:]:
+            # Yeni adımları Redis list'ten al
+            adimlar = await r.lrange(f"job:{job_id}:adimlar", gonderilen, -1)
+            for adim in adimlar:
                 yield {"event": "adim", "data": adim}
                 gonderilen += 1
 
-            if job["durum"] != "isleniyor":
-                yield {"event": "bitti", "data": job["durum"]}
+            durum = await r.hget(f"job:{job_id}", "durum")
+            if durum is None:
+                yield {"event": "hata", "data": "Dava bulunamadı"}
+                return
+            if durum != "isleniyor":
+                yield {"event": "bitti", "data": durum}
                 return
 
             await asyncio.sleep(1)
@@ -301,10 +307,10 @@ async def dava_etkinlikleri(job_id: str, request: Request):
 
 
 @app.get("/api/dava/{job_id}")
-def dava_durumu(job_id: str):
+async def dava_durumu(job_id: str, request: Request):
     """Dava durumunu sorgular."""
-    with _jobs_lock:
-        job = _jobs.get(job_id)
+    r = request.app.state.redis
+    job = await _job_oku(r, job_id)
     if job is None:
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi."})
     return job

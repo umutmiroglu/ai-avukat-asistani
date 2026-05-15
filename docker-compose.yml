@@ -1,6 +1,17 @@
 version: "3.9"
 
 services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   app:
     build: .
     restart: unless-stopped
@@ -8,10 +19,34 @@ services:
       - "8080:8080"
     env_file:
       - .env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     volumes:
       - chroma_data:/app/chroma_db
       - ./mevzuat:/app/mevzuat:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: arq jobs.WorkerSettings
+    env_file:
+      - .env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - chroma_data:/app/chroma_db
+      - ./mevzuat:/app/mevzuat:ro
+    depends_on:
+      redis:
+        condition: service_healthy
 
 volumes:
   chroma_data:
+    driver: local
+  redis_data:
     driver: local

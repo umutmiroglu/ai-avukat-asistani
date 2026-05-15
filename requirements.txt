@@ -56,6 +56,7 @@ email-validator==2.3.0
 et_xmlfile==2.0.0
 exceptiongroup==1.3.1
 executing==2.2.1
+arq==0.25.0
 fastapi==0.128.8
 fastmcp==3.2.4
 fastuuid==0.14.0
@@ -249,6 +250,7 @@ reportlab==4.4.10
 requests==2.33.1
 requests-oauthlib==2.0.0
 requests-toolbelt==1.0.0
+redis[hiredis]==5.2.1
 rich==14.3.2
 rich-rst==1.3.2
 rpds-py==0.30.0

@@ -44,31 +44,32 @@ def test_dava_metni_birlestirme():
 
 def test_bos_alan_400_dondurmeli():
     """Bos alan gonderilirse 400 donmeli."""
+    from unittest.mock import AsyncMock
     from fastapi.testclient import TestClient
-    with patch("router.Router"):
+
+    # Redis ve ARQ bağlantıları AsyncMock ile taklit edilir (lifespan aclose() await'e ihtiyaç duyar)
+    mock_redis = AsyncMock()
+    mock_arq = AsyncMock()
+
+    with patch("router.Router"), \
+         patch("app.aioredis.from_url", return_value=mock_redis), \
+         patch("app.create_pool", new=AsyncMock(return_value=mock_arq)):
         from app import app
-        client = TestClient(app)
-        resp = client.post("/api/dava", json={
-            "davaci": "",
-            "davali": "X",
-            "olay_ozeti": "Y",
-            "talep": "Z",
-            "deliller": "W",
-            "karsi_taraf_argumanlari": "V",
-        })
-        assert resp.status_code == 400
+        with TestClient(app) as client:
+            resp = client.post("/api/dava", json={
+                "davaci": "",
+                "davali": "X",
+                "olay_ozeti": "Y",
+                "talep": "Z",
+                "deliller": "W",
+                "karsi_taraf_argumanlari": "V",
+            })
+            assert resp.status_code == 400
 
 
-def test_adim_ekle_job_gunceller():
-    """_adim_ekle bir mesajı job'ın adimlar listesine ekler."""
-    from app import _adim_ekle, _jobs, _jobs_lock
-    job_id = "test-adim-123"
-    with _jobs_lock:
-        _jobs[job_id] = {"adimlar": [], "durum": "isleniyor"}
-    _adim_ekle(job_id, "Test adımı")
-    with _jobs_lock:
-        result = _jobs[job_id]["adimlar"]
-    assert result == ["Test adımı"]
-    # Cleanup
-    with _jobs_lock:
-        del _jobs[job_id]
+def test_jobs_modulu_importlanabilir():
+    """jobs.py modülü hatasız import edilebilmeli."""
+    import importlib
+    mod = importlib.import_module("jobs")
+    assert hasattr(mod, "WorkerSettings")
+    assert hasattr(mod, "process_job")
