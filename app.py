@@ -26,6 +26,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
 
+import redis as sync_redis
 import redis.asyncio as aioredis
 from arq import create_pool
 from arq.connections import RedisSettings
@@ -63,9 +64,13 @@ async def lifespan(app: FastAPI):
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
     )
+    app.state.redis_sync = sync_redis.Redis(
+        host=REDIS_HOST, port=REDIS_PORT, decode_responses=True
+    )
     app.state.arq = await create_pool(RedisSettings(host=REDIS_HOST, port=REDIS_PORT))
     yield
     await app.state.redis.aclose()
+    app.state.redis_sync.close()
     await app.state.arq.aclose()
 
 
@@ -145,7 +150,23 @@ async def _job_oku(r, job_id: str) -> Optional[dict]:
         except (json.JSONDecodeError, TypeError):
             job["bolumler"] = None
     # Boş stringleri None'a çevir (Redis "" saklar, client None bekler)
-    for alan in ("bitis", "sonuc", "hata"):
+    for alan in ("bitis", "sonuc", "bolumler", "hata"):
+        if job.get(alan) == "":
+            job[alan] = None
+    return job
+
+
+def _job_oku_sync(r, job_id: str) -> Optional[dict]:
+    """Sync version — def endpoint'lerden (pdf, docx) çağrılır; await kullanamaz."""
+    job = r.hgetall(f"job:{job_id}")
+    if not job:
+        return None
+    if job.get("bolumler"):
+        try:
+            job["bolumler"] = json.loads(job["bolumler"])
+        except (json.JSONDecodeError, TypeError):
+            job["bolumler"] = None
+    for alan in ("bitis", "sonuc", "bolumler", "hata"):
         if job.get(alan) == "":
             job[alan] = None
     return job
@@ -187,10 +208,10 @@ async def yeni_dava(girdi: DavaGirdi, request: Request):
 
 
 @app.get("/api/dava/{job_id}/pdf")
-async def dava_pdf(job_id: str, request: Request):
+def dava_pdf(job_id: str, request: Request):
     """Dossier'i PDF olarak indirir."""
-    r = request.app.state.redis
-    job = await _job_oku(r, job_id)
+    r = request.app.state.redis_sync
+    job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
 
@@ -260,10 +281,10 @@ async def dava_pdf(job_id: str, request: Request):
 
 
 @app.get("/api/dava/{job_id}/docx")
-async def dava_docx(job_id: str, request: Request):
+def dava_docx(job_id: str, request: Request):
     """Dossier'i Word (.docx) olarak indirir."""
-    r = request.app.state.redis
-    job = await _job_oku(r, job_id)
+    r = request.app.state.redis_sync
+    job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
 
@@ -314,6 +335,17 @@ async def dava_durumu(job_id: str, request: Request):
     if job is None:
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi."})
     return job
+
+
+@app.get("/health")
+async def health(request: Request):
+    """Sunucu ve Redis sağlık kontrolü."""
+    try:
+        r = request.app.state.redis
+        await r.ping()
+        return {"durum": "ok", "redis": "ok"}
+    except Exception as e:
+        return JSONResponse(status_code=503, content={"durum": "hata", "redis": str(e)})
 
 
 @app.get("/", response_class=HTMLResponse)

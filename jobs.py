@@ -45,7 +45,7 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
     her aşamada Redis list'e ilerleme mesajı yazar.
     """
     r = ctx["redis"]
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
 
     async def adim_ekle(mesaj: str) -> None:
         await r.rpush(f"job:{job_id}:adimlar", mesaj)
@@ -122,6 +122,9 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
                 "hata": "",
             },
         )
+        # 7 günlük TTL — demo için yeterli
+        await r.expire(f"job:{job_id}", 86400 * 7)
+        await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
 
     except Exception as e:
         await r.hset(
@@ -134,6 +137,8 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
                 "bolumler": "",
             },
         )
+        await r.expire(f"job:{job_id}", 86400 * 7)
+        await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
 
 
 class WorkerSettings:
@@ -141,3 +146,4 @@ class WorkerSettings:
     redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT)
     max_jobs = 2
     job_timeout = 1200  # 20 dakika
+    max_tries = 1       # Pipeline uzun — retry yerine doğrudan hata yaz
