@@ -31,17 +31,24 @@ class Router:
         """YAML'dan dal/alt_dal icin config sozlugu doner."""
         return self.hiyerarsi["dallar"][dal]["alt_dallar"][alt_dal]
 
-    def kickoff(self, dava_metni: str, kullanici_onayi: bool = False) -> str:
+    def kickoff(self, dava_metni: str, kullanici_onayi: bool = False,
+                adim_callback=None) -> str:
         """
         Tam yargilama akisini calistirir.
         kullanici_onayi=True  -> yonlendirme onayi interaktif sorulmaz (test modu).
-        kullanici_onayi=False -> kullanicidan terminal onayi alir.
+        adim_callback        -> callable(str) — her aşamada ilerleme mesajı için.
         Dondurulen deger: nihai karar belgesi (string).
         """
+        def _adim(mesaj: str) -> None:
+            if adim_callback:
+                adim_callback(mesaj)
+
         # 1a. Bas Hakim: ana dal tayini
+        _adim("Baş Hakim davayı sınıflandırıyor...")
         bas = rotalama_bas_calistir(dava_metni)
 
         # 1b. Alt Hakim: alt dal tayini (dalina ozel uzman hakim)
+        _adim(f"Hukuk dalı belirlendi: {bas.dal}. Alt hakim göreve çağrılıyor...")
         alt = rotalama_alt_calistir(dava_metni, dal=bas.dal)
 
         # 2. Kullanici onayi
@@ -74,15 +81,21 @@ class Router:
 
         # 4. Yargilama + inceleme dongusu (max MAX_RETRY kez)
         ilk_karar = None
-        for _ in range(MAX_RETRY):
+        for deneme in range(MAX_RETRY):
+            _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
             ilk_karar = yargilama_calistir(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=secilen_dal)
+            _adim("İnceleme hakimi kararı inceliyor...")
             inceleme = inceleme_calistir(ilk_karar, kanunlar, alt_hakim_isim)
             if inceleme.karar == "ONAYLA":
                 break
+            if deneme < MAX_RETRY - 1:
+                _adim("Karar bozuldu, yargılama yenileniyor...")
 
         # 5. Nihai karar
+        _adim("Baş Hakim nihai kararı hazırlıyor...")
         nihai = nihai_calistir(ilk_karar)
 
         # 6. Hukuki Dossier
+        _adim("Hukuki dossier oluşturuluyor...")
         dossier = dilekce_calistir(dava_metni, nihai)
         return dossier

@@ -13,6 +13,7 @@ Endpoints:
   GET  /api/dava/{id}/pdf   → Dossier'i PDF indir
 """
 
+import asyncio
 import io
 import os
 import re
@@ -22,8 +23,9 @@ import threading
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from sse_starlette.sse import EventSourceResponse
 from pydantic import BaseModel
 
 # --- Ortam Kurulumu -------------------------------------------------------
@@ -106,11 +108,22 @@ def _bolumler_ayir(dossier: str) -> dict:
     return bolumler
 
 
+def _adim_ekle(job_id: str, mesaj: str) -> None:
+    """İlerleme mesajını job'ın adimlar listesine thread-safe ekler."""
+    with _jobs_lock:
+        if job_id in _jobs:
+            _jobs[job_id]["adimlar"].append(mesaj)
+
+
 def _isle(job_id: str, dava_metni: str) -> None:
     """Router'i arka planda (thread) calistirir, sonucu job store'a yazar."""
     try:
         router = Router()
-        sonuc = router.kickoff(dava_metni, kullanici_onayi=True)
+        sonuc = router.kickoff(
+            dava_metni,
+            kullanici_onayi=True,
+            adim_callback=lambda m: _adim_ekle(job_id, m),
+        )
         sonuc_str = str(sonuc)
         bolumler = _bolumler_ayir(sonuc_str)
         with _jobs_lock:
@@ -159,6 +172,7 @@ def yeni_dava(girdi: DavaGirdi):
             "sonuc": None,
             "bolumler": None,
             "hata": None,
+            "adimlar": [],
         }
 
     t = threading.Thread(target=_isle, args=(job_id, dava_metni), daemon=True)
@@ -254,6 +268,36 @@ def dava_docx(job_id: str):
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": f"attachment; filename=hukuki_dossier_{job_id[:8]}.docx"},
     )
+
+
+@app.get("/api/dava/{job_id}/events")
+async def dava_etkinlikleri(job_id: str, request: Request):
+    """SSE stream — her yeni adım istemciye itilir; pipeline bitince 'bitti' eventi gönderilir."""
+    async def generator():
+        gonderilen = 0
+        while True:
+            if await request.is_disconnected():
+                return
+
+            with _jobs_lock:
+                job = _jobs.get(job_id)
+
+            if job is None:
+                yield {"event": "hata", "data": "Dava bulunamadı"}
+                return
+
+            adimlar = job.get("adimlar", [])
+            for adim in adimlar[gonderilen:]:
+                yield {"event": "adim", "data": adim}
+                gonderilen += 1
+
+            if job["durum"] != "isleniyor":
+                yield {"event": "bitti", "data": job["durum"]}
+                return
+
+            await asyncio.sleep(1)
+
+    return EventSourceResponse(generator())
 
 
 @app.get("/api/dava/{job_id}")
@@ -489,6 +533,7 @@ HTML_FORM = """<!DOCTYPE html>
     <button id="gonder" onclick="gonderiDava()">Konseyi Topla &rarr;</button>
 
     <div id="durum"></div>
+    <p id="ilerleme-mesaji" style="color:#c9a84c; font-size:0.85rem; margin-top:0.5rem; min-height:1.2em; text-align:center;"></p>
 
     <!-- 4 bölüm çıktı -->
     <div id="sonuc" style="display:none;margin-top:1.5rem">
@@ -510,13 +555,15 @@ HTML_FORM = """<!DOCTYPE html>
   <footer>Jus Digitalis &mdash; Together AI / Llama-3.3-70B &mdash; CrewAI &mdash; ChromaDB &mdash; Yargı MCP</footer>
 
   <script>
-    let _pollTimer = null;
-
     function setDurum(cls, mesaj) {
       const el = document.getElementById('durum');
       el.className = cls;
       el.textContent = mesaj;
       el.style.display = 'block';
+      if (cls !== 'isleniyor') {
+        const ilerlemeEl = document.getElementById('ilerleme-mesaji');
+        if (ilerlemeEl) ilerlemeEl.textContent = '';
+      }
     }
 
     function sekmeGoster(id, btn) {
@@ -566,60 +613,57 @@ HTML_FORM = """<!DOCTYPE html>
         });
         const data = await r.json();
         if (!r.ok) { throw new Error(data.hata || 'Sunucu hatası'); }
-        pollDurum(data.job_id);
+        baslatSSE(data.job_id);
       } catch (e) {
         setDurum('hata', 'Hata: ' + e.message);
         btn.disabled = false;
       }
     }
 
-    function pollDurum(jobId) {
-      let saniye = 0;
-      const asamalar = [
-        'Routing: hukuk dalı tespit ediliyor...',
-        'İlk derece hakim ve avukatlar hazırlanıyor...',
-        'Mevzuat ve Yargıtay kararları araştırılıyor...',
-        'Taraflar savunmalarını sunuyor...',
-        'İlk derece karar yazılıyor...',
-        'İnceleme hakimi değerlendiriyor...',
-        'Baş Hakim nihai hükmü kaleme alıyor...',
-        'Hukuki Dossier hazırlanıyor...',
-        'Dossier tamamlandı, aktarılıyor...',
-      ];
+    function baslatSSE(jobId) {
+      const es = new EventSource('/api/dava/' + jobId + '/events');
+      const ilerlemeEl = document.getElementById('ilerleme-mesaji');
 
-      _pollTimer = setInterval(async () => {
-        saniye += 5;
-        const asama = asamalar[Math.min(Math.floor(saniye / 30), asamalar.length - 1)];
-        setDurum('isleniyor', asama + ' (' + saniye + 's)');
+      es.addEventListener('adim', function(e) {
+        if (ilerlemeEl) ilerlemeEl.textContent = e.data;
+      });
 
-        try {
-          const r = await fetch('/api/dava/' + jobId);
-          const data = await r.json();
-
-          if (data.durum === 'tamamlandi') {
-            clearInterval(_pollTimer);
-            setDurum('tamamlandi', 'Hukuki Dossier hazır.');
-            const b = data.bolumler || {};
-            document.getElementById('bolum-analiz').textContent = b.analiz || data.sonuc;
-            document.getElementById('bolum-dilekce').textContent = b.dilekce || '';
-            document.getElementById('bolum-strateji').textContent = b.strateji || '';
-            document.getElementById('bolum-emsal').textContent = b.emsal || '';
-            document.getElementById('sonuc').style.display = 'block';
-            const pdfBtn = document.getElementById('pdf-btn');
-            pdfBtn.style.display = 'inline-block';
-            pdfBtn.setAttribute('data-job', jobId);
-            const docxBtn = document.getElementById('docx-btn');
-            docxBtn.style.display = 'inline-block';
-            document.getElementById('gonder').disabled = false;
-          } else if (data.durum === 'hata') {
-            clearInterval(_pollTimer);
-            setDurum('hata', 'Hata: ' + (data.hata || 'Bilinmeyen hata'));
-            document.getElementById('gonder').disabled = false;
-          }
-        } catch (e) {
-          // Geçici ağ hatası — polling devam ediyor
+      es.addEventListener('bitti', function(e) {
+        es.close();
+        if (e.data === 'tamamlandi') {
+          fetch('/api/dava/' + jobId)
+            .then(r => r.json())
+            .then(data => {
+              setDurum('tamamlandi', 'Hukuki Dossier hazır.');
+              document.getElementById('bolum-analiz').textContent = data.bolumler.analiz || '';
+              document.getElementById('bolum-dilekce').textContent = data.bolumler.dilekce || '';
+              document.getElementById('bolum-strateji').textContent = data.bolumler.strateji || '';
+              document.getElementById('bolum-emsal').textContent = data.bolumler.emsal || '';
+              document.getElementById('sonuc').style.display = 'block';
+              const pdfBtn = document.getElementById('pdf-btn');
+              pdfBtn.style.display = 'inline-block';
+              pdfBtn.setAttribute('data-job', jobId);
+              const docxBtn = document.getElementById('docx-btn');
+              docxBtn.style.display = 'inline-block';
+              document.getElementById('gonder').disabled = false;
+            });
+        } else {
+          setDurum('hata', 'Pipeline hatası: ' + e.data);
+          document.getElementById('gonder').disabled = false;
         }
-      }, 5000);
+      });
+
+      es.addEventListener('hata', function(e) {
+        es.close();
+        setDurum('hata', e.data || 'Bağlantı hatası.');
+        document.getElementById('gonder').disabled = false;
+      });
+
+      es.onerror = function() {
+        es.close();
+        setDurum('hata', 'SSE bağlantısı koptu.');
+        document.getElementById('gonder').disabled = false;
+      };
     }
   </script>
 </body>

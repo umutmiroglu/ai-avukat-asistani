@@ -57,3 +57,18 @@ def test_bos_alan_400_dondurmeli():
             "karsi_taraf_argumanlari": "V",
         })
         assert resp.status_code == 400
+
+
+def test_adim_ekle_job_gunceller():
+    """_adim_ekle bir mesajı job'ın adimlar listesine ekler."""
+    from app import _adim_ekle, _jobs, _jobs_lock
+    job_id = "test-adim-123"
+    with _jobs_lock:
+        _jobs[job_id] = {"adimlar": [], "durum": "isleniyor"}
+    _adim_ekle(job_id, "Test adımı")
+    with _jobs_lock:
+        result = _jobs[job_id]["adimlar"]
+    assert result == ["Test adımı"]
+    # Cleanup
+    with _jobs_lock:
+        del _jobs[job_id]
