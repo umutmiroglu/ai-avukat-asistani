@@ -1,5 +1,5 @@
 """
-Jus Digitalis - Web API
+Jussi - Web API
 =======================
 FastAPI tabanlı REST arayuzu.
 
@@ -132,7 +132,7 @@ def _bolumler_ayir(dossier: str) -> dict:
 # --- FastAPI App ----------------------------------------------------------
 
 app = FastAPI(
-    title="Jus Digitalis API",
+    title="Jussi API",
     description="Otonom yapay zeka hukuk konseyi — Türk hukuku",
     version="3.0.0",
     lifespan=lifespan,
@@ -360,7 +360,7 @@ HTML_FORM = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jus Digitalis</title>
+  <title>Jussi</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -590,7 +590,7 @@ HTML_FORM = """<!DOCTYPE html>
     </div>
   </div>
 
-  <footer>Jus Digitalis &mdash; Together AI / Llama-3.3-70B &mdash; CrewAI &mdash; ChromaDB &mdash; Yargı MCP</footer>
+  <footer>Jussi &mdash; Together AI / Llama-3.3-70B &mdash; CrewAI &mdash; ChromaDB &mdash; Yargı MCP</footer>
 
   <script>
     function setDurum(cls, mesaj) {
