@@ -55,6 +55,12 @@ from router import Router
 import kvkk as _kvkk
 from auth import LoginGirdi, check_login, create_token, require_auth, verify_token
 
+try:
+    from moduller.ictihat_motoru.yargi_arama import emsal_getir
+    ICTIHAT_MEVCUT = True
+except Exception:
+    ICTIHAT_MEVCUT = False
+
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
@@ -77,6 +83,24 @@ async def lifespan(app: FastAPI):
 
 
 # --- Pydantic Model --------------------------------------------------------
+
+class IctihatAramaGirdi(BaseModel):
+    sorgu: str = ""
+    esas_no: Optional[str] = None       # "2024/12345" formatında
+    karar_no: Optional[str] = None      # "2024/456" formatında
+    daire: Optional[str] = None
+    tarih_baslangic: Optional[str] = None  # DD.MM.YYYY
+    tarih_bitis: Optional[str] = None      # DD.MM.YYYY
+    sayfa_boyutu: int = 10
+
+
+def _no_ayristir(no: str):
+    """'YYYY/NNNN' → (yil, ilk_sira, son_sira=None). '2024/100-200' → ('2024','100','200')."""
+    eslesme = re.match(r"^(\d{4})/(\d+)(?:-(\d+))?$", no.strip())
+    if not eslesme:
+        return None, None, None
+    return eslesme.group(1), eslesme.group(2), eslesme.group(3)
+
 
 class DavaGirdi(BaseModel):
     davaci: str                    # Ad, talep edilen miktar/hak
@@ -383,6 +407,59 @@ async def health(request: Request):
         return {"durum": "ok", "redis": "ok"}
     except Exception as e:
         return JSONResponse(status_code=503, content={"durum": "hata", "redis": str(e)})
+
+
+@app.post("/api/ictihat/ara")
+def ictihat_ara(girdi: IctihatAramaGirdi, _: str = Depends(require_auth)):
+    """Yargıtay içtihat araması — serbest metin veya esas/karar numarasıyla."""
+    if not ICTIHAT_MEVCUT:
+        raise HTTPException(status_code=503, detail="İçtihat modülü yüklü değil.")
+
+    kwargs: dict = {
+        "sorgu": girdi.sorgu,
+        "daire": girdi.daire,
+        "baslangic_tarihi": girdi.tarih_baslangic,
+        "bitis_tarihi": girdi.tarih_bitis,
+        "sayfa_boyutu": min(girdi.sayfa_boyutu, 10),
+        "sikilastirma": False,
+    }
+
+    if girdi.esas_no:
+        yil, ilk, son = _no_ayristir(girdi.esas_no)
+        if yil:
+            kwargs["esas_yil"] = yil
+            kwargs["esas_ilk_sira"] = ilk
+            if son:
+                kwargs["esas_son_sira"] = son
+
+    if girdi.karar_no:
+        yil, ilk, son = _no_ayristir(girdi.karar_no)
+        if yil:
+            kwargs["karar_yil"] = yil
+            kwargs["karar_ilk_sira"] = ilk
+            if son:
+                kwargs["karar_son_sira"] = son
+
+    rapor = emsal_getir(**kwargs)
+
+    # Büyük alanları (karar_metni_anonim, slack_blocks, notion_blocks) kırp — UI'da gerekmez
+    kararlar = []
+    for k in rapor.get("kararlar", []):
+        kararlar.append({
+            "esas_no":      k.get("esas_no", ""),
+            "karar_no":     k.get("karar_no", ""),
+            "daire":        k.get("daire", ""),
+            "karar_tarihi": k.get("karar_tarihi", ""),
+            "ozet":         k.get("ozet", ""),
+            "orijinal_link": k.get("orijinal_link", ""),
+        })
+
+    return {
+        "ok":          rapor.get("ok", False),
+        "hata":        rapor.get("hata"),
+        "kayit_sayisi": rapor.get("kayit_sayisi", 0),
+        "kararlar":    kararlar,
+    }
 
 
 @app.get("/", response_class=HTMLResponse)

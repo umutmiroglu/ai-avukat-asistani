@@ -1,0 +1,331 @@
+/**
+ * IctihatSekmesi.tsx — Grup A özellik A1 + A4 (temel)
+ * Serbest metin araması ve esas/karar numarasıyla doğrudan arama.
+ */
+import { useState, CSSProperties } from "react";
+import { useAuth } from "./AuthContext";
+
+const API_BASE = "https://api.jussi.tr";
+
+interface Karar {
+    esas_no: string;
+    karar_no: string;
+    daire: string;
+    karar_tarihi: string;
+    ozet: string;
+    orijinal_link: string;
+}
+
+type Mod = "metin" | "numara";
+
+const DAIRELER = [
+    "", "Hukuk Genel Kurulu",
+    ...Array.from({ length: 23 }, (_, i) => `${i + 1}. Hukuk Dairesi`),
+    "Ceza Genel Kurulu",
+    ...Array.from({ length: 23 }, (_, i) => `${i + 1}. Ceza Dairesi`),
+];
+
+const INP: CSSProperties = {
+    width: "100%",
+    background: "var(--bg)",
+    border: "1px solid var(--border)",
+    borderRadius: "6px",
+    color: "var(--text)",
+    fontFamily: "inherit",
+    fontSize: "0.875rem",
+    padding: "0.6rem 0.8rem",
+    outline: "none",
+};
+
+const LABEL: CSSProperties = {
+    display: "block",
+    fontSize: "0.7rem",
+    letterSpacing: "0.08em",
+    color: "var(--gold)",
+    textTransform: "uppercase",
+    marginBottom: "0.35rem",
+};
+
+const FIELD: CSSProperties = { marginBottom: "0.85rem" };
+
+export default function IctihatSekmesi() {
+    const { token } = useAuth();
+
+    const [mod, setMod] = useState<Mod>("metin");
+    const [sorgu, setSorgu] = useState("");
+    const [esasNo, setEsasNo] = useState("");
+    const [kararNo, setKararNo] = useState("");
+    const [daire, setDaire] = useState("");
+    const [yukleniyor, setYukleniyor] = useState(false);
+    const [kararlar, setKararlar] = useState<Karar[]>([]);
+    const [hata, setHata] = useState<string | null>(null);
+    const [kopyalanan, setKopyalanan] = useState<string | null>(null);
+
+    async function ara() {
+        if (mod === "metin" && !sorgu.trim()) return;
+        if (mod === "numara" && !esasNo.trim() && !kararNo.trim()) return;
+
+        setYukleniyor(true);
+        setHata(null);
+        setKararlar([]);
+
+        try {
+            const body: Record<string, unknown> = {
+                sorgu: mod === "metin" ? sorgu.trim() : "",
+                daire: daire || undefined,
+                sayfa_boyutu: 10,
+            };
+            if (mod === "numara") {
+                if (esasNo.trim()) body.esas_no = esasNo.trim();
+                if (kararNo.trim()) body.karar_no = kararNo.trim();
+            }
+
+            const res = await fetch(`${API_BASE}/api/ictihat/ara`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(body),
+            });
+
+            const veri = await res.json();
+            if (!res.ok) throw new Error(veri.detail || "Sunucu hatası");
+            if (!veri.ok) throw new Error(veri.hata || "Sonuç bulunamadı");
+            setKararlar(veri.kararlar || []);
+            if ((veri.kararlar || []).length === 0) setHata("Bu sorgu için sonuç bulunamadı.");
+        } catch (e: unknown) {
+            setHata(e instanceof Error ? e.message : "Bilinmeyen hata");
+        } finally {
+            setYukleniyor(false);
+        }
+    }
+
+    function atifKopyala(k: Karar) {
+        const atif = `Yargıtay ${k.daire}, T: ${k.karar_tarihi}, E: ${k.esas_no}, K: ${k.karar_no}`;
+        navigator.clipboard.writeText(atif);
+        setKopyalanan(k.karar_no);
+        setTimeout(() => setKopyalanan(null), 2000);
+    }
+
+    function handleKeyDown(e: React.KeyboardEvent) {
+        if (e.key === "Enter") ara();
+    }
+
+    return (
+        <div style={{ maxWidth: "760px", margin: "0 auto" }}>
+            <h2 style={{
+                fontSize: "1rem",
+                fontWeight: 600,
+                color: "var(--gold)",
+                fontFamily: "Georgia, serif",
+                marginBottom: "1.25rem",
+                letterSpacing: "0.05em",
+            }}>
+                İçtihat Arama
+            </h2>
+
+            {/* Mod seçimi */}
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
+                {(["metin", "numara"] as Mod[]).map((m) => (
+                    <button
+                        key={m}
+                        onClick={() => { setMod(m); setKararlar([]); setHata(null); }}
+                        style={{
+                            padding: "0.4rem 1rem",
+                            background: "transparent",
+                            border: `1px solid ${mod === m ? "var(--gold)" : "var(--border)"}`,
+                            borderRadius: "5px",
+                            color: mod === m ? "var(--gold)" : "var(--muted)",
+                            fontSize: "0.8rem",
+                            cursor: "pointer",
+                            fontFamily: "Georgia, serif",
+                        }}
+                    >
+                        {m === "metin" ? "Metin ile Ara" : "Numara ile Ara"}
+                    </button>
+                ))}
+            </div>
+
+            {/* Form */}
+            <div style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: "8px",
+                padding: "1.25rem",
+                marginBottom: "1.5rem",
+            }}>
+                {mod === "metin" ? (
+                    <div style={FIELD}>
+                        <label style={LABEL}>Arama</label>
+                        <input
+                            style={INP}
+                            value={sorgu}
+                            onChange={e => setSorgu(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            placeholder='Örn: "kıdem tazminatı zamanaşımı"'
+                        />
+                    </div>
+                ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                        <div style={FIELD}>
+                            <label style={LABEL}>Esas No</label>
+                            <input
+                                style={INP}
+                                value={esasNo}
+                                onChange={e => setEsasNo(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                placeholder="2024/12345"
+                            />
+                        </div>
+                        <div style={FIELD}>
+                            <label style={LABEL}>Karar No</label>
+                            <input
+                                style={INP}
+                                value={kararNo}
+                                onChange={e => setKararNo(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                placeholder="2024/6789"
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <div style={FIELD}>
+                    <label style={LABEL}>Daire (opsiyonel)</label>
+                    <select
+                        style={{ ...INP, appearance: "none" }}
+                        value={daire}
+                        onChange={e => setDaire(e.target.value)}
+                    >
+                        {DAIRELER.map(d => (
+                            <option key={d} value={d}>{d === "" ? "Tüm Daireler" : d}</option>
+                        ))}
+                    </select>
+                </div>
+
+                <button
+                    onClick={ara}
+                    disabled={yukleniyor}
+                    style={{
+                        padding: "0.6rem 1.5rem",
+                        background: yukleniyor ? "var(--border)" : "var(--gold)",
+                        border: "none",
+                        borderRadius: "6px",
+                        color: "#0f1117",
+                        fontSize: "0.875rem",
+                        fontWeight: 700,
+                        fontFamily: "Georgia, serif",
+                        cursor: yukleniyor ? "not-allowed" : "pointer",
+                        letterSpacing: "0.04em",
+                    }}
+                >
+                    {yukleniyor ? "Aranıyor…" : "Ara →"}
+                </button>
+            </div>
+
+            {/* Hata */}
+            {hata && (
+                <div style={{
+                    padding: "0.75rem 1rem",
+                    background: "#1e1010",
+                    border: "1px solid #5a2a2a",
+                    borderRadius: "6px",
+                    color: "#ff7a7a",
+                    fontSize: "0.85rem",
+                    marginBottom: "1rem",
+                }}>
+                    {hata}
+                </div>
+            )}
+
+            {/* Sonuçlar */}
+            {kararlar.length > 0 && (
+                <div>
+                    <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginBottom: "0.75rem" }}>
+                        {kararlar.length} karar bulundu
+                    </p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                        {kararlar.map((k, i) => (
+                            <div
+                                key={i}
+                                style={{
+                                    background: "var(--surface)",
+                                    border: "1px solid var(--border)",
+                                    borderRadius: "8px",
+                                    padding: "1rem 1.25rem",
+                                }}
+                            >
+                                {/* Başlık satırı */}
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                                    <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text)" }}>
+                                        Yargıtay {k.daire}
+                                    </span>
+                                    <span style={{ fontSize: "0.75rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                                        {k.karar_tarihi}
+                                    </span>
+                                </div>
+
+                                {/* Esas / Karar No */}
+                                <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: "0.5rem" }}>
+                                    E. {k.esas_no} &nbsp;/&nbsp; K. {k.karar_no}
+                                </p>
+
+                                {/* Özet */}
+                                {k.ozet && (
+                                    <p style={{
+                                        fontSize: "0.82rem",
+                                        color: "var(--text)",
+                                        lineHeight: 1.6,
+                                        marginBottom: "0.75rem",
+                                        opacity: 0.85,
+                                    }}>
+                                        {k.ozet}
+                                    </p>
+                                )}
+
+                                {/* Butonlar */}
+                                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                                    <button
+                                        onClick={() => atifKopyala(k)}
+                                        style={{
+                                            padding: "0.3rem 0.75rem",
+                                            background: "transparent",
+                                            border: `1px solid ${kopyalanan === k.karar_no ? "var(--gold)" : "var(--border)"}`,
+                                            borderRadius: "4px",
+                                            color: kopyalanan === k.karar_no ? "var(--gold)" : "var(--muted)",
+                                            fontSize: "0.75rem",
+                                            cursor: "pointer",
+                                            transition: "all 0.15s",
+                                        }}
+                                    >
+                                        {kopyalanan === k.karar_no ? "✓ Kopyalandı" : "Atıf Kopyala"}
+                                    </button>
+
+                                    {k.orijinal_link && (
+                                        <a
+                                            href={k.orijinal_link}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            style={{
+                                                padding: "0.3rem 0.75rem",
+                                                background: "transparent",
+                                                border: "1px solid var(--border)",
+                                                borderRadius: "4px",
+                                                color: "var(--muted)",
+                                                fontSize: "0.75rem",
+                                                textDecoration: "none",
+                                            }}
+                                        >
+                                            Kaynağa Git ↗
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
