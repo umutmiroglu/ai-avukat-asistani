@@ -1,11 +1,9 @@
 /**
- * DavaKasasiSekmesi.tsx — B10: Dava Kasası (Workspace/Vault)
- *
- * Bir davaya ait birden fazla PDF belgesi yönetimi.
- * Dava oluştur → PDF yükle → listele / indir / sil.
+ * DavaKasasiSekmesi.tsx — B10 + B11: Dava Kasası + Belge Soru-Cevap (RAG)
  */
 import { useState, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import BelgeSohbetPanel from "./BelgeSohbetPanel";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -67,6 +65,11 @@ export default function DavaKasasiSekmesi() {
     const [dosyaYukleniyor, setDosyaYukleniyor] = useState(false);
     const [hata,           setHata]           = useState<string | null>(null);
     const [indiriliyor,    setIndiriliyor]     = useState<string | null>(null);
+
+    // B11: indeks durumu + aktif sohbet paneli
+    type IndeksDurum = "yok" | "indeksleniyor" | "hazir" | "hata";
+    const [indeksDurumu,  setIndeksDurumu]   = useState<Record<string, IndeksDurum>>({});
+    const [aktifSohbet,   setAktifSohbet]    = useState<string | null>(null); // belge_id
 
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
@@ -175,6 +178,22 @@ export default function DavaKasasiSekmesi() {
             URL.revokeObjectURL(url);
         } finally {
             setIndiriliyor(null);
+        }
+    }
+
+    // ── B11: İndeksleme ────────────────────────────────────────────────────────
+
+    async function belgeIndeksle(davaId: string, belgeId: string) {
+        setIndeksDurumu(prev => ({ ...prev, [belgeId]: "indeksleniyor" }));
+        try {
+            const res = await fetch(`${API_BASE}/api/kasam/${davaId}/belge/${belgeId}/indeksle`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) throw new Error("İndeksleme hatası.");
+            setIndeksDurumu(prev => ({ ...prev, [belgeId]: "hazir" }));
+        } catch {
+            setIndeksDurumu(prev => ({ ...prev, [belgeId]: "hata" }));
         }
     }
 
@@ -375,13 +394,13 @@ export default function DavaKasasiSekmesi() {
                                 ) : (
                                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                                         {aktifDava.belgeler.map(b => (
+                                            <div key={b.id}>
                                             <div
-                                                key={b.id}
                                                 style={{
                                                     display: "flex", alignItems: "center", justifyContent: "space-between",
                                                     gap: "0.75rem", padding: "0.65rem 0.875rem",
                                                     background: "var(--surface)", border: "1px solid var(--border)",
-                                                    borderRadius: "6px",
+                                                    borderRadius: aktifSohbet === b.id ? "6px 6px 0 0" : "6px",
                                                 }}
                                             >
                                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -393,6 +412,42 @@ export default function DavaKasasiSekmesi() {
                                                     </p>
                                                 </div>
                                                 <div style={{ display: "flex", gap: "0.4rem", flexShrink: 0 }}>
+                                                    {/* B11: İndeksle / Soru Sor */}
+                                                    {(() => {
+                                                        const durum = indeksDurumu[b.id] ?? "yok";
+                                                        if (durum === "indeksleniyor") return (
+                                                            <span style={{ fontSize: "0.72rem", color: "var(--muted)", padding: "0.25rem 0" }}>İndeksleniyor…</span>
+                                                        );
+                                                        if (durum === "hazir") return (
+                                                            <button
+                                                                onClick={() => setAktifSohbet(aktifSohbet === b.id ? null : b.id)}
+                                                                style={{
+                                                                    padding: "0.25rem 0.6rem", background: aktifSohbet === b.id ? "rgba(201,168,76,0.15)" : "transparent",
+                                                                    border: `1px solid ${aktifSohbet === b.id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                                                    borderRadius: "4px", color: aktifSohbet === b.id ? "var(--gold)" : "var(--muted)",
+                                                                    fontSize: "0.72rem", cursor: "pointer",
+                                                                }}
+                                                            >
+                                                                {aktifSohbet === b.id ? "✕ Kapat" : "💬 Soru Sor"}
+                                                            </button>
+                                                        );
+                                                        return (
+                                                            <button
+                                                                onClick={() => belgeIndeksle(dava.id, b.id)}
+                                                                title="Belgeyi AI ile soru sormak için indeksle"
+                                                                style={{
+                                                                    padding: "0.25rem 0.6rem", background: "transparent",
+                                                                    border: `1px solid ${durum === "hata" ? "#f87171" : "var(--border)"}`,
+                                                                    borderRadius: "4px",
+                                                                    color: durum === "hata" ? "#f87171" : "var(--muted)",
+                                                                    fontSize: "0.72rem", cursor: "pointer",
+                                                                }}
+                                                            >
+                                                                {durum === "hata" ? "⚠ Tekrar Dene" : "İndeksle"}
+                                                            </button>
+                                                        );
+                                                    })()}
+
                                                     <button
                                                         onClick={() => belgeIndir(dava.id, b)}
                                                         disabled={indiriliyor === b.id}
@@ -418,6 +473,16 @@ export default function DavaKasasiSekmesi() {
                                                         ×
                                                     </button>
                                                 </div>
+                                            </div>
+
+                                            {/* B11: Sohbet paneli */}
+                                            {aktifSohbet === b.id && (
+                                                <BelgeSohbetPanel
+                                                    davaId={dava.id}
+                                                    belge={b}
+                                                    onKapat={() => setAktifSohbet(null)}
+                                                />
+                                            )}
                                             </div>
                                         ))}
                                     </div>

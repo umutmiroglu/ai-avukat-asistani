@@ -836,6 +836,94 @@ def kasam_belge_sil(dava_id: str, belge_id: str, kullanici: str = Depends(requir
     return {"tamam": True}
 
 
+# ── B11: Kendi Dosyanla Soru-Cevap (RAG) ──────────────────────────────────────
+
+class BelgeSoruGirdi(BaseModel):
+    soru:     str
+    mesajlar: list[SohbetMesaj] = []   # geçmiş turlar
+
+
+@app.post("/api/kasam/{dava_id}/belge/{belge_id}/indeksle")
+def belge_indeksle_ep(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
+    """PDF'i ChromaDB'ye indeksler (CPU-ağırlıklı, thread pool'da çalışır)."""
+    import belge_rag
+
+    d = _dkdb.dava_getir(dava_id, kullanici)
+    if not d:
+        raise HTTPException(404, "Dava bulunamadı.")
+    belge = next((b for b in d["belgeler"] if b["id"] == belge_id), None)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+    try:
+        chunk_sayisi = belge_rag.belge_indeksle(belge_id, belge["dosya_yolu"])
+        return {"tamam": True, "chunk_sayisi": chunk_sayisi}
+    except Exception as e:
+        raise HTTPException(500, f"İndeksleme hatası: {e}")
+
+
+@app.get("/api/kasam/{dava_id}/belge/{belge_id}/indeks_durum")
+def belge_indeks_durum(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
+    """Belgenin indekslenip indekslenmediğini döner."""
+    import belge_rag
+
+    return {"indeksli": belge_rag.belge_indeksli_mi(belge_id)}
+
+
+@app.post("/api/kasam/{dava_id}/belge/{belge_id}/soru")
+def belge_soru_ep(
+    dava_id:  str,
+    belge_id: str,
+    girdi:    BelgeSoruGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    """RAG tabanlı belge soru-cevap — ilgili chunk'ları bağlam olarak LLM'e verir."""
+    import litellm
+    import belge_rag
+
+    d = _dkdb.dava_getir(dava_id, kullanici)
+    if not d:
+        raise HTTPException(404, "Dava bulunamadı.")
+    belge = next((b for b in d["belgeler"] if b["id"] == belge_id), None)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+
+    parcalar = belge_rag.belge_sorgula(belge_id, girdi.soru, top_k=5)
+    if not parcalar:
+        raise HTTPException(422, "Belge henüz indekslenmemiş veya ilgili içerik bulunamadı.")
+
+    baglam = "\n\n---\n\n".join(parcalar)
+
+    sistem = f"""Sen hukuki bir belge analisti. Sana verilen belge parçalarına dayanarak soruları yanıtla.
+Belge: {belge['dosya_adi']}
+
+Belge içeriği (ilgili bölümler):
+{baglam}
+
+Kurallar:
+- Yalnızca verilen belge içeriğine dayan; tahmin veya ekleme yapma.
+- Belgede olmayan bilgiyi "Belgede bu bilgi bulunmuyor." diyerek belirt.
+- Yanıtları Türkçe, net ve hukuki üslupta sun.
+- İlgili kanun maddelerini (TMK m.X gibi) metin varsa aktar."""
+
+    messages = [{"role": "system", "content": sistem}]
+    for m in girdi.mesajlar:
+        messages.append({"role": "user" if m.rol == "user" else "assistant", "content": m.icerik})
+    messages.append({"role": "user", "content": girdi.soru})
+
+    try:
+        resp = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=messages,
+            temperature=0.2,
+            max_tokens=1024,
+        )
+        cevap = resp.choices[0].message.content or ""
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    return {"cevap": cevap, "kaynak_parca_sayisi": len(parcalar)}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
