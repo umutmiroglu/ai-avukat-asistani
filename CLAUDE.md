@@ -268,9 +268,10 @@ Güncelleme: `cd ~/jus-digitalis/app && git pull && cd .. && docker-compose rest
 - ✅ `desktop/` Tauri scaffold — create-tauri-app@4.6.2, Tauri v2, React 19, react-ts, identifier: `tr.jussi.desktop`
 - ✅ Tailwind v4 + @tailwindcss/vite + plugin'ler (store, updater, notification) — Cargo.toml + lib.rs + vite.config.ts güncellendi
 - ✅ Login ekranı + JWT token (Tauri store plugin) — `AuthContext.tsx` + `LoginPage.tsx`, token `auth.bin` Store'da
-- ☐ 5 sekmeli dashboard: Dilekçe / Kontrol / Asistan / Ekonomi / İçtihat
-- ☐ Dilekçe sekmesi: 6 alan form + polling + 4 sekme sonuç + PDF/Word indir
-- ☐ Auto-updater + system tray + Windows .msi build
+- ✅ 5 sekmeli dashboard: Dilekçe / Kontrol / Asistan / Ekonomi / İçtihat — `Dashboard.tsx` + `DilekceSekmesi.tsx`
+- ✅ Dilekçe sekmesi: 6 alan form + SSE ilerleme + polling fallback + 4 sekme sonuç + PDF/Word fetch+blob indir
+- ✅ System tray: `tray-icon` feature, pencere kapat=gizle, sol tık=göster, Çıkış menüsü
+- ☐ Auto-updater endpoint + Windows .msi build
 - ⚠ Windows Defender false positive — başlangıçta tanıdık kitleye gönder
 - Detaylı görev planı: `docs/superpowers/plans/2026-05-08-tauri-desktop-shell.md`
 

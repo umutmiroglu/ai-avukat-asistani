@@ -55,7 +55,31 @@
       "Bash(git add:*)",
       "Bash(git commit -m ':*)",
       "Bash(xargs grep:*)",
-      "Bash(ssh:*)"
+      "Bash(ssh:*)",
+      "Bash(where yargi-mcp:*)",
+      "Read(//c/Users/umutm/AppData/Local/Programs/Python/Python312/Lib/site-packages/**)",
+      "Read(//c/Users/umutm/AppData/Local/Programs/Python/Python312/**)",
+      "Bash(grep:*)",
+      "Bash(wc:*)",
+      "Bash(python3)",
+      "Bash(pytest tests/ -v --tb=short)",
+      "Bash(cat)",
+      "Read(//tmp/**)",
+      "Read(//c/Users/umutm/.ssh/**)",
+      "Bash(npm --version)",
+      "Bash(rustup --version)",
+      "Bash(cargo --version)",
+      "Bash(npm list:*)",
+      "Bash(export PATH=\"$PATH:/c/Users/umutm/.cargo/bin\")",
+      "Bash(rustc --version)",
+      "Bash(npm install:*)",
+      "Bash(npx tauri:*)",
+      "Bash(npm create:*)",
+      "Bash(npx --yes create-tauri-app@latest --version)",
+      "Bash(npx tsc:*)",
+      "Bash(cargo check:*)",
+      "Bash(~/.cargo/bin/cargo check:*)",
+      "Bash(npm run:*)"
     ]
   }
 }
