@@ -1,5 +1,5 @@
 /**
- * IctihatSekmesi.tsx — Grup A: A1 (esas/karar no) + A2 (filtreler) + A4 (atıf kopyalama)
+ * IctihatSekmesi.tsx — Grup A: A1 + A2 + A3 + A4
  */
 import { useState, CSSProperties } from "react";
 import { useAuth } from "./AuthContext";
@@ -17,16 +17,6 @@ interface MaddeBilgi {
     madde_no: number;
     metin: string | null;
     kaynak_url: string | null;
-}
-
-interface Karar {
-    esas_no: string;
-    karar_no: string;
-    daire: string;
-    karar_tarihi: string;
-    ozet: string;
-    orijinal_link: string;
-    maddeler: MaddeRef[];
 }
 
 type Mod = "metin" | "numara";
@@ -51,6 +41,45 @@ function tarihCevir(iso: string): string {
     const [y, m, d] = iso.split("-");
     return `${d}.${m}.${y}`;
 }
+
+interface Karar {
+    esas_no: string;
+    karar_no: string;
+    daire: string;
+    karar_tarihi: string;
+    ozet: string;
+    orijinal_link: string;
+    maddeler: MaddeRef[];
+}
+
+/** Standart hukuki atıf formatları */
+const ATIF_FORMATLARI: { id: string; label: string; format: (k: Karar) => string }[] = [
+    {
+        id: "standart",
+        label: "Standart",
+        format: (k) =>
+            `Yargıtay ${k.daire}, T: ${k.karar_tarihi}, E: ${k.esas_no}, K: ${k.karar_no}`,
+    },
+    {
+        id: "dipnot",
+        label: "Dipnot",
+        format: (k) => {
+            const kisa = k.daire
+                .replace("Hukuk Dairesi", "HD")
+                .replace("Ceza Dairesi", "CD")
+                .replace("Genel Kurulu", "GK");
+            const esasSira  = k.esas_no.split("/")[1]  ?? k.esas_no;
+            const kararSira = k.karar_no.split("/")[1] ?? k.karar_no;
+            return `(Yarg. ${kisa}, ${k.karar_tarihi}, ${esasSira}-${kararSira})`;
+        },
+    },
+    {
+        id: "tam",
+        label: "Tam",
+        format: (k) =>
+            `Yargıtay ${k.daire}, Karar Tarihi: ${k.karar_tarihi}, Esas No: ${k.esas_no}, Karar No: ${k.karar_no}`,
+    },
+];
 
 const INP: CSSProperties = {
     width: "100%",
@@ -89,7 +118,8 @@ export default function IctihatSekmesi() {
     const [yukleniyor, setYukleniyor] = useState(false);
     const [kararlar, setKararlar] = useState<Karar[]>([]);
     const [hata, setHata] = useState<string | null>(null);
-    const [kopyalanan, setKopyalanan] = useState<string | null>(null);
+    const [kopyalanan, setKopyalanan] = useState<string | null>(null);   // "kararNo/formatId"
+    const [atifPopover, setAtifPopover] = useState<string | null>(null); // açık popover'ın karar_no'su
     const [aktifMadde, setAktifMadde] = useState<MaddeBilgi | null>(null);
     const [maddeYukleniyor, setMaddeYukleniyor] = useState(false);
 
@@ -135,10 +165,12 @@ export default function IctihatSekmesi() {
         }
     }
 
-    function atifKopyala(k: Karar) {
-        const atif = `Yargıtay ${k.daire}, T: ${k.karar_tarihi}, E: ${k.esas_no}, K: ${k.karar_no}`;
-        navigator.clipboard.writeText(atif);
-        setKopyalanan(k.karar_no);
+    function atifKopyala(k: Karar, formatId: string) {
+        const fmt = ATIF_FORMATLARI.find(f => f.id === formatId) ?? ATIF_FORMATLARI[0];
+        navigator.clipboard.writeText(fmt.format(k));
+        const key = `${k.karar_no}/${formatId}`;
+        setKopyalanan(key);
+        setAtifPopover(null);
         setTimeout(() => setKopyalanan(null), 2000);
     }
 
@@ -410,22 +442,22 @@ export default function IctihatSekmesi() {
                                     </div>
                                 )}
 
-                                {/* Butonlar */}
-                                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                                {/* Butonlar + Atıf Popover (A4) */}
+                                <div style={{ position: "relative", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                                     <button
-                                        onClick={() => atifKopyala(k)}
+                                        onClick={() => setAtifPopover(atifPopover === k.karar_no ? null : k.karar_no)}
                                         style={{
                                             padding: "0.3rem 0.75rem",
                                             background: "transparent",
-                                            border: `1px solid ${kopyalanan === k.karar_no ? "var(--gold)" : "var(--border)"}`,
+                                            border: `1px solid ${atifPopover === k.karar_no ? "var(--gold)" : "var(--border)"}`,
                                             borderRadius: "4px",
-                                            color: kopyalanan === k.karar_no ? "var(--gold)" : "var(--muted)",
+                                            color: atifPopover === k.karar_no ? "var(--gold)" : "var(--muted)",
                                             fontSize: "0.75rem",
                                             cursor: "pointer",
                                             transition: "all 0.15s",
                                         }}
                                     >
-                                        {kopyalanan === k.karar_no ? "✓ Kopyalandı" : "Atıf Kopyala"}
+                                        Atıf Kopyala ▾
                                     </button>
 
                                     {k.orijinal_link && (
@@ -446,11 +478,79 @@ export default function IctihatSekmesi() {
                                             Kaynağa Git ↗
                                         </a>
                                     )}
+
+                                    {/* Format seçim popover'ı */}
+                                    {atifPopover === k.karar_no && (
+                                        <div style={{
+                                            position: "absolute",
+                                            top: "calc(100% + 6px)",
+                                            left: 0,
+                                            background: "var(--surface)",
+                                            border: "1px solid var(--border)",
+                                            borderRadius: "8px",
+                                            padding: "0.5rem",
+                                            zIndex: 100,
+                                            minWidth: "340px",
+                                            boxShadow: "0 4px 20px rgba(0,0,0,0.4)",
+                                        }}>
+                                            {ATIF_FORMATLARI.map(fmt => {
+                                                const key = `${k.karar_no}/${fmt.id}`;
+                                                const kopyalandi = kopyalanan === key;
+                                                return (
+                                                    <div
+                                                        key={fmt.id}
+                                                        style={{
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "space-between",
+                                                            gap: "0.75rem",
+                                                            padding: "0.5rem 0.6rem",
+                                                            borderRadius: "5px",
+                                                            background: kopyalandi ? "rgba(201,168,76,0.08)" : "transparent",
+                                                        }}
+                                                    >
+                                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                                            <p style={{ fontSize: "0.68rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "0.2rem" }}>
+                                                                {fmt.label}
+                                                            </p>
+                                                            <p style={{ fontSize: "0.76rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                                                {fmt.format(k)}
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => atifKopyala(k, fmt.id)}
+                                                            style={{
+                                                                padding: "0.25rem 0.6rem",
+                                                                background: "transparent",
+                                                                border: `1px solid ${kopyalandi ? "var(--gold)" : "var(--border)"}`,
+                                                                borderRadius: "4px",
+                                                                color: kopyalandi ? "var(--gold)" : "var(--muted)",
+                                                                fontSize: "0.72rem",
+                                                                cursor: "pointer",
+                                                                whiteSpace: "nowrap",
+                                                                flexShrink: 0,
+                                                            }}
+                                                        >
+                                                            {kopyalandi ? "✓" : "Kopyala"}
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         ))}
                     </div>
                 </div>
+            )}
+
+            {/* Atıf popover kapatma overlay'i — görünmez, tıklandığında popover kapanır */}
+            {atifPopover && (
+                <div
+                    onClick={() => setAtifPopover(null)}
+                    style={{ position: "fixed", inset: 0, zIndex: 99 }}
+                />
             )}
 
             {/* Madde Modal (A3) */}
