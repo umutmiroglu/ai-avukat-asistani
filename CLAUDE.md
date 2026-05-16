@@ -249,9 +249,46 @@ Docker altyapısı ve VPS kurulumu tamamlandı:
 VPS'te git yoksa: `cd ~/jus-digitalis/app && git init && git remote add origin <url> && git fetch origin main && git checkout origin/main -- app.py`  
 Güncelleme: `cd ~/jus-digitalis/app && git pull && cd .. && docker-compose up -d --build`
 
-**VPS docker-compose servis adları:** `redis`, `app` (API, port 8080), `worker` (ARQ)  
-Restart: `docker-compose restart app` — `web` değil `app`  
-VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'daki ile birebir aynı olmayabilir); `env_file: .env` ile key'ler okunur.
+**VPS docker-compose servis adları:** `redis`, `api` (API, port 8000→8080, container `jus-api`), `worker` (container `jus-worker`)  
+Restart: `docker-compose restart api` — repo'daki `app` değil, VPS'te `api`  
+VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — servis adları, port mapping ve API key'ler farklı); `api` servisi `./app` dizininden build eder.
+
+**VPS Docker build sorunları ve çözümleri (2026-05-16):**
+
+1. **CPU torch zorunlu** — Dockerfile'da `requirements.txt`'ten önce CPU-only torch kur, aksi hâlde `sentence-transformers` CUDA torch (~1.5GB) çeker ve build timeout olur:
+   ```dockerfile
+   RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+   RUN pip install --no-cache-dir -r requirements.txt
+   ```
+
+2. **litellm ayrı kurulmalı** — crewai 1.14.4 artık litellm'i bundle etmiyor; Dockerfile'a ayrı satır ekle:
+   ```dockerfile
+   RUN pip install --no-cache-dir litellm
+   ```
+
+3. **mcpadapt Python sürümü** — `mcpadapt==0.1.20` Python >=3.12 gerektirir; VPS Python 3.11 için `mcpadapt==0.1.19` kullan:
+   ```bash
+   sudo sed -i 's/mcpadapt==0.1.20/mcpadapt==0.1.19/' requirements.txt
+   ```
+
+4. **pywin32 Linux'ta yok** — `pywin32==311` Windows-only; Linux VPS'te requirements.txt'ten kaldır:
+   ```bash
+   sudo sed -i '/pywin32/d' requirements.txt
+   ```
+
+5. **Docker daemon timeout** — uzun build'lerde `UnixHTTPConnectionPool Read timed out` hatası alınırsa:
+   ```bash
+   sudo systemctl restart docker
+   COMPOSE_HTTP_TIMEOUT=300 docker-compose up -d --build
+   ```
+
+6. **VPS dosyaları root'a ait** — `~/jus-digitalis/app/` altındaki dosyalar root'a ait; tüm düzenlemelerde `sudo` gerekir.
+
+7. **SSH terminal line wrapping** — uzun komutlar (URL'ler, `&&` zincirleri) satır kırılmasıyla bozulabilir; shell değişkeni kullan:
+   ```bash
+   F=/home/ubuntu/jus-digitalis/app/Dockerfile
+   sudo sed -i 's/eski/yeni/' $F
+   ```
 
 ## Planlar
 
