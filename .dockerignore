@@ -1,4 +1,6 @@
 chroma_db/
+uploads/
+*.db
 .venv/
 venv/
 __pycache__/

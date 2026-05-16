@@ -26,5 +26,9 @@ fonts/*.ttf
 # Mevzuat PDF'leri (büyük dosyalar, VPS'te ayrı tutulur)
 mevzuat/
 
+# Kullanıcı yüklenen belgeler (B10 Dava Kasası)
+uploads/
+*.db
+
 # VPS mirror — kendi git reposu var, submodule değil
 app/

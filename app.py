@@ -30,9 +30,10 @@ import redis as sync_redis
 import redis.asyncio as aioredis
 from arq import create_pool
 from arq.connections import RedisSettings
-from fastapi import Depends, FastAPI, HTTPException, Request
+import pathlib
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
@@ -55,6 +56,9 @@ from router import Router
 import kvkk as _kvkk
 from auth import LoginGirdi, check_login, create_token, require_auth, verify_token
 import koleksiyonlar_db as _kdb
+import dava_kasasi_db as _dkdb
+
+_UPLOADS = pathlib.Path("uploads")
 
 try:
     from moduller.ictihat_motoru.yargi_arama import emsal_getir
@@ -71,6 +75,8 @@ REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _kdb.init_db()
+    _dkdb.init_db()
+    _UPLOADS.mkdir(exist_ok=True)
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
     )
@@ -734,6 +740,99 @@ def karar_not_guncelle_ep(
 ):
     if not _kdb.not_guncelle(karar_id, kullanici, girdi.not_metni):
         raise HTTPException(404, "Karar bulunamadı.")
+    return {"tamam": True}
+
+
+# ── B10: Dava Kasası (Workspace / Vault) ──────────────────────────────────────
+
+class DavaOlusturGirdi(BaseModel):
+    ad:       str
+    aciklama: str = ""
+
+
+@app.get("/api/kasam")
+def kasam_listele(kullanici: str = Depends(require_auth)):
+    return {"davalar": _dkdb.davalari_listele(kullanici)}
+
+
+@app.post("/api/kasam")
+def kasam_dava_olustur(girdi: DavaOlusturGirdi, kullanici: str = Depends(require_auth)):
+    ad = girdi.ad.strip()
+    if not ad:
+        raise HTTPException(400, "Dava adı boş olamaz.")
+    return _dkdb.dava_olustur(kullanici, ad, girdi.aciklama.strip())
+
+
+@app.get("/api/kasam/{dava_id}")
+def kasam_dava_getir(dava_id: str, kullanici: str = Depends(require_auth)):
+    d = _dkdb.dava_getir(dava_id, kullanici)
+    if not d:
+        raise HTTPException(404, "Dava bulunamadı.")
+    return d
+
+
+@app.delete("/api/kasam/{dava_id}")
+def kasam_dava_sil(dava_id: str, kullanici: str = Depends(require_auth)):
+    yollar = _dkdb.dava_belge_yollari(dava_id, kullanici)
+    if not _dkdb.dava_sil(dava_id, kullanici):
+        raise HTTPException(404, "Dava bulunamadı.")
+    for yol in yollar:
+        try:
+            pathlib.Path(yol).unlink(missing_ok=True)
+        except Exception:
+            pass
+    return {"tamam": True}
+
+
+@app.post("/api/kasam/{dava_id}/belge")
+async def kasam_belge_yukle(
+    dava_id:  str,
+    dosya:    UploadFile = File(...),
+    kullanici: str = Depends(require_auth),
+):
+    if not _dkdb.dava_getir(dava_id, kullanici):
+        raise HTTPException(404, "Dava bulunamadı.")
+
+    dosya_adi = dosya.filename or "belge.pdf"
+    if not dosya_adi.lower().endswith(".pdf"):
+        raise HTTPException(400, "Yalnızca PDF dosyaları kabul edilir.")
+
+    dava_dir = _UPLOADS / kullanici / dava_id
+    dava_dir.mkdir(parents=True, exist_ok=True)
+
+    belge_uuid = str(uuid.uuid4())
+    dosya_yolu = str(dava_dir / f"{belge_uuid}.pdf")
+
+    icerik = await dosya.read()
+    with open(dosya_yolu, "wb") as f:
+        f.write(icerik)
+
+    return _dkdb.belge_ekle(dava_id, kullanici, dosya_adi, dosya_yolu, len(icerik))
+
+
+@app.get("/api/kasam/{dava_id}/belge/{belge_id}")
+def kasam_belge_indir(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
+    d = _dkdb.dava_getir(dava_id, kullanici)
+    if not d:
+        raise HTTPException(404, "Dava bulunamadı.")
+    belge = next((b for b in d["belgeler"] if b["id"] == belge_id), None)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+    p = pathlib.Path(belge["dosya_yolu"])
+    if not p.exists():
+        raise HTTPException(404, "Dosya sunucuda bulunamadı.")
+    return FileResponse(str(p), filename=belge["dosya_adi"], media_type="application/pdf")
+
+
+@app.delete("/api/kasam/{dava_id}/belge/{belge_id}")
+def kasam_belge_sil(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
+    yol = _dkdb.belge_sil(belge_id, kullanici)
+    if yol is None:
+        raise HTTPException(404, "Belge bulunamadı.")
+    try:
+        pathlib.Path(yol).unlink(missing_ok=True)
+    except Exception:
+        pass
     return {"tamam": True}
 
 

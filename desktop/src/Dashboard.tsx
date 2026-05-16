@@ -1,19 +1,20 @@
 /**
- * Dashboard.tsx — 5 sekmeli ana ekran.
- * Dilekçe sekmesi aktif; diğerleri Aşama 3'te doldurulacak.
+ * Dashboard.tsx — 6 sekmeli ana ekran.
  */
 import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import DilekceSekmesi from "./DilekceSekmesi";
 import IctihatSekmesi from "./IctihatSekmesi";
 import AsistanSekmesi from "./AsistanSekmesi";
+import DavaKasasiSekmesi from "./DavaKasasiSekmesi";
 
 const SEKMELER = [
-    { id: "dilekce", label: "Dilekçe"          },
-    { id: "kontrol", label: "Kontrol"           },
-    { id: "asistan", label: "Asistan"           },
-    { id: "ekonomi", label: "Ekonomi"           },
-    { id: "ictihat", label: "İçtihat"           },
+    { id: "dilekce", label: "Dilekçe"  },
+    { id: "kontrol", label: "Kontrol"  },
+    { id: "asistan", label: "Asistan"  },
+    { id: "ekonomi", label: "Ekonomi"  },
+    { id: "ictihat", label: "İçtihat"  },
+    { id: "kasam",   label: "Kasam"    },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
@@ -123,6 +124,7 @@ export default function Dashboard() {
                 {aktifSekme === "asistan" && <AsistanSekmesi />}
                 {aktifSekme === "ekonomi" && <YakindaPlaceholder baslik="Dava Ekonomisi" />}
                 {aktifSekme === "ictihat" && <IctihatSekmesi />}
+                {aktifSekme === "kasam"   && <DavaKasasiSekmesi />}
             </main>
         </div>
     );
