@@ -3,8 +3,6 @@ import os
 os.environ.setdefault("OPENAI_API_KEY", "NA")
 
 import pytest
-import tempfile
-from datetime import datetime, timezone
 
 # Her testten önce geçici DB kullan
 @pytest.fixture(autouse=True)
@@ -76,3 +74,18 @@ def test_bildirim_flag_guncelle():
     guncellenen = db.durusma_getir(d["id"], "jussi")
     assert guncellenen["bildirim_1g"] == 1
     assert guncellenen["bildirim_1s"] == 0
+
+
+def test_bildirim_bekleyen_durusmalar_gecmis_atlanir():
+    import dava_kasasi_db as db
+    from datetime import datetime, timezone, timedelta
+    # Gelecekteki duruşma
+    gelecek = (datetime.now(timezone.utc) + timedelta(hours=25)).strftime("%Y-%m-%dT%H:%M:%S")
+    db.durusma_olustur("jussi", "Gelecek Dava", "Mah", gelecek)
+    # Geçmişteki duruşma
+    gecmis = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S")
+    db.durusma_olustur("jussi", "Geçmiş Dava", "Mah", gecmis)
+
+    bekleyen = db.bildirim_bekleyen_durusmalar()
+    assert len(bekleyen) == 1
+    assert bekleyen[0]["dava_adi"] == "Gelecek Dava"

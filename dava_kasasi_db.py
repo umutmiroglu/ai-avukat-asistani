@@ -241,11 +241,12 @@ def bildirim_flag_guncelle(durusma_id: str, alan: str) -> None:
 
 
 def bildirim_bekleyen_durusmalar() -> list[dict]:
-    """24 saat veya 1 saat bildirimi gönderilmemiş tüm kullanıcıların duruşmaları."""
+    """24 saat veya 1 saat bildirimi gönderilmemiş, gelecekteki duruşmaları döner."""
     with _conn() as c:
         rows = c.execute(
             """SELECT * FROM durusmalar
-               WHERE bildirim_1g = 0 OR bildirim_1s = 0
+               WHERE (bildirim_1g = 0 OR bildirim_1s = 0)
+               AND replace(tarih, 'T', ' ') >= datetime('now')
                ORDER BY tarih ASC""",
         ).fetchall()
         return [dict(r) for r in rows]
