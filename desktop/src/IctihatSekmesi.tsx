@@ -1,6 +1,5 @@
 /**
- * IctihatSekmesi.tsx — Grup A özellik A1 + A4 (temel)
- * Serbest metin araması ve esas/karar numarasıyla doğrudan arama.
+ * IctihatSekmesi.tsx — Grup A: A1 (esas/karar no) + A2 (filtreler) + A4 (atıf kopyalama)
  */
 import { useState, CSSProperties } from "react";
 import { useAuth } from "./AuthContext";
@@ -17,6 +16,13 @@ interface Karar {
 }
 
 type Mod = "metin" | "numara";
+type MahkemeTuru = "yargitay" | "danistay" | "aym";
+
+const MAHKEMELER: { id: MahkemeTuru; label: string; aktif: boolean }[] = [
+    { id: "yargitay", label: "Yargıtay",  aktif: true  },
+    { id: "danistay", label: "Danıştay",  aktif: false },
+    { id: "aym",      label: "AYM",       aktif: false },
+];
 
 const DAIRELER = [
     "", "Hukuk Genel Kurulu",
@@ -24,6 +30,13 @@ const DAIRELER = [
     "Ceza Genel Kurulu",
     ...Array.from({ length: 23 }, (_, i) => `${i + 1}. Ceza Dairesi`),
 ];
+
+/** HTML date input (YYYY-MM-DD) → API formatı (DD.MM.YYYY) */
+function tarihCevir(iso: string): string {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    return `${d}.${m}.${y}`;
+}
 
 const INP: CSSProperties = {
     width: "100%",
@@ -52,10 +65,13 @@ export default function IctihatSekmesi() {
     const { token } = useAuth();
 
     const [mod, setMod] = useState<Mod>("metin");
+    const [mahkeme, setMahkeme] = useState<MahkemeTuru>("yargitay");
     const [sorgu, setSorgu] = useState("");
     const [esasNo, setEsasNo] = useState("");
     const [kararNo, setKararNo] = useState("");
     const [daire, setDaire] = useState("");
+    const [tarihBaslangic, setTarihBaslangic] = useState("");
+    const [tarihBitis, setTarihBitis] = useState("");
     const [yukleniyor, setYukleniyor] = useState(false);
     const [kararlar, setKararlar] = useState<Karar[]>([]);
     const [hata, setHata] = useState<string | null>(null);
@@ -72,7 +88,9 @@ export default function IctihatSekmesi() {
         try {
             const body: Record<string, unknown> = {
                 sorgu: mod === "metin" ? sorgu.trim() : "",
-                daire: daire || undefined,
+                daire: (mahkeme === "yargitay" && daire) ? daire : undefined,
+                tarih_baslangic: tarihBaslangic ? tarihCevir(tarihBaslangic) : undefined,
+                tarih_bitis:     tarihBitis     ? tarihCevir(tarihBitis)     : undefined,
                 sayfa_boyutu: 10,
             };
             if (mod === "numara") {
@@ -125,14 +143,38 @@ export default function IctihatSekmesi() {
                 İçtihat Arama
             </h2>
 
-            {/* Mod seçimi */}
+            {/* Mahkeme türü */}
+            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
+                {MAHKEMELER.map(({ id, label, aktif }) => (
+                    <button
+                        key={id}
+                        onClick={() => aktif ? setMahkeme(id) : undefined}
+                        title={aktif ? undefined : "Yakında"}
+                        style={{
+                            padding: "0.35rem 0.9rem",
+                            background: "transparent",
+                            border: `1px solid ${mahkeme === id && aktif ? "var(--gold)" : "var(--border)"}`,
+                            borderRadius: "5px",
+                            color: mahkeme === id && aktif ? "var(--gold)" : "var(--muted)",
+                            fontSize: "0.8rem",
+                            cursor: aktif ? "pointer" : "not-allowed",
+                            fontFamily: "Georgia, serif",
+                            opacity: aktif ? 1 : 0.4,
+                        }}
+                    >
+                        {label}{!aktif && <span style={{ fontSize: "0.65rem", marginLeft: "0.35rem" }}>·</span>}
+                    </button>
+                ))}
+            </div>
+
+            {/* Arama modu */}
             <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
                 {(["metin", "numara"] as Mod[]).map((m) => (
                     <button
                         key={m}
                         onClick={() => { setMod(m); setKararlar([]); setHata(null); }}
                         style={{
-                            padding: "0.4rem 1rem",
+                            padding: "0.35rem 0.9rem",
                             background: "transparent",
                             border: `1px solid ${mod === m ? "var(--gold)" : "var(--border)"}`,
                             borderRadius: "5px",
@@ -191,17 +233,42 @@ export default function IctihatSekmesi() {
                     </div>
                 )}
 
-                <div style={FIELD}>
-                    <label style={LABEL}>Daire (opsiyonel)</label>
-                    <select
-                        style={{ ...INP, appearance: "none" }}
-                        value={daire}
-                        onChange={e => setDaire(e.target.value)}
-                    >
-                        {DAIRELER.map(d => (
-                            <option key={d} value={d}>{d === "" ? "Tüm Daireler" : d}</option>
-                        ))}
-                    </select>
+                {/* Daire — sadece Yargıtay'da göster */}
+                {mahkeme === "yargitay" && (
+                    <div style={FIELD}>
+                        <label style={LABEL}>Daire</label>
+                        <select
+                            style={{ ...INP, appearance: "none" } as CSSProperties}
+                            value={daire}
+                            onChange={e => setDaire(e.target.value)}
+                        >
+                            {DAIRELER.map(d => (
+                                <option key={d} value={d}>{d === "" ? "Tüm Daireler" : d}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+
+                {/* Tarih aralığı */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                    <div style={FIELD}>
+                        <label style={LABEL}>Başlangıç Tarihi</label>
+                        <input
+                            type="date"
+                            style={INP}
+                            value={tarihBaslangic}
+                            onChange={e => setTarihBaslangic(e.target.value)}
+                        />
+                    </div>
+                    <div style={FIELD}>
+                        <label style={LABEL}>Bitiş Tarihi</label>
+                        <input
+                            type="date"
+                            style={INP}
+                            value={tarihBitis}
+                            onChange={e => setTarihBitis(e.target.value)}
+                        />
+                    </div>
                 </div>
 
                 <button
