@@ -31,7 +31,7 @@ import redis.asyncio as aioredis
 from arq import create_pool
 from arq.connections import RedisSettings
 import pathlib
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
@@ -888,6 +888,76 @@ def kasam_belge_sil(dava_id: str, belge_id: str, kullanici: str = Depends(requir
     except Exception:
         pass
     return {"tamam": True}
+
+
+# ── E35: UYAP Chrome Extension — Aktar ────────────────────────────────────
+
+class UyapMeta(BaseModel):
+    esas_no:     str = ""
+    mahkeme:     str = ""
+    davaci:      str = ""
+    davali:      str = ""
+    dava_turu:   str = ""
+    durusma_tar: str = ""
+
+
+@app.post("/api/kasam/uyap-aktar")
+async def uyap_aktar(
+    meta: str = Form(...),
+    belgeler: list[UploadFile] = File(default=[]),
+    kullanici: str = Depends(require_auth),
+):
+    """UYAP Chrome Extension'dan gelen dava meta + PDF'leri kasaya ekler."""
+    import belge_rag
+
+    try:
+        meta_dict = json.loads(meta)
+    except json.JSONDecodeError:
+        raise HTTPException(400, "meta geçerli bir JSON string olmalı.")
+
+    validated = UyapMeta(**meta_dict)
+
+    kasa_adi = _kvkk.anonimize(
+        validated.esas_no or validated.mahkeme or "UYAP Davası"
+    )
+    aciklama = (
+        f"Mahkeme: {validated.mahkeme} | Tür: {validated.dava_turu}"
+    ).strip(" |")
+
+    kasa = _dkdb.dava_olustur(kullanici, kasa_adi, aciklama)
+    dava_id = kasa["id"]
+
+    dava_dir = _UPLOADS / kullanici / dava_id
+    dava_dir.mkdir(parents=True, exist_ok=True)
+
+    belge_sayisi = 0
+    for dosya in belgeler:
+        if not dosya.filename:
+            continue
+        dosya_adi = dosya.filename
+        if not dosya_adi.lower().endswith(".pdf"):
+            continue
+
+        belge_uuid = str(uuid.uuid4())
+        dosya_yolu = str(dava_dir / f"{belge_uuid}.pdf")
+        icerik = await dosya.read()
+        with open(dosya_yolu, "wb") as f:
+            f.write(icerik)
+
+        belge = _dkdb.belge_ekle(dava_id, kullanici, dosya_adi, dosya_yolu, len(icerik))
+        try:
+            belge_rag.belge_indeksle(belge["id"], dosya_yolu)
+        except Exception:
+            pass
+
+        belge_sayisi += 1
+
+    return {
+        "kasa_id": dava_id,
+        "kasa_url": f"/api/kasam/{dava_id}",
+        "belgeler": belge_sayisi,
+        "durum": "isleniyor",
+    }
 
 
 # ── B11: Kendi Dosyanla Soru-Cevap (RAG) ──────────────────────────────────────
