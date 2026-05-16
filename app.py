@@ -2457,6 +2457,73 @@ async def mobil_fcm_token(
     return {"durum": "kaydedildi"}
 
 
+# ─── Mobil: Takvim CRUD ───────────────────────────────────────────────────────
+
+class DurusmaEkleGirdi(BaseModel):
+    dava_adi: str
+    mahkeme: str
+    tarih: str
+    aciklama: str = ""
+
+
+class DurusmaGuncelleGirdi(BaseModel):
+    dava_adi: str | None = None
+    mahkeme: str | None = None
+    tarih: str | None = None
+    aciklama: str | None = None
+
+
+@app.get("/api/mobil/takvim")
+async def mobil_takvim_listele(kullanici: str = Depends(require_auth)):
+    return _dkdb.durusmalari_listele(kullanici)
+
+
+# PLACEHOLDER: GET /api/mobil/takvim/sync gelecek (Task 5)
+
+
+@app.post("/api/mobil/takvim")
+async def mobil_takvim_ekle(
+    girdi: DurusmaEkleGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    return _dkdb.durusma_olustur(
+        kullanici=kullanici,
+        dava_adi=girdi.dava_adi,
+        mahkeme=girdi.mahkeme,
+        tarih=girdi.tarih,
+        aciklama=girdi.aciklama,
+    )
+
+
+@app.put("/api/mobil/takvim/{durusma_id}")
+async def mobil_takvim_guncelle(
+    durusma_id: str,
+    girdi: DurusmaGuncelleGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    guncellendi = _dkdb.durusma_guncelle(
+        durusma_id, kullanici,
+        dava_adi=girdi.dava_adi,
+        mahkeme=girdi.mahkeme,
+        tarih=girdi.tarih,
+        aciklama=girdi.aciklama,
+    )
+    if not guncellendi:
+        raise HTTPException(status_code=404, detail="Duruşma bulunamadı.")
+    return _dkdb.durusma_getir(durusma_id, kullanici)
+
+
+@app.delete("/api/mobil/takvim/{durusma_id}")
+async def mobil_takvim_sil(
+    durusma_id: str,
+    kullanici: str = Depends(require_auth),
+):
+    silindi = _dkdb.durusma_sil(durusma_id, kullanici)
+    if not silindi:
+        raise HTTPException(status_code=404, detail="Duruşma bulunamadı.")
+    return {"durum": "silindi"}
+
+
 @app.get("/", response_class=HTMLResponse)
 def anasayfa():
     return HTML_FORM

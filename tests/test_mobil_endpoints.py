@@ -39,3 +39,61 @@ def test_fcm_token_endpoint_kaydeder(client, auth_headers):
 def test_fcm_token_endpoint_auth_zorunlu(client):
     r = client.post("/api/mobil/fcm-token", json={"token": "xyz"})
     assert r.status_code == 401
+
+
+def test_takvim_listele_bos(client, auth_headers):
+    r = client.get("/api/mobil/takvim", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json() == []
+
+
+def test_takvim_durusma_ekle(client, auth_headers):
+    r = client.post(
+        "/api/mobil/takvim",
+        json={
+            "dava_adi": "Test Dava",
+            "mahkeme": "İstanbul 3. İş Mah.",
+            "tarih": "2026-06-15T09:00:00",
+            "aciklama": "Ön inceleme",
+        },
+        headers=auth_headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["dava_adi"] == "Test Dava"
+    assert data["id"]
+
+
+def test_takvim_guncelle(client, auth_headers):
+    ekle = client.post(
+        "/api/mobil/takvim",
+        json={"dava_adi": "Eski", "mahkeme": "Mah", "tarih": "2026-06-15T09:00:00"},
+        headers=auth_headers,
+    )
+    did = ekle.json()["id"]
+    r = client.put(
+        f"/api/mobil/takvim/{did}",
+        json={"dava_adi": "Yeni Ad"},
+        headers=auth_headers,
+    )
+    assert r.status_code == 200
+    assert r.json()["dava_adi"] == "Yeni Ad"
+
+
+def test_takvim_sil(client, auth_headers):
+    ekle = client.post(
+        "/api/mobil/takvim",
+        json={"dava_adi": "Silinecek", "mahkeme": "Mah", "tarih": "2026-06-15T09:00:00"},
+        headers=auth_headers,
+    )
+    did = ekle.json()["id"]
+    r = client.delete(f"/api/mobil/takvim/{did}", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["durum"] == "silindi"
+    liste = client.get("/api/mobil/takvim", headers=auth_headers).json()
+    assert all(d["id"] != did for d in liste)
+
+
+def test_takvim_auth_zorunlu(client):
+    r = client.get("/api/mobil/takvim")
+    assert r.status_code == 401
