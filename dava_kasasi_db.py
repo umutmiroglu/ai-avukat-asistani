@@ -34,6 +34,23 @@ def init_db() -> None:
                 dosya_boyutu     INTEGER DEFAULT 0,
                 yuklenme_tarihi  TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS durusmalar (
+                id           TEXT PRIMARY KEY,
+                kullanici    TEXT NOT NULL,
+                dava_adi     TEXT NOT NULL,
+                mahkeme      TEXT NOT NULL,
+                tarih        TEXT NOT NULL,
+                aciklama     TEXT DEFAULT '',
+                kaynak       TEXT DEFAULT 'manuel',
+                bildirim_1g  INTEGER DEFAULT 0,
+                bildirim_1s  INTEGER DEFAULT 0,
+                olusturuldu  TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS fcm_tokenlar (
+                kullanici    TEXT PRIMARY KEY,
+                token        TEXT NOT NULL,
+                guncellendi  TEXT NOT NULL
+            );
         """)
 
 
@@ -127,3 +144,131 @@ def dava_belge_yollari(dava_id: str, kullanici: str) -> list[str]:
             (dava_id, kullanici),
         ).fetchall()
         return [r["dosya_yolu"] for r in rows]
+
+
+# ─── Duruşmalar ───────────────────────────────────────────────────────────────
+
+def durusma_olustur(
+    kullanici: str,
+    dava_adi: str,
+    mahkeme: str,
+    tarih: str,
+    aciklama: str = "",
+    kaynak: str = "manuel",
+) -> dict:
+    did = str(uuid.uuid4())
+    simdi = datetime.now(timezone.utc).isoformat()
+    with _conn() as c:
+        c.execute(
+            """INSERT INTO durusmalar
+               (id, kullanici, dava_adi, mahkeme, tarih, aciklama, kaynak,
+                bildirim_1g, bildirim_1s, olusturuldu)
+               VALUES (?,?,?,?,?,?,?,0,0,?)""",
+            (did, kullanici, dava_adi, mahkeme, tarih, aciklama, kaynak, simdi),
+        )
+    return {
+        "id": did, "kullanici": kullanici, "dava_adi": dava_adi,
+        "mahkeme": mahkeme, "tarih": tarih, "aciklama": aciklama,
+        "kaynak": kaynak, "bildirim_1g": 0, "bildirim_1s": 0,
+        "olusturuldu": simdi,
+    }
+
+
+def durusmalari_listele(kullanici: str) -> list[dict]:
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT * FROM durusmalar WHERE kullanici = ? ORDER BY tarih ASC",
+            (kullanici,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def durusma_getir(durusma_id: str, kullanici: str) -> dict | None:
+    with _conn() as c:
+        row = c.execute(
+            "SELECT * FROM durusmalar WHERE id = ? AND kullanici = ?",
+            (durusma_id, kullanici),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def durusma_guncelle(
+    durusma_id: str,
+    kullanici: str,
+    dava_adi: str | None = None,
+    mahkeme: str | None = None,
+    tarih: str | None = None,
+    aciklama: str | None = None,
+) -> bool:
+    mevcut = durusma_getir(durusma_id, kullanici)
+    if not mevcut:
+        return False
+    yeni = {
+        "dava_adi": dava_adi if dava_adi is not None else mevcut["dava_adi"],
+        "mahkeme": mahkeme if mahkeme is not None else mevcut["mahkeme"],
+        "tarih": tarih if tarih is not None else mevcut["tarih"],
+        "aciklama": aciklama if aciklama is not None else mevcut["aciklama"],
+    }
+    with _conn() as c:
+        c.execute(
+            """UPDATE durusmalar
+               SET dava_adi=?, mahkeme=?, tarih=?, aciklama=?
+               WHERE id=? AND kullanici=?""",
+            (yeni["dava_adi"], yeni["mahkeme"], yeni["tarih"],
+             yeni["aciklama"], durusma_id, kullanici),
+        )
+    return True
+
+
+def durusma_sil(durusma_id: str, kullanici: str) -> bool:
+    with _conn() as c:
+        r = c.execute(
+            "DELETE FROM durusmalar WHERE id = ? AND kullanici = ?",
+            (durusma_id, kullanici),
+        )
+        return r.rowcount > 0
+
+
+def bildirim_flag_guncelle(durusma_id: str, alan: str) -> None:
+    """alan: 'bildirim_1g' veya 'bildirim_1s'"""
+    if alan not in ("bildirim_1g", "bildirim_1s"):
+        raise ValueError(f"Geçersiz alan: {alan}")
+    with _conn() as c:
+        c.execute(
+            f"UPDATE durusmalar SET {alan} = 1 WHERE id = ?",
+            (durusma_id,),
+        )
+
+
+def bildirim_bekleyen_durusmalar() -> list[dict]:
+    """24 saat veya 1 saat bildirimi gönderilmemiş tüm kullanıcıların duruşmaları."""
+    with _conn() as c:
+        rows = c.execute(
+            """SELECT * FROM durusmalar
+               WHERE bildirim_1g = 0 OR bildirim_1s = 0
+               ORDER BY tarih ASC""",
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+# ─── FCM Tokenlar ─────────────────────────────────────────────────────────────
+
+def fcm_token_kaydet(kullanici: str, token: str) -> None:
+    simdi = datetime.now(timezone.utc).isoformat()
+    with _conn() as c:
+        c.execute(
+            """INSERT INTO fcm_tokenlar (kullanici, token, guncellendi)
+               VALUES (?,?,?)
+               ON CONFLICT(kullanici) DO UPDATE SET token=excluded.token,
+               guncellendi=excluded.guncellendi""",
+            (kullanici, token, simdi),
+        )
+
+
+def fcm_token_getir(kullanici: str) -> str | None:
+    with _conn() as c:
+        row = c.execute(
+            "SELECT token FROM fcm_tokenlar WHERE kullanici = ?",
+            (kullanici,),
+        ).fetchone()
+        return row["token"] if row else None
