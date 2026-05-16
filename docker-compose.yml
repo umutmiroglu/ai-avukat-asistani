@@ -45,39 +45,6 @@ services:
       redis:
         condition: service_healthy
 
-  ictihat-motoru:
-    build: .
-    container_name: jussi_ictihat
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    command: uvicorn moduller.ictihat_motoru.api:app --host 0.0.0.0 --port 8000
-
-  dilekce-kontrolu:
-    build: .
-    container_name: jussi_dilekce
-    restart: unless-stopped
-    ports:
-      - "8001:8001"
-    env_file:
-      - .env
-    volumes:
-      - chroma_data:/app/.chromadb
-    command: uvicorn moduller.dilekce_kontrolu.api_kontrol:app --host 0.0.0.0 --port 8001
-
-  hukuki-asistan:
-    build: .
-    container_name: jussi_asistan
-    restart: unless-stopped
-    ports:
-      - "8002:8002"
-    env_file:
-      - .env
-    volumes:
-      - chroma_data:/app/.chromadb
-    command: uvicorn moduller.hukuki_asistan.api_asistan:app --host 0.0.0.0 --port 8002
 
 volumes:
   chroma_data:
