@@ -1317,6 +1317,80 @@ def karsitaraf_analiz(
     return {"zayifliklar": zayifliklar, "belge_adi": belge["dosya_adi"]}
 
 
+# ── C18+C19: Şablon & Sözleşme Üreticisi ──────────────────────────────────────
+
+class _SablonGirdi(BaseModel):
+    sablon_turu: str
+    alanlar: dict
+
+
+_SABLON_SISTEMLER: dict[str, str] = {
+    "ihtarname": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak profesyonel, hukuki dil kullanan "
+        "bir İHTARNAME taslağı yaz. Tarih, taraflar, konu ve talep bölümlerini eksiksiz içer. "
+        "Sonunda noter onay şablonu için boşluk bırak."
+    ),
+    "kira_sozlesmesi": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak Türk Borçlar Kanunu'na uygun, "
+        "dengeli ve eksiksiz bir KİRA SÖZLEŞMESİ taslağı yaz. "
+        "Kira bedeli, ödeme tarihi, depozito, bakım yükümlülükleri, sözleşme süresi maddelerini ekle."
+    ),
+    "hizmet_sozlesmesi": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak TBK'ya uygun bir "
+        "HİZMET SÖZLEŞMESİ taslağı yaz. Hizmet kapsamı, ücret, süre, gizlilik, fesih maddelerini ekle."
+    ),
+    "gizlilik_sozlesmesi": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak kapsamlı bir "
+        "GİZLİLİK SÖZLEŞMESİ (NDA) taslağı yaz. Gizli bilgi tanımı, kullanım sınırlamaları, "
+        "süre, ihlal yaptırımı maddelerini ekle."
+    ),
+    "is_sozlesmesi": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak İş Kanunu'na uygun "
+        "bir İŞ SÖZLEŞMESİ taslağı yaz. Görev tanımı, ücret, çalışma saatleri, izin, "
+        "fesih ve kıdem hükümleri bölümlerini ekle."
+    ),
+    "tazminat_dilekce": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak mahkemeye sunulmak üzere "
+        "hukuki gerekçeli bir TAZMİNAT DİLEKÇESİ taslağı yaz. "
+        "HMK'ya uygun başlık, taraflar, vakıalar, hukuki gerekçe ve talep sonuç bölümlerini içer."
+    ),
+    "genel_dilekce": (
+        "Sen uzman bir Türk avukatısın. Aşağıdaki bilgilere dayanarak ilgili makama sunulmak üzere "
+        "resmi ve açık bir DİLEKÇE taslağı yaz. Tarih, hitap, konu, açıklama ve imza bölümlerini içer."
+    ),
+}
+
+
+@app.post("/api/sablon/uret")
+def sablon_uret(girdi: _SablonGirdi, _: str = Depends(require_auth)):
+    """C18+C19: Şablon türü + doldurulmuş alanlar → LLM ile belge üretir."""
+    import litellm
+
+    sistem = _SABLON_SISTEMLER.get(girdi.sablon_turu)
+    if not sistem:
+        raise HTTPException(400, f"Bilinmeyen şablon türü: {girdi.sablon_turu}")
+
+    alan_metni = "\n".join(f"{k}: {v}" for k, v in girdi.alanlar.items() if str(v).strip())
+    if not alan_metni:
+        raise HTTPException(400, "En az bir alan doldurulmalıdır.")
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": sistem},
+                {"role": "user", "content": f"Belge için bilgiler:\n\n{alan_metni}"},
+            ],
+            temperature=0.2,
+            max_tokens=2500,
+        )
+        metin = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    return {"metin": metin, "sablon_turu": girdi.sablon_turu}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
