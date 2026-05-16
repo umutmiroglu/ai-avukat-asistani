@@ -1005,6 +1005,92 @@ def belge_analiz_ep(dava_id: str, belge_id: str, kullanici: str = Depends(requir
     return {"tablo": tablo, "belge_adi": belge["dosya_adi"]}
 
 
+# ── B13: Otomatik Kronoloji ────────────────────────────────────────────────────
+
+_KRONOLOJI_SISTEM = """Sen Türk hukuku konusunda uzman bir yapay zeka asistanısın.
+Sana bir dava dosyasındaki belgelerin metni verilecek.
+Belgelerdeki tarihli olayları (sözleşme, ihtarname, dava açma, ödeme, karar, tebligat tarihleri vb.) çıkar ve kronolojik zaman çizelgesi oluştur.
+
+YALNIZCA aşağıdaki JSON dizisi formatında yanıt ver, başka hiçbir şey ekleme:
+[
+  {
+    "tarih": "YYYY-MM-DD",
+    "tarih_metin": "15 Mayıs 2023",
+    "olay": "Olayın kısa açıklaması",
+    "kaynak_belge": "belge.pdf",
+    "onem": "yüksek"
+  }
+]
+
+Önem seviyeleri: "yüksek" (sözleşme/ihtarname/dava/karar), "orta" (ödeme/bildirim), "düşük" (diğer).
+Tarih tam bilinmiyorsa "tarih": "0000-00-00", "tarih_metin": "Tarih belirsiz" yaz."""
+
+
+@app.post("/api/kasam/{dava_id}/kronoloji")
+def dava_kronoloji(dava_id: str, kullanici: str = Depends(require_auth)):
+    """B13: Dava belgelerinden LLM ile kronoloji çıkarır."""
+    from belge_rag import get_belge_chunks, belge_indeksli_mi
+    import litellm
+
+    dava = _dkdb.dava_getir(dava_id, kullanici)
+    if not dava:
+        raise HTTPException(404, "Dava bulunamadı.")
+
+    belgeler = dava.get("belgeler", [])
+    if not belgeler:
+        raise HTTPException(400, "Bu davada henüz belge yok.")
+
+    parcalar: list[str] = []
+    for b in belgeler:
+        belge_id = b["id"]
+        dosya_adi = b["dosya_adi"]
+        if belge_indeksli_mi(belge_id):
+            chunks = get_belge_chunks(belge_id, max_chunks=10)
+            metin = "\n".join(chunks)
+        else:
+            try:
+                from pypdf import PdfReader
+                reader = PdfReader(b["dosya_yolu"])
+                metin = "\n".join(p.extract_text() or "" for p in reader.pages)[:8000]
+            except Exception:
+                metin = ""
+        if metin.strip():
+            parcalar.append(f"=== {dosya_adi} ===\n{metin}")
+
+    if not parcalar:
+        raise HTTPException(400, "Belgelerden metin çıkarılamadı.")
+
+    birlesik = "\n\n".join(parcalar)[:20000]
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _KRONOLOJI_SISTEM},
+                {"role": "user", "content": f"Aşağıdaki dava belgelerinden kronoloji çıkar:\n\n{birlesik}"},
+            ],
+            temperature=0.1,
+            max_tokens=2000,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        olaylar = _json.loads(cevap)
+        if not isinstance(olaylar, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    olaylar.sort(key=lambda x: x.get("tarih", "9999"))
+    return {"olaylar": olaylar, "dava_adi": dava["ad"]}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""

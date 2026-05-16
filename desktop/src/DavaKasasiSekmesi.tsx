@@ -1,10 +1,11 @@
 /**
- * DavaKasasiSekmesi.tsx — B10 + B11: Dava Kasası + Belge Soru-Cevap (RAG)
+ * DavaKasasiSekmesi.tsx — B10 + B11 + B12 + B13: Dava Kasası
  */
 import { useState, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import BelgeSohbetPanel from "./BelgeSohbetPanel";
 import RiskTablosu from "./RiskTablosu";
+import ZamanCizelgesi from "./ZamanCizelgesi";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -74,6 +75,9 @@ export default function DavaKasasiSekmesi() {
 
     // B12: risk analizi paneli
     const [aktifAnaliz,   setAktifAnaliz]    = useState<string | null>(null); // belge_id
+
+    // B13: zaman çizelgesi paneli (dava seviyesi)
+    const [aktifKronoloji, setAktifKronoloji] = useState<string | null>(null); // dava_id
 
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
@@ -329,6 +333,23 @@ export default function DavaKasasiSekmesi() {
                                 </p>
                             </div>
                             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexShrink: 0 }}>
+                                <button
+                                    onClick={e => {
+                                        e.stopPropagation();
+                                        setAktifKronoloji(aktifKronoloji === dava.id ? null : dava.id);
+                                        if (aktifDava?.id !== dava.id) davaAc(dava.id);
+                                    }}
+                                    title="Olay kronolojisi oluştur"
+                                    style={{
+                                        padding: "0.2rem 0.55rem", background: aktifKronoloji === dava.id ? "rgba(201,168,76,0.15)" : "transparent",
+                                        border: `1px solid ${aktifKronoloji === dava.id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                        borderRadius: "4px",
+                                        color: aktifKronoloji === dava.id ? "var(--gold)" : "var(--muted)",
+                                        fontSize: "0.72rem", cursor: "pointer",
+                                    }}
+                                >
+                                    📅 Kronoloji
+                                </button>
                                 <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
                                     {aktifDava?.id === dava.id ? "▲" : "▼"}
                                 </span>
@@ -350,6 +371,17 @@ export default function DavaKasasiSekmesi() {
                                 borderTop: "none", borderRadius: "0 0 8px 8px",
                                 padding: "1rem",
                             }}>
+                                {/* B13: Zaman çizelgesi */}
+                                {aktifKronoloji === dava.id && (
+                                    <div style={{ marginBottom: "1rem" }}>
+                                        <ZamanCizelgesi
+                                            davaId={dava.id}
+                                            davaAdi={dava.ad}
+                                            onKapat={() => setAktifKronoloji(null)}
+                                        />
+                                    </div>
+                                )}
+
                                 {/* PDF yükleme alanı */}
                                 <div
                                     style={{
