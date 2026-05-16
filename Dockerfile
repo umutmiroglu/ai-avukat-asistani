@@ -10,9 +10,10 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 COPY requirements.txt .
-# CPU-only torch — önce kur; sonraki adımlarda sentence-transformers CUDA sürümünü çekmesin
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-RUN pip install --no-cache-dir -r requirements.txt
+# PyTorch CPU-only index'i primary yap — CUDA paketlerini (~2GB) indirmez
+RUN pip install --no-cache-dir -r requirements.txt \
+    --index-url https://download.pytorch.org/whl/cpu \
+    --extra-index-url https://pypi.org/simple
 RUN pip install "chromadb>=1.3.5,<2.0.0"
 RUN pip install litellm
 
