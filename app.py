@@ -575,6 +575,36 @@ def ictihat_gecerlilik(girdi: GecerlilikGirdi, _: str = Depends(require_auth)):
     return {"durum": "bilinmiyor", "aciklama": "Sonuç tespit edilemedi.", "kaynak": None}
 
 
+class DogrulamaGirdi(BaseModel):
+    esas_no: str               # "2024/12345" formatında
+    daire:   str = ""
+
+
+@app.post("/api/ictihat/dogrula")
+def ictihat_dogrula(girdi: DogrulamaGirdi, _: str = Depends(require_auth)):
+    """İçtihat referansını yargi-mcp'de doğrular; halüsinasyon tespiti için."""
+    if not ICTIHAT_MEVCUT:
+        raise HTTPException(status_code=503, detail="İçtihat modülü yüklü değil.")
+
+    yil, sira, _ = _no_ayristir(girdi.esas_no)
+    if not yil or not sira:
+        return {"bulundu": False, "karar": None, "aciklama": "Esas no parse edilemedi."}
+
+    rapor = emsal_getir(
+        sorgu="",
+        daire=girdi.daire or None,
+        esas_yil=yil,
+        esas_ilk_sira=sira,
+        esas_son_sira=sira,
+        sayfa_boyutu=3,
+        sikilastirma=False,
+    )
+
+    if rapor["ok"] and rapor["kayit_sayisi"] > 0:
+        return {"bulundu": True,  "karar": _karar_ozetle(rapor["kararlar"][0]), "aciklama": "Karar doğrulandı."}
+    return {"bulundu": False, "karar": None, "aciklama": "Karar bulunamadı — olası halüsinasyon."}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
