@@ -917,6 +917,10 @@ async def uyap_aktar(
 
     validated = UyapMeta(**meta_dict)
 
+    # KVKK ikinci geçiş — extension zaten anonimize etti, backend güvenlik katmanı
+    validated.davaci      = _kvkk.anonimize(validated.davaci)
+    validated.davali      = _kvkk.anonimize(validated.davali)
+
     kasa_adi = _kvkk.anonimize(
         validated.esas_no or validated.mahkeme or "UYAP Davası"
     )
