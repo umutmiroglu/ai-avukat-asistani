@@ -6,6 +6,19 @@ import { useAuth } from "./AuthContext";
 
 const API_BASE = "https://api.jussi.tr";
 
+interface MaddeRef {
+    kanun: string;
+    madde_no: number;
+}
+
+interface MaddeBilgi {
+    kanun: string;
+    ad: string;
+    madde_no: number;
+    metin: string | null;
+    kaynak_url: string | null;
+}
+
 interface Karar {
     esas_no: string;
     karar_no: string;
@@ -13,6 +26,7 @@ interface Karar {
     karar_tarihi: string;
     ozet: string;
     orijinal_link: string;
+    maddeler: MaddeRef[];
 }
 
 type Mod = "metin" | "numara";
@@ -76,6 +90,8 @@ export default function IctihatSekmesi() {
     const [kararlar, setKararlar] = useState<Karar[]>([]);
     const [hata, setHata] = useState<string | null>(null);
     const [kopyalanan, setKopyalanan] = useState<string | null>(null);
+    const [aktifMadde, setAktifMadde] = useState<MaddeBilgi | null>(null);
+    const [maddeYukleniyor, setMaddeYukleniyor] = useState(false);
 
     async function ara() {
         if (mod === "metin" && !sorgu.trim()) return;
@@ -124,6 +140,23 @@ export default function IctihatSekmesi() {
         navigator.clipboard.writeText(atif);
         setKopyalanan(k.karar_no);
         setTimeout(() => setKopyalanan(null), 2000);
+    }
+
+    async function maddeAc(ref: MaddeRef) {
+        setMaddeYukleniyor(true);
+        setAktifMadde(null);
+        try {
+            const res = await fetch(
+                `${API_BASE}/api/mevzuat/madde?kanun=${encodeURIComponent(ref.kanun)}&madde=${ref.madde_no}`,
+                { headers: { Authorization: `Bearer ${token}` } },
+            );
+            const veri: MaddeBilgi = await res.json();
+            setAktifMadde(veri);
+        } catch {
+            setAktifMadde({ kanun: ref.kanun, ad: ref.kanun, madde_no: ref.madde_no, metin: null, kaynak_url: null });
+        } finally {
+            setMaddeYukleniyor(false);
+        }
     }
 
     function handleKeyDown(e: React.KeyboardEvent) {
@@ -351,6 +384,32 @@ export default function IctihatSekmesi() {
                                     </p>
                                 )}
 
+                                {/* Mevzuat köprüleri (A3) */}
+                                {k.maddeler && k.maddeler.length > 0 && (
+                                    <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+                                        {k.maddeler.map((m, mi) => (
+                                            <button
+                                                key={mi}
+                                                onClick={() => maddeAc(m)}
+                                                title={`${m.kanun} m.${m.madde_no} — madde metnini görüntüle`}
+                                                style={{
+                                                    padding: "0.2rem 0.55rem",
+                                                    background: "rgba(201,168,76,0.08)",
+                                                    border: "1px solid rgba(201,168,76,0.35)",
+                                                    borderRadius: "4px",
+                                                    color: "var(--gold)",
+                                                    fontSize: "0.72rem",
+                                                    cursor: "pointer",
+                                                    fontFamily: "inherit",
+                                                    letterSpacing: "0.02em",
+                                                }}
+                                            >
+                                                {m.kanun} m.{m.madde_no}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+
                                 {/* Butonlar */}
                                 <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                                     <button
@@ -390,6 +449,100 @@ export default function IctihatSekmesi() {
                                 </div>
                             </div>
                         ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Madde Modal (A3) */}
+            {(maddeYukleniyor || aktifMadde) && (
+                <div
+                    onClick={() => setAktifMadde(null)}
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        background: "rgba(0,0,0,0.65)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 1000,
+                        padding: "1rem",
+                    }}
+                >
+                    <div
+                        onClick={e => e.stopPropagation()}
+                        style={{
+                            background: "var(--surface)",
+                            border: "1px solid var(--border)",
+                            borderRadius: "10px",
+                            padding: "1.5rem",
+                            maxWidth: "560px",
+                            width: "100%",
+                            maxHeight: "70vh",
+                            overflowY: "auto",
+                        }}
+                    >
+                        {maddeYukleniyor ? (
+                            <p style={{ color: "var(--muted)", fontSize: "0.875rem" }}>Yükleniyor…</p>
+                        ) : aktifMadde && (
+                            <>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                                    <div>
+                                        <p style={{ fontSize: "0.7rem", color: "var(--gold)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.25rem" }}>
+                                            {aktifMadde.ad}
+                                        </p>
+                                        <p style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)" }}>
+                                            Madde {aktifMadde.madde_no}
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => setAktifMadde(null)}
+                                        style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1.2rem", cursor: "pointer" }}
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+
+                                {aktifMadde.metin ? (
+                                    <pre style={{
+                                        fontSize: "0.82rem",
+                                        lineHeight: 1.7,
+                                        color: "var(--text)",
+                                        whiteSpace: "pre-wrap",
+                                        fontFamily: "inherit",
+                                        marginBottom: "1rem",
+                                        background: "var(--bg)",
+                                        border: "1px solid var(--border)",
+                                        borderRadius: "6px",
+                                        padding: "0.75rem",
+                                    }}>
+                                        {aktifMadde.metin}
+                                    </pre>
+                                ) : (
+                                    <p style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: "1rem" }}>
+                                        Bu kanun henüz yerel veritabanında indeksli değil.
+                                    </p>
+                                )}
+
+                                {aktifMadde.kaynak_url && (
+                                    <a
+                                        href={aktifMadde.kaynak_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{
+                                            display: "inline-block",
+                                            padding: "0.4rem 1rem",
+                                            border: "1px solid var(--gold)",
+                                            borderRadius: "5px",
+                                            color: "var(--gold)",
+                                            fontSize: "0.8rem",
+                                            textDecoration: "none",
+                                        }}
+                                    >
+                                        Mevzuat.gov.tr'de Görüntüle ↗
+                                    </a>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
             )}

@@ -102,6 +102,43 @@ def _no_ayristir(no: str):
     return eslesme.group(1), eslesme.group(2), eslesme.group(3)
 
 
+# Kanun rehberi: kısa kod → ad + mevzuat.gov.tr kanun numarası
+KANUN_REHBERI: dict[str, dict] = {
+    "TMK":   {"ad": "Türk Medeni Kanunu",                         "no": 4721},
+    "TBK":   {"ad": "Türk Borçlar Kanunu",                        "no": 6098},
+    "HMK":   {"ad": "Hukuk Muhakemeleri Kanunu",                  "no": 6100},
+    "TTK":   {"ad": "Türk Ticaret Kanunu",                        "no": 6102},
+    "TCK":   {"ad": "Türk Ceza Kanunu",                           "no": 5237},
+    "CMK":   {"ad": "Ceza Muhakemesi Kanunu",                     "no": 5271},
+    "İİK":   {"ad": "İcra ve İflas Kanunu",                       "no": 2004},
+    "İŞK":   {"ad": "İş Kanunu",                                  "no": 4857},
+    "TKHK":  {"ad": "Tüketicinin Korunması Hakkında Kanun",       "no": 6502},
+    "KVKK":  {"ad": "Kişisel Verilerin Korunması Kanunu",         "no": 6698},
+    "AİHM":  {"ad": "Avrupa İnsan Hakları Mahkemesi İçtüzüğü",   "no": None},
+}
+
+_MADDE_RE = re.compile(
+    r'\b(TMK|TBK|HMK|TTK|TCK|CMK|İİK|İşK|TKHK|KVKK)\s*(?:m\.|md\.|madde)\s*(\d+)',
+    re.IGNORECASE,
+)
+
+
+def _madde_cikar(metin: str) -> list[dict]:
+    """Karar metninden kanun maddesi referanslarını çıkarır; tekrarları eler."""
+    goruldu: set[str] = set()
+    sonuc: list[dict] = []
+    for m in _MADDE_RE.finditer(metin):
+        kanun = m.group(1).upper().replace("İŞK", "İŞK")
+        madde_no = int(m.group(2))
+        anahtar = f"{kanun}/{madde_no}"
+        if anahtar not in goruldu:
+            goruldu.add(anahtar)
+            sonuc.append({"kanun": kanun, "madde_no": madde_no})
+        if len(sonuc) >= 12:
+            break
+    return sonuc
+
+
 class DavaGirdi(BaseModel):
     davaci: str                    # Ad, talep edilen miktar/hak
     davali: str                    # Ad, temel savunması/iddiası
@@ -442,16 +479,18 @@ def ictihat_ara(girdi: IctihatAramaGirdi, _: str = Depends(require_auth)):
 
     rapor = emsal_getir(**kwargs)
 
-    # Büyük alanları (karar_metni_anonim, slack_blocks, notion_blocks) kırp — UI'da gerekmez
+    # Büyük alanları (slack_blocks, notion_blocks) kırp; maddeler karar metninden çıkarılır
     kararlar = []
     for k in rapor.get("kararlar", []):
+        tam_metin = k.get("karar_metni_anonim", "") or ""
         kararlar.append({
-            "esas_no":      k.get("esas_no", ""),
-            "karar_no":     k.get("karar_no", ""),
-            "daire":        k.get("daire", ""),
-            "karar_tarihi": k.get("karar_tarihi", ""),
-            "ozet":         k.get("ozet", ""),
+            "esas_no":       k.get("esas_no", ""),
+            "karar_no":      k.get("karar_no", ""),
+            "daire":         k.get("daire", ""),
+            "karar_tarihi":  k.get("karar_tarihi", ""),
+            "ozet":          k.get("ozet", ""),
             "orijinal_link": k.get("orijinal_link", ""),
+            "maddeler":      _madde_cikar(tam_metin),
         })
 
     return {
@@ -459,6 +498,38 @@ def ictihat_ara(girdi: IctihatAramaGirdi, _: str = Depends(require_auth)):
         "hata":        rapor.get("hata"),
         "kayit_sayisi": rapor.get("kayit_sayisi", 0),
         "kararlar":    kararlar,
+    }
+
+
+@app.get("/api/mevzuat/madde")
+def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
+    """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
+    kanun_kodu = kanun.upper().strip()
+    bilgi = KANUN_REHBERI.get(kanun_kodu)
+    kanun_adi = bilgi["ad"] if bilgi else kanun
+    kanun_no = bilgi["no"] if bilgi else None
+
+    kaynak_url = (
+        f"https://www.mevzuat.gov.tr/mevzuat?MevzuatNo={kanun_no}&MevzuatTur=1&MevzuatTertip=5"
+        if kanun_no else None
+    )
+
+    metin: Optional[str] = None
+    if kanun_kodu == "TKHK":
+        try:
+            from crews.tools import MevzuatAramaAraci
+            sonuc = MevzuatAramaAraci()._run(f"{kanun_adi} madde {madde}")
+            if sonuc:
+                metin = sonuc[:1000]
+        except Exception:
+            pass
+
+    return {
+        "kanun":      kanun_kodu,
+        "ad":         kanun_adi,
+        "madde_no":   madde,
+        "metin":      metin,
+        "kaynak_url": kaynak_url,
     }
 
 
