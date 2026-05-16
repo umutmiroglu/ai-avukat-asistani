@@ -924,6 +924,87 @@ Kurallar:
     return {"cevap": cevap, "kaynak_parca_sayisi": len(parcalar)}
 
 
+# ── B12: Tablo Bazlı Analiz ve Veri Çıkarımı ──────────────────────────────────
+
+_ANALIZ_SISTEM = """Sen hukuki risk analisti. Verilen belgeyi analiz et ve risk/tutarsızlık tablosu oluştur.
+
+SADECE aşağıdaki JSON formatında yanıt ver, başka hiçbir metin ekleme:
+[
+  {
+    "id": 1,
+    "konu": "Risk konusu başlığı",
+    "risk_seviyesi": "yüksek",
+    "aciklama": "Risk açıklaması (2-3 cümle)",
+    "oneri": "Yapılması önerilen eylem"
+  }
+]
+
+risk_seviyesi yalnızca şu değerlerden biri olabilir: "yüksek", "orta", "düşük"
+- yüksek: Doğrudan hukuki sorumluluk veya maddi kayıp riski
+- orta: Tek taraflı veya belirsiz, dikkat gerektiren maddeler
+- düşük: İzlenecek veya netleştirilecek küçük sorunlar
+
+5 ile 15 arasında madde döndür. Sadece geçerli JSON dizisi yaz."""
+
+
+@app.post("/api/kasam/{dava_id}/belge/{belge_id}/analiz")
+def belge_analiz_ep(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
+    """PDF'den risk/tutarsızlık tablosu üretir (JSON dizisi)."""
+    import json as _json
+    import litellm
+    import belge_rag
+
+    d = _dkdb.dava_getir(dava_id, kullanici)
+    if not d:
+        raise HTTPException(404, "Dava bulunamadı.")
+    belge = next((b for b in d["belgeler"] if b["id"] == belge_id), None)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+
+    # Belge metnini al — önce ChromaDB, sonra doğrudan PDF
+    if belge_rag.belge_indeksli_mi(belge_id):
+        chunks = belge_rag.get_belge_chunks(belge_id, max_chunks=15)
+        metin = "\n\n---\n\n".join(chunks)
+    else:
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(belge["dosya_yolu"])
+            metin = "\n".join(p.extract_text() or "" for p in reader.pages)
+            metin = metin[:10000]
+        except Exception as e:
+            raise HTTPException(500, f"PDF okuma hatası: {e}")
+
+    messages = [
+        {"role": "system", "content": _ANALIZ_SISTEM},
+        {"role": "user", "content": f"Belge: {belge['dosya_adi']}\n\nİçerik:\n{metin}"},
+    ]
+
+    try:
+        resp = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=messages,
+            temperature=0.1,
+            max_tokens=2048,
+        )
+        cevap = (resp.choices[0].message.content or "").strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    # ```json ... ``` sarmalını temizle
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        tablo = _json.loads(cevap)
+        if not isinstance(tablo, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    return {"tablo": tablo, "belge_adi": belge["dosya_adi"]}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""

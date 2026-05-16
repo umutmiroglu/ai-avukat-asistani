@@ -104,3 +104,18 @@ def belge_indeks_sil(belge_id: str) -> None:
         _get_client().delete_collection(_koleksiyon_adi(belge_id))
     except Exception:
         pass
+
+
+def get_belge_chunks(belge_id: str, max_chunks: int = 15) -> list[str]:
+    """ChromaDB'den temsili chunk'lar döner (B12 analiz için)."""
+    col_adi = _koleksiyon_adi(belge_id)
+    try:
+        col = _get_client().get_collection(col_adi)
+        result = col.get(include=["documents"])
+        docs: list[str] = result["documents"] or []
+        if len(docs) <= max_chunks:
+            return docs
+        step = len(docs) / max_chunks
+        return [docs[int(i * step)] for i in range(max_chunks)]
+    except Exception:
+        return []

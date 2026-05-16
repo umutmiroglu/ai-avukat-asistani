@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import BelgeSohbetPanel from "./BelgeSohbetPanel";
+import RiskTablosu from "./RiskTablosu";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -70,6 +71,9 @@ export default function DavaKasasiSekmesi() {
     type IndeksDurum = "yok" | "indeksleniyor" | "hazir" | "hata";
     const [indeksDurumu,  setIndeksDurumu]   = useState<Record<string, IndeksDurum>>({});
     const [aktifSohbet,   setAktifSohbet]    = useState<string | null>(null); // belge_id
+
+    // B12: risk analizi paneli
+    const [aktifAnaliz,   setAktifAnaliz]    = useState<string | null>(null); // belge_id
 
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
@@ -448,6 +452,21 @@ export default function DavaKasasiSekmesi() {
                                                         );
                                                     })()}
 
+                                                    {/* B12: Analiz Et */}
+                                                    <button
+                                                        onClick={() => setAktifAnaliz(aktifAnaliz === b.id ? null : b.id)}
+                                                        title="Risk tablosu oluştur"
+                                                        style={{
+                                                            padding: "0.25rem 0.6rem", background: aktifAnaliz === b.id ? "rgba(201,168,76,0.15)" : "transparent",
+                                                            border: `1px solid ${aktifAnaliz === b.id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                                            borderRadius: "4px",
+                                                            color: aktifAnaliz === b.id ? "var(--gold)" : "var(--muted)",
+                                                            fontSize: "0.72rem", cursor: "pointer",
+                                                        }}
+                                                    >
+                                                        {aktifAnaliz === b.id ? "✕ Analiz" : "📊 Analiz"}
+                                                    </button>
+
                                                     <button
                                                         onClick={() => belgeIndir(dava.id, b)}
                                                         disabled={indiriliyor === b.id}
@@ -481,6 +500,16 @@ export default function DavaKasasiSekmesi() {
                                                     davaId={dava.id}
                                                     belge={b}
                                                     onKapat={() => setAktifSohbet(null)}
+                                                />
+                                            )}
+
+                                            {/* B12: Risk tablosu */}
+                                            {aktifAnaliz === b.id && (
+                                                <RiskTablosu
+                                                    davaId={dava.id}
+                                                    belgeId={b.id}
+                                                    belgeAdi={b.dosya_adi}
+                                                    onKapat={() => setAktifAnaliz(null)}
                                                 />
                                             )}
                                             </div>
