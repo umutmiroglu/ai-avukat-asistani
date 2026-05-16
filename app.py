@@ -54,6 +54,7 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 from router import Router
 import kvkk as _kvkk
 from auth import LoginGirdi, check_login, create_token, require_auth, verify_token
+import koleksiyonlar_db as _kdb
 
 try:
     from moduller.ictihat_motoru.yargi_arama import emsal_getir
@@ -69,6 +70,7 @@ REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    _kdb.init_db()
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
     )
@@ -650,6 +652,89 @@ def asistan_sohbet(girdi: SohbetGirdi, _: str = Depends(require_auth)):
         raise HTTPException(status_code=502, detail=f"LLM hatası: {e}")
 
     return {"cevap": cevap}
+
+
+# ── B9: Koleksiyonlar (Klasörleme) + Manuel Not ────────────────────────────────
+
+class KoleksiyonOlusturGirdi(BaseModel):
+    ad: str
+
+class KararEkleGirdi(BaseModel):
+    esas_no:  str = ""
+    karar_no: str = ""
+    daire:    str = ""
+    tarih:    str = ""
+    ozet:     str = ""
+    link:     str = ""
+
+class NotGuncelleGirdi(BaseModel):
+    not_metni: str
+
+
+@app.get("/api/koleksiyonlar")
+def koleksiyonlari_listele_ep(kullanici: str = Depends(require_auth)):
+    return {"koleksiyonlar": _kdb.koleksiyonlari_listele(kullanici)}
+
+
+@app.post("/api/koleksiyonlar")
+def koleksiyon_olustur_ep(girdi: KoleksiyonOlusturGirdi, kullanici: str = Depends(require_auth)):
+    ad = girdi.ad.strip()
+    if not ad:
+        raise HTTPException(400, "Koleksiyon adı boş olamaz.")
+    return _kdb.koleksiyon_olustur(kullanici, ad)
+
+
+@app.get("/api/koleksiyonlar/{koleksiyon_id}")
+def koleksiyon_getir_ep(koleksiyon_id: str, kullanici: str = Depends(require_auth)):
+    k = _kdb.koleksiyon_getir(koleksiyon_id, kullanici)
+    if not k:
+        raise HTTPException(404, "Koleksiyon bulunamadı.")
+    return k
+
+
+@app.delete("/api/koleksiyonlar/{koleksiyon_id}")
+def koleksiyon_sil_ep(koleksiyon_id: str, kullanici: str = Depends(require_auth)):
+    if not _kdb.koleksiyon_sil(koleksiyon_id, kullanici):
+        raise HTTPException(404, "Koleksiyon bulunamadı.")
+    return {"tamam": True}
+
+
+@app.post("/api/koleksiyonlar/{koleksiyon_id}/karar")
+def koleksiyona_karar_ekle_ep(
+    koleksiyon_id: str,
+    girdi: KararEkleGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    if not _kdb.koleksiyon_getir(koleksiyon_id, kullanici):
+        raise HTTPException(404, "Koleksiyon bulunamadı.")
+    return _kdb.karar_ekle(
+        koleksiyon_id, kullanici,
+        girdi.esas_no, girdi.karar_no, girdi.daire,
+        girdi.tarih, girdi.ozet, girdi.link,
+    )
+
+
+@app.delete("/api/koleksiyonlar/{koleksiyon_id}/karar/{karar_id}")
+def koleksiyondan_karar_sil_ep(
+    koleksiyon_id: str,
+    karar_id: str,
+    kullanici: str = Depends(require_auth),
+):
+    if not _kdb.karar_sil(karar_id, kullanici):
+        raise HTTPException(404, "Karar bulunamadı.")
+    return {"tamam": True}
+
+
+@app.patch("/api/koleksiyonlar/{koleksiyon_id}/karar/{karar_id}/not")
+def karar_not_guncelle_ep(
+    koleksiyon_id: str,
+    karar_id: str,
+    girdi: NotGuncelleGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    if not _kdb.not_guncelle(karar_id, kullanici, girdi.not_metni):
+        raise HTTPException(404, "Karar bulunamadı.")
+    return {"tamam": True}
 
 
 @app.get("/api/mevzuat/madde")
