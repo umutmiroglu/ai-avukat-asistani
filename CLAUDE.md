@@ -325,3 +325,86 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - **PostgreSQL** — kullanıcı + abonelik DB
 - **Paddle** — abonelik + Türkiye KDV
 - **Tauri** — Windows .msi desktop shell, auto-updater
+
+---
+
+## Sıradaki Özellik Grupları (Aşama 3+)
+
+38 özellik 5 gruba ayrıldı. **Grup A önceliklidir** — İçtihat Arama modülünü (Modül 2) rakiplerden ayıran temel özellikler.
+
+### 🔴 Grup A — Arama, Filtreleme & Atıf (ÖNCELİKLİ)
+*Modül 2 (İçtihat Arama) güçlendirmesi. Lexpera'ya karşı temel rekabet avantajı.*
+
+| # | Özellik | Açıklama |
+|---|---------|----------|
+| 1 | **Esas/Karar No ile Doğrudan Arama** | Olay anlatmadan, eldeki spesifik numara ile nokta atışı karar bulma |
+| 2 | **Hiyerarşik Filtreler** | Mahkeme türü (Yargıtay/Danıştay/AYM), Daire, Tarih Aralığı filtreleri |
+| 3 | **Tıklanabilir Mevzuat Köprüleri** | Karardaki kanun maddesi (TMK m.2) tıklanınca o madde küçük pencerede açılır |
+| 4 | **Standart Atıf Kopyalama Butonu** | "Yargıtay 3. HD, T: 14.05.2026, E: 2025/123, K: 2026/456" formatında tek tıkla panoya kopyala |
+| 5 | **Cümle Bazlı Kesin Atıf (Dipnot) Sistemi** | Üretilen metnin her cümlesine kaynak içtihat/madde linki — halüsinasyon kanıtı ("EmsalDava modeli") |
+| 6 | **İçtihat Geçerlilik ve Soyağacı Analizi** | Emsal kararın üst mahkemece bozulup bozulmadığını otomatik kontrol, uyarı bayrakları |
+| 7 | **Mutlak Atıf Bağlantısı ve Halüsinasyon Filtresi** | Her çıkarımın altına ilgili paragraf linki — "Yapay zeka uydurdu mu?" sorusunu ortadan kaldırır |
+| 8 | **Çoklu Tur Bağlamsal Muhakeme Diyaloğu** | Önceki soruları ve hukuki bağlamı hafızada tutarak kıdemli avukatla tartışır gibi zincirleme diyalog |
+
+---
+
+### 🟡 Grup B — Belge Yönetimi & Dava Kasası
+*Yeni modül. Kullanıcının kararları ve dosyaları saklaması için.*
+
+| # | Özellik | Açıklama |
+|---|---------|----------|
+| 9 | **Koleksiyonlar (Klasörleme) ve Manuel Notasyon** | "Tahliye Davaları", "İşçi Alacağı" gibi klasörler; karar üstüne not düşme |
+| 10 | **Dava Kasası (Workspace/Vault)** | Tauri'de "Yeni Dava Dosyası Aç" — bir davaya ait birden fazla PDF yönetimi |
+| 11 | **Kendi Dosyanla Soru-Cevap (Chat with Document)** | Yüklenen evraklar ChromaDB'ye indekslenir; "Bilirkişi raporunda kusur oranı kime verilmiş?" |
+| 12 | **Tablo Bazlı Analiz ve Veri Çıkarımı** | Yüzlerce sayfalık dosyadan risk/tutarsızlık → Excel benzeri sıralanabilir Risk Tablosu |
+| 13 | **Otomatik Kronoloji ve Zaman Çizelgesi** | Tüm belgeleri okuyarak olayların sırasını saptar, davanın omurgasını kurar |
+| 14 | **Çapraz Belge Karşılaştırma ve Tutarsızlık Tespiti** | İki belge versiyonunu veya iki tanık ifadesini karşılaştırıp çelişkileri işaretler |
+| 15 | **Karşı Taraf Dilekçesi Analizi ve Zayıflık Tespiti** | PDF dilekçeyi yükle → "Karşı tarafın dayandığı içtihatların zayıf yönleri neler?" raporu |
+
+---
+
+### 🟡 Grup C — Dilekçe & Export Güçlendirme
+*Modül 1 (Dilekçe Oluşturucu) ve Modül 5 (Dilekçe Kontrolü) güçlendirmesi.*
+
+| # | Özellik | Açıklama |
+|---|---------|----------|
+| 16 | **Dilekçe Stüdyosu (Entegre Metin Editörü)** | Notion/Word yerine sistemin kendi içinde çalışan basit metin editörü |
+| 17 | **UDF Export (UYAP Formatı)** | Üretilen metni `.udf` formatında indir; FastAPI'de XML dönüşüm scripti |
+| 18 | **Parametrik Belge ve Sözleşme Üretimi** | Kullanıcının verdiği kurallara göre sıfırdan sözleşme veya hukuki metin üretimi |
+| 19 | **Form Tabanlı Dilekçe Üretimi** | "Davacı / Davalı / Konu / Talep / Mahkeme" formları → garantili şablon uyumlu dilekçe |
+| 20 | **Sözleşme İnceleme ve Risk Analizi** | Yüklenen sözleşmeyi Llama ile tara → tek taraflı cezai şartlar, aleyhe maddeler listele |
+| 21 | **Yapay Zeka Destekli Doküman Güncelleme** | Paragraf seç + "Bu kısmı daha agresif yaz" → Tauri'de sağ tık AI menüsü |
+| 22 | **Bespoke AI (Üslup Öğrenme)** | 3-4 örnek dilekçe yükle → Llama üslup profili çıkarır → yeni dilekçeler bu profile göre |
+| 23 | **Modüler Ajan Akışları** | "Sadece Anti-Hakim'i çalıştır" / "Sadece HMK Kontrolü Yap" butonları |
+| 24 | **Karşı Taraf Sorgusu ve İtiraz Hazırlığı** | Karşı taraf tanıklarına yöneltilecek stratejik sorular + olası itirazlara cevap taslakları |
+| 25 | **Kurumsal Politika ve Şablon Denetimi** | Büronun "kırmızı çizgilerini" gir → her yeni taslak otomatik uygunluk denetiminden geçer |
+
+---
+
+### 🟢 Grup D — Takvim, Hesaplama & Küçük Araçlar
+*Düşük karmaşıklık, yüksek kullanıcı değeri. Hızlı teslimat hedefi.*
+
+| # | Özellik | Açıklama |
+|---|---------|----------|
+| 26 | **Hukuki Hesaplama Araçları (Deterministik)** | Tazminat / dava harcı / yasal faiz / vekalet ücreti — LLM değil, saf Python kodla |
+| 27 | **Dava Tarihçesi ve Zamanaşımı Alarmı** | Dilekçe oluşturulunca önemli tarihler listelenir + `.ics` Outlook/Google Calendar dosyası |
+| 28 | **Standart Atıf Kopyalama Butonu** | (Grup A md.4 ile örtüşür — oraya bakılacak) |
+| 29 | **Doküman Çevirisi (Hukuki Tercüme)** | İngilizce↔Türkçe hukuki sözleşme çevirisi endpoint'i |
+| 30 | **Serbest Hukuki Soru-Cevap (Chat) Arayüzü** | Karar aramadan bağımsız; "TMK m.166 nedir?" → Llama makale gibi cevaplar (Modül 3 zaten var) |
+| 31 | **Spesifik Dava Türleri İçin Uzman Ajanlar** | İş/Aile/İcra/Gayrimenkul için ayrı system prompt'lı uzman alt-ajanlar |
+| 32 | **Güncel Mevzuat/İçtihat Takibi ve Uyarılar** | Arka planda yeni emsal kararlar → "Bu hafta aleyhinize içtihat çıktı" bildirimi |
+| 33 | **Çok Dilli Hukuki Destek** | Yabancı dil sözleşme analizi / hukuki terminolojiye uygun çeviri |
+| 34 | **Görsel İçtihat Haritalama** | Kararların atıf ilişkisini interaktif ağ grafiği olarak görselleştir |
+
+---
+
+### ⚪ Grup E — Gelecek Vizyon (Aşama 4+)
+*Yüksek karmaşıklık veya yeni platform gerektiriyor. Şimdi koda dokunulmaz.*
+
+| # | Özellik | Açıklama |
+|---|---------|----------|
+| 35 | **UYAP Entegrasyonu** | Chrome extension ile UYAP dosyalarını okuma/yazma — gizlilik prensibiyle çelişiyor, dikkatli değerlendir |
+| 36 | **Mobil Uygulama ve Push Notification** | iOS/Android + "Duruşmanıza 1 saat kaldı" bildirimleri |
+| 37 | **Mobil OCR (Cepte Metin Çıkarma)** | Evrak fotoğrafını çek → kopyalanabilir dijital metin |
+| 38 | **Toplu UYAP Evrak Sorgulama** | Seçilen günde tüm UYAP dosyalarını otomatik tarayıp yeni tebligatları listele |
+| 39 | **Büro Finans ve Ön Muhasebe** | Gelir/gider, vekalet ücreti takibi — hukuki araştırmayla tamamen ayrı domain |
