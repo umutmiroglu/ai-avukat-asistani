@@ -131,12 +131,36 @@ Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnı
 
 Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 
+**Temel yapı:**
 - `App.tsx` — `MemoryRouter` + `AuthProvider` sarmalı; korumalı/açık route'lar
 - `AuthContext.tsx` — JWT state yönetimi; token `auth.bin` Tauri Store'da saklanır; uygulama açılışında otomatik yüklenir; `API_BASE = "https://api.jussi.tr"` burada tanımlı
 - `LoginPage.tsx` — `POST /api/auth/login` çağırır, başarılı girişte `/`'e yönlendirir
-- `Dashboard.tsx` — 5 sekmeli layout: Dilekçe (aktif) + 4 placeholder (Aşama 3)
-- `DilekceSekmesi.tsx` — 6 alan form → `POST /api/dava` (Bearer) → SSE `?token=` ile ilerleme → polling fallback → 4 sekme sonuç → PDF/Word fetch+blob indirme
-- Rust tarafı: `src-tauri/src/lib.rs` — store/notification/opener plugin'leri + system tray (sol tık=göster, X=gizle, Çıkış menüsü); `tray-icon` feature Cargo.toml'da
+- `Dashboard.tsx` — 7 sekmeli layout: Dilekçe / Şablon / Kontrol / Asistan / Ekonomi / İçtihat / Kasam
+
+**Sekmeler:**
+- `DilekceSekmesi.tsx` — 6 alan form + SSE ilerleme + polling fallback + 4 sekme sonuç (Analiz/Dilekçe/Strateji/Emsal) + PDF/Word/UDF indirme; C16 editör+kopyala stüdyosu; C21 sağ-tık AI yeniden yaz; C23 modüler toolbar (Anti-Hakim/HMK/Politika/Üslup)
+- `IctihatSekmesi.tsx` — Grup A (A1–A8): esas/karar no arama, mahkeme/daire/tarih filtreleri, mevzuat köprüleri, atıf kopyalama, dipnot sistemi, geçerlilik analizi, halüsinasyon filtresi, çok turlu diyalog
+- `DavaKasasiSekmesi.tsx` — Grup B (B9–B15): koleksiyonlar, kasam PDF yönetimi, RAG sohbet, risk tablosu, kronoloji, çapraz karşılaştırma, karşı taraf analizi, tanık sorgulama, sözleşme risk analizi
+- `SablonSekmesi.tsx` — C18/C19: 7 şablon türü, form bazlı üretim, düzenle/kopyala
+- `KontrolHub` (Dashboard içinde) — iki alt sekme: PolitikaSekmesi (C25) + UslupSekmesi (C22)
+- `AsistanSekmesi.tsx` — D30: ChromaDB RAG + Llama serbest sohbet
+- `EkonomiSekmesi.tsx` — Grup D: yasal faiz/kıdem/harç/vekalet hesaplama, zamanaşımı + .ics export, TR↔EN hukuki tercüme
+
+**Yardımcı bileşenler:**
+- `AiYenidenYazMenu.tsx` — C21: context menu (5 preset + özel talimat), textarea seçim bazlı AI yeniden yaz
+- `LegalTextRenderer.tsx` — A3/A5: kanun maddesi köprüleri + dipnot atıfları
+- `TanikSorgulamaPanel.tsx` — C24: tanık sorgu grupları + itiraz/yanıt taslakları
+- `BelgeSohbetPanel.tsx` — B11: belge RAG sohbeti
+- `RiskTablosu.tsx` — B12: sıralanabilir risk/tutarsızlık tablosu
+- `ZamanCizelgesi.tsx` — B13: otomatik kronoloji
+- `KarsilastirmaPanel.tsx` — B14: çapraz belge karşılaştırma
+- `KarsiTarafAnalizi.tsx` — B15: karşı taraf zayıflık tespiti
+- `SozlesmeAnalizi.tsx` — C20: sözleşme risk analizi
+- `PolitikaSekmesi.tsx` — C25: büro politikaları CRUD + denetleme
+- `UslupSekmesi.tsx` — C22: örnek dilekçe yükle → üslup profili → uygula
+
+**Rust / Tauri:**
+- `src-tauri/src/lib.rs` — store/notification/opener plugin'leri + system tray (sol tık=göster, X=gizle, Çıkış menüsü); `tray-icon` feature Cargo.toml'da
 - Tauri webview origin: dev modda `http://localhost:1420`, production'da `http://tauri.localhost` (Windows) / `tauri://localhost` (macOS) — **tüm bu originler** `app.py` CORS listesinde
 - `tauri.conf.json`: productName `Jussi`, pencere 1200×800 (min 900×600), identifier `tr.jussi.desktop`
 
