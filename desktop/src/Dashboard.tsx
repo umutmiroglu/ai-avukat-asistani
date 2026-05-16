@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import DilekceSekmesi from "./DilekceSekmesi";
 import IctihatSekmesi from "./IctihatSekmesi";
+import AsistanSekmesi from "./AsistanSekmesi";
 
 const SEKMELER = [
     { id: "dilekce", label: "Dilekçe"          },
@@ -119,7 +120,7 @@ export default function Dashboard() {
             <main style={{ flex: 1, overflow: "auto", padding: "1.5rem" }}>
                 {aktifSekme === "dilekce" && <DilekceSekmesi />}
                 {aktifSekme === "kontrol" && <YakindaPlaceholder baslik="Dilekçe Kontrolü" />}
-                {aktifSekme === "asistan" && <YakindaPlaceholder baslik="Hukuki Asistan" />}
+                {aktifSekme === "asistan" && <AsistanSekmesi />}
                 {aktifSekme === "ekonomi" && <YakindaPlaceholder baslik="Dava Ekonomisi" />}
                 {aktifSekme === "ictihat" && <IctihatSekmesi />}
             </main>

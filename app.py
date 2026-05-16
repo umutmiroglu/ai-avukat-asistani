@@ -605,6 +605,53 @@ def ictihat_dogrula(girdi: DogrulamaGirdi, _: str = Depends(require_auth)):
     return {"bulundu": False, "karar": None, "aciklama": "Karar bulunamadı — olası halüsinasyon."}
 
 
+# ── A8: Hukuki Asistan — Çoklu Tur Bağlamsal Muhakeme ─────────────────────────
+
+_ASISTAN_SISTEM = """Sen Jussi'nin Hukuki Asistanısın — Türk hukuku konusunda uzman bir yapay zeka.
+Görevin:
+- Avukatın sorduğu hukuki soruları net ve kaynaklı biçimde yanıtlamak
+- İlgili kanun maddelerini (TMK m.X, TBK m.X gibi) doğrudan anmak
+- Yargıtay kararlarına atıfta bulunurken esas numarasını belirtmek (E: YYYY/NNN formatında)
+- Önceki mesajlardaki bağlamı koruyarak zincirli diyalog yürütmek
+- Yanıtları Türkçe ve hukuki üslupta sunmak
+- Kesin bilmediğin durumlarda bunu belirtmek, uydurma yapmamak
+
+Önemli: Bu yanıtlar hukuki tavsiye değil, bilgilendirme amaçlıdır."""
+
+
+class SohbetMesaj(BaseModel):
+    rol:    str   # "user" | "assistant"
+    icerik: str
+
+
+class SohbetGirdi(BaseModel):
+    mesajlar: list[SohbetMesaj]
+
+
+@app.post("/api/asistan/sohbet")
+def asistan_sohbet(girdi: SohbetGirdi, _: str = Depends(require_auth)):
+    """Çoklu tur hukuki sohbet — mesaj geçmişiyle bağlamsal muhakeme."""
+    import litellm
+
+    messages = [{"role": "system", "content": _ASISTAN_SISTEM}]
+    for m in girdi.mesajlar:
+        rol = "user" if m.rol == "user" else "assistant"
+        messages.append({"role": rol, "content": m.icerik})
+
+    try:
+        resp = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=messages,
+            temperature=0.3,
+            max_tokens=2048,
+        )
+        cevap = resp.choices[0].message.content or ""
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"LLM hatası: {e}")
+
+    return {"cevap": cevap}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
