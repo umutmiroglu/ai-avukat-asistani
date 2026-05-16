@@ -10,6 +10,7 @@
  */
 import { useState, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import LegalTextRenderer from "./LegalTextRenderer";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -372,20 +373,19 @@ export default function DilekceSekmesi() {
                 ))}
             </div>
 
-            {/* Sonuç içerik */}
+            {/* Sonuç içerik — A5: kanun maddeleri tıklanabilir inline köprü */}
             <div style={{
-                background:  "var(--surface)",
-                border:      "1px solid var(--border)",
+                background:   "var(--surface)",
+                border:       "1px solid var(--border)",
                 borderRadius: "8px",
-                padding:     "1.5rem",
-                minHeight:   "320px",
-                color:       "var(--text)",
-                fontSize:    "0.875rem",
-                lineHeight:  "1.8",
-                whiteSpace:  "pre-wrap",
-                fontFamily:  "Georgia, serif",
+                padding:      "1.5rem",
+                minHeight:    "320px",
+                color:        "var(--text)",
             }}>
-                {bolumler?.[aktifSonuc] || "(İçerik yüklenemedi)"}
+                {bolumler?.[aktifSonuc]
+                    ? <LegalTextRenderer text={bolumler[aktifSonuc]} />
+                    : <span style={{ color: "var(--muted)", fontSize: "0.875rem" }}>(İçerik yüklenemedi)</span>
+                }
             </div>
 
             {/* İndirme ve yeni dava */}
