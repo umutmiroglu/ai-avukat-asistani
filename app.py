@@ -390,6 +390,50 @@ def dava_docx(job_id: str, request: Request, _: str = Depends(require_auth)):
     )
 
 
+@app.get("/api/dava/{job_id}/udf")
+def dava_udf(job_id: str, request: Request, _: str = Depends(require_auth)):
+    """C17: Dossier'i UYAP uyumlu UDF (XML) formatında indirir."""
+    import xml.etree.ElementTree as _ET
+    from xml.dom.minidom import parseString as _pretty
+
+    r = request.app.state.redis_sync
+    job = _job_oku_sync(r, job_id)
+    if job is None or job.get("durum") != "tamamlandi":
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+
+    sonuc = job.get("sonuc") or ""
+
+    root = _ET.Element("UDF")
+    root.set("xmlns", "urn:jussi:udf:1.0")
+    root.set("version", "1.0")
+    root.set("olusturma_tarihi", __import__("datetime").datetime.now().strftime("%Y-%m-%dT%H:%M:%S"))
+
+    meta = _ET.SubElement(root, "Meta")
+    _ET.SubElement(meta, "Baslik").text = "Hukuki Dossier"
+    _ET.SubElement(meta, "Kaynak").text = "Jussi AI Hukuk Konseyi"
+    _ET.SubElement(meta, "JobId").text = job_id
+
+    icerik = _ET.SubElement(root, "Icerik")
+    _ET.SubElement(icerik, "Metin").text = sonuc
+
+    bolumler_el = _ET.SubElement(root, "Bolumler")
+    try:
+        bolumler = _bolumler_ayir(sonuc)
+        for isim, metin in bolumler.items():
+            b = _ET.SubElement(bolumler_el, "Bolum")
+            b.set("ad", isim)
+            b.text = metin
+    except Exception:
+        pass
+
+    xml_bytes = _pretty(_ET.tostring(root, encoding="unicode")).encode("utf-8")
+    return StreamingResponse(
+        io.BytesIO(xml_bytes),
+        media_type="application/xml",
+        headers={"Content-Disposition": f"attachment; filename=dossier_{job_id[:8]}.udf"},
+    )
+
+
 @app.get("/api/dava/{job_id}/events")
 async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] = None):
     """SSE stream — adımlar Redis list'ten okunur; pipeline bitince 'bitti' eventi gönderilir.

@@ -82,7 +82,12 @@ export default function DilekceSekmesi() {
     const [jobId,      setJobId]      = useState<string | null>(null);
     const [bolumler,   setBolumler]   = useState<Bolumler | null>(null);
     const [aktifSonuc, setAktifSonuc] = useState<keyof Bolumler>("analiz");
-    const [indiriliyor, setIndiriliyor] = useState<"pdf" | "docx" | null>(null);
+    const [indiriliyor, setIndiriliyor] = useState<"pdf" | "docx" | "udf" | null>(null);
+
+    // C16: Dilekçe Stüdyosu — editör state
+    const [editMod,      setEditMod]      = useState(false);
+    const [duzenlemeler, setDuzenlemeler] = useState<Partial<Bolumler>>({});
+    const [kopyalandi,   setKopyalandi]   = useState(false);
 
     const esRef   = useRef<EventSource | null>(null);
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -215,7 +220,7 @@ export default function DilekceSekmesi() {
 
     // ── İndirme ──────────────────────────────────────────────────────────────
 
-    async function indir(tip: "pdf" | "docx") {
+    async function indir(tip: "pdf" | "docx" | "udf") {
         if (!jobId || !token || indiriliyor) return;
         setIndiriliyor(tip);
         try {
@@ -246,6 +251,22 @@ export default function DilekceSekmesi() {
         setBolumler(null);
         setIlerleme("");
         setHata(null);
+        setDuzenlemeler({});
+        setEditMod(false);
+    }
+
+    // C16: aktif sekmenin gösterilecek metni (düzenlenmiş varsa o, yoksa orijinal)
+    function aktifMetin(): string {
+        const key = aktifSonuc;
+        return duzenlemeler[key] ?? bolumler?.[key] ?? "";
+    }
+
+    async function kopyala() {
+        try {
+            await navigator.clipboard.writeText(aktifMetin());
+            setKopyalandi(true);
+            setTimeout(() => setKopyalandi(false), 1800);
+        } catch { /* ignore */ }
     }
 
     // ── Render: Form ─────────────────────────────────────────────────────────
@@ -343,9 +364,10 @@ export default function DilekceSekmesi() {
 
     return (
         <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-            {/* Sonuç sekme başlıkları */}
+            {/* Sonuç sekme başlıkları + stüdyo araçları */}
             <div style={{
                 display:      "flex",
+                alignItems:   "center",
                 gap:          "0.25rem",
                 borderBottom: "1px solid var(--border)",
                 marginBottom: "1.25rem",
@@ -353,7 +375,7 @@ export default function DilekceSekmesi() {
                 {SONUC_SEKMELER.map(({ key, label }) => (
                     <button
                         key={key}
-                        onClick={() => setAktifSonuc(key)}
+                        onClick={() => { setAktifSonuc(key); setEditMod(false); }}
                         style={{
                             padding:      "0.6rem 1.25rem",
                             background:   "transparent",
@@ -369,27 +391,81 @@ export default function DilekceSekmesi() {
                         }}
                     >
                         {label}
+                        {duzenlemeler[key] && (
+                            <span style={{ marginLeft: "0.3rem", fontSize: "0.65rem", color: "#fb923c" }} title="Düzenlenmiş">●</span>
+                        )}
                     </button>
                 ))}
+
+                {/* C16: Stüdyo araçları — sağa it */}
+                <div style={{ marginLeft: "auto", display: "flex", gap: "0.4rem", alignItems: "center", paddingBottom: "2px" }}>
+                    <button
+                        onClick={kopyala}
+                        title="Aktif bölümü panoya kopyala"
+                        style={{
+                            padding: "0.3rem 0.7rem", background: "transparent",
+                            border: "1px solid var(--border)", borderRadius: "4px",
+                            color: kopyalandi ? "#4ade80" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer",
+                        }}
+                    >
+                        {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
+                    </button>
+                    <button
+                        onClick={() => setEditMod(m => !m)}
+                        title={editMod ? "Önizlemeye dön" : "Metni düzenle"}
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: editMod ? "rgba(201,168,76,0.15)" : "transparent",
+                            border: `1px solid ${editMod ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: editMod ? "var(--gold)" : "var(--muted)",
+                            fontSize: "0.75rem", cursor: "pointer",
+                        }}
+                    >
+                        {editMod ? "👁 Önizle" : "✏ Düzenle"}
+                    </button>
+                </div>
             </div>
 
-            {/* Sonuç içerik — A5: kanun maddeleri tıklanabilir inline köprü */}
+            {/* Sonuç içerik — önizleme veya editör */}
             <div style={{
                 background:   "var(--surface)",
-                border:       "1px solid var(--border)",
+                border:       `1px solid ${editMod ? "rgba(201,168,76,0.4)" : "var(--border)"}`,
                 borderRadius: "8px",
-                padding:      "1.5rem",
+                padding:      editMod ? "0" : "1.5rem",
                 minHeight:    "320px",
                 color:        "var(--text)",
             }}>
-                {bolumler?.[aktifSonuc]
-                    ? <LegalTextRenderer text={bolumler[aktifSonuc]} />
-                    : <span style={{ color: "var(--muted)", fontSize: "0.875rem" }}>(İçerik yüklenemedi)</span>
-                }
+                {editMod ? (
+                    <textarea
+                        value={aktifMetin()}
+                        onChange={e => setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: e.target.value }))}
+                        style={{
+                            width: "100%", minHeight: "420px",
+                            padding: "1.5rem",
+                            background: "transparent", border: "none",
+                            color: "var(--text)", fontFamily: "Georgia, serif",
+                            fontSize: "0.875rem", lineHeight: 1.7,
+                            resize: "vertical", outline: "none",
+                            boxSizing: "border-box",
+                        }}
+                        spellCheck={false}
+                        autoFocus
+                    />
+                ) : (
+                    aktifMetin()
+                        ? <LegalTextRenderer text={aktifMetin()} />
+                        : <span style={{ color: "var(--muted)", fontSize: "0.875rem" }}>(İçerik yüklenemedi)</span>
+                )}
             </div>
+            {editMod && (
+                <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.4rem", textAlign: "right" }}>
+                    Düzenlemeler yerel olarak saklanır — PDF/Word export orijinal AI çıktısını indirir.
+                </p>
+            )}
 
             {/* İndirme ve yeni dava */}
-            <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem" }}>
+            <div style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", flexWrap: "wrap" }}>
                 <button
                     onClick={() => indir("pdf")}
                     disabled={!!indiriliyor}
@@ -423,6 +499,24 @@ export default function DilekceSekmesi() {
                     }}
                 >
                     {indiriliyor === "docx" ? "İndiriliyor…" : "Word İndir"}
+                </button>
+                <button
+                    onClick={() => indir("udf")}
+                    disabled={!!indiriliyor}
+                    title="UYAP UDF (XML) formatında indir"
+                    style={{
+                        padding:      "0.6rem 1.25rem",
+                        background:   "#1a3320",
+                        color:        "#86efac",
+                        border:       "1px solid #166534",
+                        borderRadius: "6px",
+                        fontSize:     "0.85rem",
+                        fontWeight:   500,
+                        cursor:       indiriliyor ? "not-allowed" : "pointer",
+                        opacity:      indiriliyor === "udf" ? 0.6 : 1,
+                    }}
+                >
+                    {indiriliyor === "udf" ? "İndiriliyor…" : "UYAP (.udf)"}
                 </button>
                 <button
                     onClick={yeniDava}
