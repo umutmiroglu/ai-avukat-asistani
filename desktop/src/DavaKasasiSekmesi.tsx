@@ -7,6 +7,7 @@ import BelgeSohbetPanel from "./BelgeSohbetPanel";
 import RiskTablosu from "./RiskTablosu";
 import ZamanCizelgesi from "./ZamanCizelgesi";
 import KarsilastirmaPanel from "./KarsilastirmaPanel";
+import KarsiTarafAnalizi from "./KarsiTarafAnalizi";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -84,6 +85,9 @@ export default function DavaKasasiSekmesi() {
     const [karsilastirmaSecim, setKarsilastirmaSecim] = useState<string | null>(null); // belge_id (1. seçim)
     interface KarsilastirmaHedef { b1Id: string; b2Id: string }
     const [aktifKarsilastirma, setAktifKarsilastirma] = useState<KarsilastirmaHedef | null>(null);
+
+    // B15: karşı taraf analizi paneli
+    const [aktifKarsiTaraf, setAktifKarsiTaraf] = useState<string | null>(null); // belge_id
 
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
@@ -468,7 +472,7 @@ export default function DavaKasasiSekmesi() {
                                                     display: "flex", alignItems: "center", justifyContent: "space-between",
                                                     gap: "0.75rem", padding: "0.65rem 0.875rem",
                                                     background: "var(--surface)", border: "1px solid var(--border)",
-                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id) ? "6px 6px 0 0" : "6px",
+                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id || aktifKarsiTaraf === b.id) ? "6px 6px 0 0" : "6px",
                                                 }}
                                             >
                                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -556,6 +560,21 @@ export default function DavaKasasiSekmesi() {
                                                         {aktifAnaliz === b.id ? "✕ Analiz" : "📊 Analiz"}
                                                     </button>
 
+                                                    {/* B15: Karşı Taraf */}
+                                                    <button
+                                                        onClick={() => setAktifKarsiTaraf(aktifKarsiTaraf === b.id ? null : b.id)}
+                                                        title="Karşı taraf dilekçesi olarak analiz et"
+                                                        style={{
+                                                            padding: "0.25rem 0.6rem", background: aktifKarsiTaraf === b.id ? "rgba(248,113,113,0.15)" : "transparent",
+                                                            border: `1px solid ${aktifKarsiTaraf === b.id ? "#f87171" : "var(--border)"}`,
+                                                            borderRadius: "4px",
+                                                            color: aktifKarsiTaraf === b.id ? "#f87171" : "var(--muted)",
+                                                            fontSize: "0.72rem", cursor: "pointer",
+                                                        }}
+                                                    >
+                                                        {aktifKarsiTaraf === b.id ? "✕ Karşı" : "⚔ Karşı"}
+                                                    </button>
+
                                                     <button
                                                         onClick={() => belgeIndir(dava.id, b)}
                                                         disabled={indiriliyor === b.id}
@@ -599,6 +618,16 @@ export default function DavaKasasiSekmesi() {
                                                     belgeId={b.id}
                                                     belgeAdi={b.dosya_adi}
                                                     onKapat={() => setAktifAnaliz(null)}
+                                                />
+                                            )}
+
+                                            {/* B15: Karşı taraf analizi */}
+                                            {aktifKarsiTaraf === b.id && (
+                                                <KarsiTarafAnalizi
+                                                    davaId={dava.id}
+                                                    belgeId={b.id}
+                                                    belgeAdi={b.dosya_adi}
+                                                    onKapat={() => setAktifKarsiTaraf(null)}
                                                 />
                                             )}
                                             </div>

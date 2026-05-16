@@ -1192,6 +1192,87 @@ def belge_karsilastir(
     }
 
 
+# ── B15: Karşı Taraf Dilekçesi Analizi ─────────────────────────────────────────
+
+_KARSITARAF_SISTEM = """Sen deneyimli bir Türk avukatısın. Müvekkilin aleyhine sunulmuş bir dilekçeyi veya belgeyi inceliyorsun.
+Karşı tarafın dayandığı argümanların, içtihatların ve delillerin zayıf yönlerini tespit et.
+
+YALNIZCA aşağıdaki JSON dizisi formatında yanıt ver, başka hiçbir şey ekleme:
+[
+  {
+    "kategori": "Usul Hatası | Hukuki Argüman Zayıflığı | Delil Yetersizliği | İçtihat Zayıflığı | Strateji",
+    "iddia": "Karşı tarafın dayandığı iddia veya argüman",
+    "zayiflik": "Bu iddia veya argümanın zayıf yönü",
+    "karsi_arguman": "Buna karşı kullanılabilecek argüman veya savunma",
+    "onem": "yüksek"
+  }
+]
+
+Önem seviyeleri: "yüksek" (davayı doğrudan etkiler), "orta" (önemli husus), "düşük" (küçük açık).
+Sadece gerçek zayıflıkları listele — güçlü argümanları abartma."""
+
+
+@app.post("/api/kasam/{dava_id}/belge/{belge_id}/karsitaraf")
+def karsitaraf_analiz(
+    dava_id: str,
+    belge_id: str,
+    kullanici: str = Depends(require_auth),
+):
+    """B15: Karşı taraf dilekçesinin zayıf noktalarını analiz eder."""
+    from belge_rag import get_belge_chunks, belge_indeksli_mi
+    import litellm
+
+    dava = _dkdb.dava_getir(dava_id, kullanici)
+    if not dava:
+        raise HTTPException(404, "Dava bulunamadı.")
+
+    belgeler = {b["id"]: b for b in dava.get("belgeler", [])}
+    belge = belgeler.get(belge_id)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+
+    if belge_indeksli_mi(belge_id):
+        chunks = get_belge_chunks(belge_id, max_chunks=15)
+        metin = "\n".join(chunks)
+    else:
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(belge["dosya_yolu"])
+            metin = "\n".join(p.extract_text() or "" for p in reader.pages)[:12000]
+        except Exception:
+            metin = ""
+
+    if not metin.strip():
+        raise HTTPException(400, "Belgeden metin çıkarılamadı.")
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _KARSITARAF_SISTEM},
+                {"role": "user", "content": f"Aşağıdaki karşı taraf belgesini analiz et:\n\n{metin[:12000]}"},
+            ],
+            temperature=0.15,
+            max_tokens=2500,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        zayifliklar = _json.loads(cevap)
+        if not isinstance(zayifliklar, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    return {"zayifliklar": zayifliklar, "belge_adi": belge["dosya_adi"]}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
