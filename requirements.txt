@@ -288,7 +288,7 @@ tokentrim==0.1.13
 toml==0.10.2
 tomli==2.0.2
 tomli_w==1.1.0
-torch==2.11.0
+# torch — Dockerfile'da CPU sürümü kurulur; lokal geliştirmede ayrıca yükle
 tornado==6.5.5
 tqdm==4.67.3
 traitlets==5.14.3
