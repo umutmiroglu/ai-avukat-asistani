@@ -2442,6 +2442,21 @@ def tercume_et(girdi: TercumeGirdi, _: str = Depends(require_auth)):
     return {"ceviri": ceviri, "hedef_dil": girdi.hedef_dil.upper()}
 
 
+# ─── Mobil: FCM Token ─────────────────────────────────────────────────────────
+
+class FcmTokenGirdi(BaseModel):
+    token: str
+
+
+@app.post("/api/mobil/fcm-token")
+async def mobil_fcm_token(
+    girdi: FcmTokenGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    _dkdb.fcm_token_kaydet(kullanici, girdi.token)
+    return {"durum": "kaydedildi"}
+
+
 @app.get("/", response_class=HTMLResponse)
 def anasayfa():
     return HTML_FORM
