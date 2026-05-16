@@ -1,5 +1,12 @@
 // chrome-extension/content.js
 
+// ── XSS Escape ────────────────────────────────────────────────────────────
+function esc(str) {
+    if (!str) return "";
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+              .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
 // ── KVKK — kvkk.py regex port ─────────────────────────────────────────────
 const DESENLER = [
     { desen: /\bTR\d{24}\b/g,                                      etiket: "IBAN"      },
@@ -99,19 +106,19 @@ function overlayGoster() {
     overlay.id = "jussi-overlay";
     overlay.innerHTML = `
         <h3>🏛 Jussi — Kasaya Ekle</h3>
-        <div class="meta-satir"><span class="meta-etiket">Esas No</span><span>${anonMeta.esas_no || "—"}</span></div>
-        <div class="meta-satir"><span class="meta-etiket">Mahkeme</span><span>${anonMeta.mahkeme || "—"}</span></div>
-        <div class="meta-satir"><span class="meta-etiket">Davacı</span><span>${anonMeta.davaci || "—"}</span></div>
-        <div class="meta-satir"><span class="meta-etiket">Davalı</span><span>${anonMeta.davali || "—"}</span></div>
-        <div class="meta-satir"><span class="meta-etiket">Tür</span><span>${anonMeta.dava_turu || "—"}</span></div>
+        <div class="meta-satir"><span class="meta-etiket">Esas No</span><span>${esc(anonMeta.esas_no) || "—"}</span></div>
+        <div class="meta-satir"><span class="meta-etiket">Mahkeme</span><span>${esc(anonMeta.mahkeme) || "—"}</span></div>
+        <div class="meta-satir"><span class="meta-etiket">Davacı</span><span>${esc(anonMeta.davaci) || "—"}</span></div>
+        <div class="meta-satir"><span class="meta-etiket">Davalı</span><span>${esc(anonMeta.davali) || "—"}</span></div>
+        <div class="meta-satir"><span class="meta-etiket">Tür</span><span>${esc(anonMeta.dava_turu) || "—"}</span></div>
         <div style="margin-top:10px;font-weight:bold;">Ekler (${_pdfler.length} PDF):</div>
         <div class="pdf-liste">
             ${_pdfler.length === 0
                 ? '<div style="color:#888">PDF bulunamadı</div>'
                 : _pdfler.map((p, i) => `
                     <div class="pdf-satir">
-                        <input type="checkbox" id="pdf_${i}" checked data-url="${p.url}" data-ad="${p.ad}">
-                        <label for="pdf_${i}">${p.ad}</label>
+                        <input type="checkbox" id="pdf_${i}" checked data-url="${esc(p.url)}" data-ad="${esc(p.ad)}">
+                        <label for="pdf_${i}">${esc(p.ad)}</label>
                     </div>`).join("")
             }
         </div>
@@ -146,6 +153,13 @@ function gonder(anonMeta, pdfler) {
     chrome.runtime.sendMessage(
         { action: "kasayaEkle", meta: anonMeta, pdfUrls: pdfler },
         (yanit) => {
+            if (chrome.runtime.lastError) {
+                btn.className = "hata";
+                btn.innerHTML = "✗ Hata — Tekrar dene";
+                btn.disabled = false;
+                btn.addEventListener("click", overlayGoster, { once: true });
+                return;
+            }
             if (yanit && yanit.basarili) {
                 btn.className = "basarili";
                 btn.innerHTML = "✓ Kasaya eklendi";
