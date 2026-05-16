@@ -1317,6 +1317,88 @@ def karsitaraf_analiz(
     return {"zayifliklar": zayifliklar, "belge_adi": belge["dosya_adi"]}
 
 
+# ── C20: Sözleşme İnceleme ve Risk Analizi ─────────────────────────────────────
+
+_SOZLESME_SISTEM = """Sen deneyimli bir Türk sözleşme hukukçususun. Sana bir sözleşme metni verilecek.
+Taraflar açısından haksız, tek taraflı veya riskli maddeleri tespit et.
+
+YALNIZCA aşağıdaki JSON dizisi formatında yanıt ver, başka hiçbir şey ekleme:
+[
+  {
+    "madde_no": "Madde X / Paragraf",
+    "risk_turu": "Cezai Şart | Belirsiz Hüküm | Tek Taraflı Hak | Fesih Riski | Ödeme Riski | Gizlilik Açığı | Diğer",
+    "metin_parcasi": "Sözleşmedeki ilgili cümle veya hüküm",
+    "risk_aciklama": "Neden riskli olduğunun açıklaması",
+    "oneri": "Daha dengeli bir formülasyon veya çıkarılması önerisi",
+    "risk_seviyesi": "yüksek"
+  }
+]
+
+Risk seviyeleri: "yüksek" (hemen düzeltilmeli), "orta" (gözden geçirilmeli), "düşük" (bilgi için).
+Dengeli ve adil olan hükümleri listeleme — yalnızca gerçek riskleri raporla."""
+
+
+@app.post("/api/kasam/{dava_id}/belge/{belge_id}/sozlesme")
+def sozlesme_analiz(
+    dava_id: str,
+    belge_id: str,
+    kullanici: str = Depends(require_auth),
+):
+    """C20: Sözleşme metnini haksız/riskli maddeler açısından analiz eder."""
+    from belge_rag import get_belge_chunks, belge_indeksli_mi
+    import litellm
+
+    dava = _dkdb.dava_getir(dava_id, kullanici)
+    if not dava:
+        raise HTTPException(404, "Dava bulunamadı.")
+
+    belgeler = {b["id"]: b for b in dava.get("belgeler", [])}
+    belge = belgeler.get(belge_id)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+
+    if belge_indeksli_mi(belge_id):
+        chunks = get_belge_chunks(belge_id, max_chunks=15)
+        metin = "\n".join(chunks)
+    else:
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(belge["dosya_yolu"])
+            metin = "\n".join(p.extract_text() or "" for p in reader.pages)[:12000]
+        except Exception:
+            metin = ""
+
+    if not metin.strip():
+        raise HTTPException(400, "Belgeden metin çıkarılamadı.")
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _SOZLESME_SISTEM},
+                {"role": "user", "content": f"Aşağıdaki sözleşmeyi analiz et:\n\n{metin[:12000]}"},
+            ],
+            temperature=0.1,
+            max_tokens=2500,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        riskler = _json.loads(cevap)
+        if not isinstance(riskler, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    return {"riskler": riskler, "belge_adi": belge["dosya_adi"]}
+
+
 # ── C18+C19: Şablon & Sözleşme Üreticisi ──────────────────────────────────────
 
 class _SablonGirdi(BaseModel):

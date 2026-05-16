@@ -8,6 +8,7 @@ import RiskTablosu from "./RiskTablosu";
 import ZamanCizelgesi from "./ZamanCizelgesi";
 import KarsilastirmaPanel from "./KarsilastirmaPanel";
 import KarsiTarafAnalizi from "./KarsiTarafAnalizi";
+import SozlesmeAnalizi from "./SozlesmeAnalizi";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -88,6 +89,9 @@ export default function DavaKasasiSekmesi() {
 
     // B15: karşı taraf analizi paneli
     const [aktifKarsiTaraf, setAktifKarsiTaraf] = useState<string | null>(null); // belge_id
+
+    // C20: sözleşme analizi paneli
+    const [aktifSozlesme, setAktifSozlesme] = useState<string | null>(null); // belge_id
 
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
@@ -472,7 +476,7 @@ export default function DavaKasasiSekmesi() {
                                                     display: "flex", alignItems: "center", justifyContent: "space-between",
                                                     gap: "0.75rem", padding: "0.65rem 0.875rem",
                                                     background: "var(--surface)", border: "1px solid var(--border)",
-                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id || aktifKarsiTaraf === b.id) ? "6px 6px 0 0" : "6px",
+                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id || aktifKarsiTaraf === b.id || aktifSozlesme === b.id) ? "6px 6px 0 0" : "6px",
                                                 }}
                                             >
                                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -575,6 +579,21 @@ export default function DavaKasasiSekmesi() {
                                                         {aktifKarsiTaraf === b.id ? "✕ Karşı" : "⚔ Karşı"}
                                                     </button>
 
+                                                    {/* C20: Sözleşme Analizi */}
+                                                    <button
+                                                        onClick={() => setAktifSozlesme(aktifSozlesme === b.id ? null : b.id)}
+                                                        title="Sözleşmeyi haksız maddeler açısından analiz et"
+                                                        style={{
+                                                            padding: "0.25rem 0.6rem", background: aktifSozlesme === b.id ? "rgba(96,165,250,0.15)" : "transparent",
+                                                            border: `1px solid ${aktifSozlesme === b.id ? "#60a5fa" : "var(--border)"}`,
+                                                            borderRadius: "4px",
+                                                            color: aktifSozlesme === b.id ? "#60a5fa" : "var(--muted)",
+                                                            fontSize: "0.72rem", cursor: "pointer",
+                                                        }}
+                                                    >
+                                                        {aktifSozlesme === b.id ? "✕ Sözleşme" : "📋 Sözleşme"}
+                                                    </button>
+
                                                     <button
                                                         onClick={() => belgeIndir(dava.id, b)}
                                                         disabled={indiriliyor === b.id}
@@ -628,6 +647,16 @@ export default function DavaKasasiSekmesi() {
                                                     belgeId={b.id}
                                                     belgeAdi={b.dosya_adi}
                                                     onKapat={() => setAktifKarsiTaraf(null)}
+                                                />
+                                            )}
+
+                                            {/* C20: Sözleşme analizi */}
+                                            {aktifSozlesme === b.id && (
+                                                <SozlesmeAnalizi
+                                                    davaId={dava.id}
+                                                    belgeId={b.id}
+                                                    belgeAdi={b.dosya_adi}
+                                                    onKapat={() => setAktifSozlesme(null)}
                                                 />
                                             )}
                                             </div>
