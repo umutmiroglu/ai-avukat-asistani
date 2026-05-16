@@ -89,3 +89,55 @@ def test_bildirim_bekleyen_durusmalar_gecmis_atlanir():
     bekleyen = db.bildirim_bekleyen_durusmalar()
     assert len(bekleyen) == 1
     assert bekleyen[0]["dava_adi"] == "Gelecek Dava"
+
+
+def test_bildirim_gonder_mock(monkeypatch):
+    """Firebase initialize olmadan mock ile gönderim testi."""
+    import notifications
+
+    gonderilen = []
+
+    class FakeMessaging:
+        class Message:
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
+
+        class Notification:
+            def __init__(self, **kwargs):
+                pass
+
+        @staticmethod
+        def send(mesaj):
+            gonderilen.append(mesaj)
+            return "projects/test/messages/abc"
+
+    monkeypatch.setattr(notifications, "_get_app", lambda: None)
+    monkeypatch.setattr("notifications.messaging", FakeMessaging())
+
+    sonuc = notifications.bildirim_gonder("token_abc", "Başlık", "Mesaj")
+    assert sonuc is True
+    assert len(gonderilen) == 1
+
+
+def test_bildirim_gonder_hata(monkeypatch):
+    """Firebase hatası — False döner, exception fırlatmaz."""
+    import notifications
+
+    class FakeMessagingHata:
+        class Message:
+            def __init__(self, **kwargs):
+                pass
+
+        class Notification:
+            def __init__(self, **kwargs):
+                pass
+
+        @staticmethod
+        def send(_):
+            raise Exception("FCM bağlantı hatası")
+
+    monkeypatch.setattr(notifications, "_get_app", lambda: None)
+    monkeypatch.setattr("notifications.messaging", FakeMessagingHata())
+
+    sonuc = notifications.bildirim_gonder("token_abc", "Başlık", "Mesaj")
+    assert sonuc is False
