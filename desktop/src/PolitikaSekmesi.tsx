@@ -1,0 +1,385 @@
+/**
+ * PolitikaSekmesi.tsx — C25: Kurumsal Politika ve Şablon Denetimi
+ *
+ * Büronun "kırmızı çizgilerini" yönet ve herhangi bir metni denetle.
+ */
+import { useEffect, useState } from "react";
+import { API_BASE, useAuth } from "./AuthContext";
+
+// ── Tipler ──────────────────────────────────────────────────────────────────
+
+interface Politika {
+    id:      string;
+    baslik:  string;
+    kural:   string;
+    tur:     string;
+    onem:    string;
+    eklenme: string;
+}
+
+interface DenetimSonuc {
+    politika_id: string;
+    baslik:      string;
+    onem:        string;
+    tur:         string;
+    uyum:        boolean;
+    aciklama:    string;
+}
+
+// ── Sabitler ────────────────────────────────────────────────────────────────
+
+const TUR_ETIKET: Record<string, string>  = { yasak: "Yasak",  zorunlu: "Zorunlu",  stil: "Stil", diger: "Diğer" };
+const ONEM_RENK: Record<string, { renk: string; bg: string }> = {
+    kritik: { renk: "#f87171", bg: "rgba(248,113,113,0.12)" },
+    uyari:  { renk: "#fb923c", bg: "rgba(251,146,60,0.12)"  },
+    bilgi:  { renk: "#60a5fa", bg: "rgba(96,165,250,0.12)"  },
+};
+const TUR_RENK: Record<string, string> = {
+    yasak: "#f87171", zorunlu: "#4ade80", stil: "#a78bfa", diger: "var(--muted)",
+};
+
+const INP: React.CSSProperties = {
+    width: "100%", background: "var(--bg)", border: "1px solid var(--border)",
+    borderRadius: "6px", color: "var(--text)", fontSize: "0.875rem",
+    padding: "0.55rem 0.75rem", outline: "none", fontFamily: "Georgia, serif",
+};
+
+// ── Bileşen ─────────────────────────────────────────────────────────────────
+
+export default function PolitikaSekmesi() {
+    const { token } = useAuth();
+
+    const [politikalar,   setPolitikalar]   = useState<Politika[]>([]);
+    const [yukleniyor,    setYukleniyor]    = useState(true);
+    const [siliniyor,     setSiliniyor]     = useState<string | null>(null);
+
+    // Ekleme formu
+    const [formAcik,   setFormAcik]   = useState(false);
+    const [yBaslik,    setYBaslik]    = useState("");
+    const [yKural,     setYKural]     = useState("");
+    const [yTur,       setYTur]       = useState("yasak");
+    const [yOnem,      setYOnem]      = useState("uyari");
+    const [ekleniyor,  setEkleniyor]  = useState(false);
+    const [formHata,   setFormHata]   = useState<string | null>(null);
+
+    // Denetim
+    const [denetimMetni,     setDenetimMetni]     = useState("");
+    const [denetimYukleniyor, setDenetimYukleniyor] = useState(false);
+    const [denetimSonuclari,  setDenetimSonuclari]  = useState<DenetimSonuc[] | null>(null);
+    const [denetimIhlal,      setDenetimIhlal]      = useState(0);
+
+    useEffect(() => { politikaYukle(); }, []);
+
+    async function politikaYukle() {
+        setYukleniyor(true);
+        try {
+            const res = await fetch(`${API_BASE}/api/politika`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const veri = await res.json();
+            setPolitikalar(veri.politikalar ?? []);
+        } catch { /* ignore */ }
+        finally { setYukleniyor(false); }
+    }
+
+    async function politikaEkle() {
+        if (!yBaslik.trim() || !yKural.trim()) {
+            setFormHata("Başlık ve kural zorunludur.");
+            return;
+        }
+        setEkleniyor(true);
+        setFormHata(null);
+        try {
+            const res = await fetch(`${API_BASE}/api/politika`, {
+                method:  "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body:    JSON.stringify({ baslik: yBaslik, kural: yKural, tur: yTur, onem: yOnem }),
+            });
+            if (!res.ok) throw new Error("Eklenemedi.");
+            const yeni = await res.json();
+            setPolitikalar(p => [yeni, ...p]);
+            setYBaslik(""); setYKural(""); setFormAcik(false);
+        } catch (e) {
+            setFormHata(e instanceof Error ? e.message : "Hata oluştu.");
+        } finally {
+            setEkleniyor(false);
+        }
+    }
+
+    async function politikaSil(id: string) {
+        setSiliniyor(id);
+        try {
+            await fetch(`${API_BASE}/api/politika/${id}`, {
+                method: "DELETE", headers: { Authorization: `Bearer ${token}` },
+            });
+            setPolitikalar(p => p.filter(x => x.id !== id));
+            setDenetimSonuclari(null);
+        } catch { /* ignore */ }
+        finally { setSiliniyor(null); }
+    }
+
+    async function denetle() {
+        if (!denetimMetni.trim() || denetimYukleniyor) return;
+        setDenetimYukleniyor(true);
+        setDenetimSonuclari(null);
+        try {
+            const res = await fetch(`${API_BASE}/api/politika/denetle`, {
+                method:  "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body:    JSON.stringify({ metin: denetimMetni }),
+            });
+            if (!res.ok) throw new Error("Denetleme başarısız.");
+            const veri = await res.json();
+            setDenetimSonuclari(veri.sonuclar ?? []);
+            setDenetimIhlal(veri.ihlal_sayisi ?? 0);
+        } catch (e) {
+            alert(e instanceof Error ? e.message : "Hata oluştu.");
+        } finally {
+            setDenetimYukleniyor(false);
+        }
+    }
+
+    // ── Render ──────────────────────────────────────────────────────────────
+
+    return (
+        <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+
+            {/* Başlık */}
+            <div>
+                <h2 style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.25rem" }}>
+                    Büro Politikaları
+                </h2>
+                <p style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                    Her yeni taslak bu kurallara göre otomatik denetlenebilir. Kırmızı çizgiler burada tanımlanır.
+                </p>
+            </div>
+
+            {/* Politika listesi + ekleme formu */}
+            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden" }}>
+
+                {/* Liste başlık */}
+                <div style={{
+                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                    padding: "0.65rem 0.875rem", borderBottom: "1px solid var(--border)",
+                }}>
+                    <span style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        Politikalar ({politikalar.length})
+                    </span>
+                    <button
+                        onClick={() => { setFormAcik(f => !f); setFormHata(null); }}
+                        style={{
+                            padding: "0.25rem 0.7rem", fontSize: "0.75rem",
+                            background: formAcik ? "rgba(201,168,76,0.15)" : "transparent",
+                            border: `1px solid ${formAcik ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: formAcik ? "var(--gold)" : "var(--muted)", cursor: "pointer",
+                        }}
+                    >
+                        {formAcik ? "✕ İptal" : "+ Kural Ekle"}
+                    </button>
+                </div>
+
+                {/* Ekleme formu */}
+                {formAcik && (
+                    <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "rgba(201,168,76,0.04)" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                            <div>
+                                <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.25rem" }}>BAŞLIK</label>
+                                <input value={yBaslik} onChange={e => setYBaslik(e.target.value)} placeholder="Örn: Tahkim yasağı" style={INP} />
+                            </div>
+                            <div style={{ display: "flex", gap: "0.5rem" }}>
+                                <div style={{ flex: 1 }}>
+                                    <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.25rem" }}>TÜR</label>
+                                    <select value={yTur} onChange={e => setYTur(e.target.value)} style={{ ...INP }}>
+                                        <option value="yasak">Yasak</option>
+                                        <option value="zorunlu">Zorunlu</option>
+                                        <option value="stil">Stil</option>
+                                        <option value="diger">Diğer</option>
+                                    </select>
+                                </div>
+                                <div style={{ flex: 1 }}>
+                                    <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.25rem" }}>ÖNEM</label>
+                                    <select value={yOnem} onChange={e => setYOnem(e.target.value)} style={{ ...INP }}>
+                                        <option value="kritik">Kritik</option>
+                                        <option value="uyari">Uyarı</option>
+                                        <option value="bilgi">Bilgi</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div style={{ marginBottom: "0.5rem" }}>
+                            <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.25rem" }}>KURAL (Açık Türkçe)</label>
+                            <textarea
+                                rows={2}
+                                value={yKural}
+                                onChange={e => setYKural(e.target.value)}
+                                placeholder="Örn: Belgede ihtiyari tahkim veya tahkim şartı ifadesine yer verilmemeli"
+                                style={{ ...INP, resize: "vertical" }}
+                            />
+                        </div>
+                        {formHata && (
+                            <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{formHata}</p>
+                        )}
+                        <button
+                            onClick={politikaEkle}
+                            disabled={ekleniyor}
+                            style={{
+                                padding: "0.4rem 1.2rem", background: "var(--gold)", color: "#0f1117",
+                                border: "none", borderRadius: "5px", fontSize: "0.82rem",
+                                fontWeight: 600, cursor: ekleniyor ? "not-allowed" : "pointer",
+                                opacity: ekleniyor ? 0.6 : 1,
+                            }}
+                        >
+                            {ekleniyor ? "Ekleniyor…" : "Kaydet"}
+                        </button>
+                    </div>
+                )}
+
+                {/* Liste */}
+                {yukleniyor ? (
+                    <p style={{ padding: "1rem", fontSize: "0.82rem", color: "var(--muted)", textAlign: "center" }}>Yükleniyor…</p>
+                ) : politikalar.length === 0 ? (
+                    <div style={{ padding: "2rem", textAlign: "center" }}>
+                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🏛</p>
+                        <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Henüz politika tanımlanmadı.</p>
+                        <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.25rem" }}>
+                            "+ Kural Ekle" ile büronuzun kırmızı çizgilerini belirleyin.
+                        </p>
+                    </div>
+                ) : (
+                    <div>
+                        {politikalar.map((pol, idx) => {
+                            const onemStil = ONEM_RENK[pol.onem] ?? ONEM_RENK["uyari"];
+                            const turRenk  = TUR_RENK[pol.tur]   ?? "var(--muted)";
+                            return (
+                                <div key={pol.id} style={{
+                                    display: "flex", alignItems: "flex-start", gap: "0.75rem",
+                                    padding: "0.65rem 0.875rem",
+                                    borderBottom: idx < politikalar.length - 1 ? "1px solid var(--border)" : "none",
+                                    background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                }}>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.2rem" }}>
+                                            <span style={{ fontSize: "0.82rem", color: "var(--text)", fontWeight: 500 }}>{pol.baslik}</span>
+                                            <span style={{
+                                                fontSize: "0.65rem", padding: "0.1rem 0.4rem",
+                                                border: `1px solid ${turRenk}66`, borderRadius: "3px", color: turRenk,
+                                            }}>
+                                                {TUR_ETIKET[pol.tur] ?? pol.tur}
+                                            </span>
+                                            <span style={{
+                                                fontSize: "0.65rem", padding: "0.1rem 0.4rem",
+                                                border: `1px solid ${onemStil.renk}66`, borderRadius: "3px",
+                                                color: onemStil.renk, background: onemStil.bg,
+                                            }}>
+                                                {pol.onem}
+                                            </span>
+                                        </div>
+                                        <p style={{ fontSize: "0.77rem", color: "var(--muted)", lineHeight: 1.45 }}>{pol.kural}</p>
+                                    </div>
+                                    <button
+                                        onClick={() => politikaSil(pol.id)}
+                                        disabled={siliniyor === pol.id}
+                                        title="Politikayı sil"
+                                        style={{
+                                            background: "transparent", border: "none",
+                                            color: "#f87171", fontSize: "1rem", cursor: "pointer",
+                                            opacity: siliniyor === pol.id ? 0.4 : 1, flexShrink: 0,
+                                        }}
+                                    >×</button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            {/* Metin Denetleme */}
+            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden" }}>
+                <div style={{ padding: "0.65rem 0.875rem", borderBottom: "1px solid var(--border)" }}>
+                    <span style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        Metin Denetleme
+                    </span>
+                </div>
+                <div style={{ padding: "0.875rem" }}>
+                    <textarea
+                        rows={6}
+                        value={denetimMetni}
+                        onChange={e => setDenetimMetni(e.target.value)}
+                        placeholder="Denetlenecek dilekçe veya belge metnini buraya yapıştırın…"
+                        style={{ ...INP, resize: "vertical", marginBottom: "0.5rem" }}
+                    />
+                    <button
+                        onClick={denetle}
+                        disabled={denetimYukleniyor || !denetimMetni.trim() || politikalar.length === 0}
+                        style={{
+                            padding: "0.45rem 1.25rem", background: "var(--gold)", color: "#0f1117",
+                            border: "none", borderRadius: "5px", fontSize: "0.85rem",
+                            fontWeight: 600,
+                            cursor: denetimYukleniyor || !denetimMetni.trim() || politikalar.length === 0 ? "not-allowed" : "pointer",
+                            opacity: denetimYukleniyor || !denetimMetni.trim() || politikalar.length === 0 ? 0.5 : 1,
+                        }}
+                    >
+                        {denetimYukleniyor ? "Denetleniyor… (30–60 sn)" : "Politikalara Göre Denetle"}
+                    </button>
+                    {politikalar.length === 0 && (
+                        <span style={{ fontSize: "0.75rem", color: "var(--muted)", marginLeft: "0.75rem" }}>
+                            Önce politika ekleyin.
+                        </span>
+                    )}
+                </div>
+
+                {/* Denetim sonuçları */}
+                {denetimSonuclari !== null && (
+                    <div style={{ borderTop: "1px solid var(--border)" }}>
+                        <div style={{
+                            padding: "0.55rem 0.875rem",
+                            background: denetimIhlal > 0 ? "rgba(248,113,113,0.07)" : "rgba(74,222,128,0.07)",
+                            borderBottom: "1px solid var(--border)",
+                            display: "flex", alignItems: "center", gap: "0.75rem",
+                        }}>
+                            <span style={{ fontSize: "0.82rem", fontWeight: 600, color: denetimIhlal > 0 ? "#f87171" : "#4ade80" }}>
+                                {denetimIhlal > 0 ? `${denetimIhlal} ihlal tespit edildi` : "Tüm politikalara uyumlu"}
+                            </span>
+                            <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
+                                {denetimSonuclari.length} politika kontrol edildi
+                            </span>
+                        </div>
+                        {denetimSonuclari.map((s, idx) => {
+                            const onemStil = ONEM_RENK[s.onem] ?? ONEM_RENK["uyari"];
+                            return (
+                                <div key={idx} style={{
+                                    display: "flex", alignItems: "flex-start", gap: "0.65rem",
+                                    padding: "0.55rem 0.875rem",
+                                    borderBottom: idx < denetimSonuclari.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                                    background: !s.uyum ? `${onemStil.bg}` : "transparent",
+                                }}>
+                                    <span style={{ fontSize: "0.9rem", flexShrink: 0, marginTop: "0.05rem" }}>
+                                        {s.uyum ? "✓" : "✕"}
+                                    </span>
+                                    <div style={{ flex: 1 }}>
+                                        <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", marginBottom: "0.15rem" }}>
+                                            <span style={{ fontSize: "0.8rem", color: s.uyum ? "var(--text)" : onemStil.renk, fontWeight: 500 }}>
+                                                {s.baslik}
+                                            </span>
+                                            {!s.uyum && (
+                                                <span style={{
+                                                    fontSize: "0.65rem", padding: "0.1rem 0.4rem",
+                                                    border: `1px solid ${onemStil.renk}66`, borderRadius: "3px",
+                                                    color: onemStil.renk, background: onemStil.bg,
+                                                }}>
+                                                    {s.onem}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p style={{ fontSize: "0.76rem", color: "var(--muted)", lineHeight: 1.4 }}>{s.aciklama}</p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

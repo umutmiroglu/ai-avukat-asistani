@@ -11,6 +11,7 @@
 import { useState, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
+import AiYenidenYazMenu from "./AiYenidenYazMenu";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,18 @@ interface Bolumler {
 }
 
 type Durum = "bos" | "isleniyor" | "tamamlandi" | "hata";
+
+// C23
+interface AntiHakimItiraz { nokta: string; aciklama: string; oneri: string; }
+interface AntiHakimSonuc  { itirazlar: AntiHakimItiraz[]; ozet: string; }
+interface HmkUnsur        { unsur: string; durum: string; aciklama: string; hmk_maddesi: string; }
+interface HmkSonuc        { unsurlar: HmkUnsur[]; ozet: { yesil: number; sari: number; kirmizi: number }; }
+// C25
+interface PolitikaSonuc   { politika_id: string; baslik: string; onem: string; tur: string; uyum: boolean; aciklama: string; }
+interface PolitikaDenetim { sonuclar: PolitikaSonuc[]; politika_sayisi: number; ihlal_sayisi: number; }
+// C22
+interface UslupSonuc      { yeni_metin: string; profil_ozet: string; }
+type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup";
 
 // ── Yardımcı stiller ─────────────────────────────────────────────────────────
 
@@ -76,6 +89,7 @@ export default function DilekceSekmesi() {
         davaci: "", davali: "", olay_ozeti: "",
         talep: "", deliller: "", karsi_taraf_argumanlari: "",
     });
+    const [hukukDali, setHukukDali] = useState("otomatik");  // D31
     const [durum,      setDurum]      = useState<Durum>("bos");
     const [ilerleme,   setIlerleme]   = useState("");
     const [hata,       setHata]       = useState<string | null>(null);
@@ -88,6 +102,20 @@ export default function DilekceSekmesi() {
     const [editMod,      setEditMod]      = useState(false);
     const [duzenlemeler, setDuzenlemeler] = useState<Partial<Bolumler>>({});
     const [kopyalandi,   setKopyalandi]   = useState(false);
+
+    // C23: Modüler ajan akışları
+    const [modularAktif,      setModularAktif]      = useState<ModularTur | null>(null);
+    const [modularYukleniyor, setModularYukleniyor] = useState(false);
+    const [antiHakimSonuc,    setAntiHakimSonuc]    = useState<AntiHakimSonuc | null>(null);
+    const [hmkSonuc,          setHmkSonuc]          = useState<HmkSonuc | null>(null);
+    const [politikaSonuc,     setPolitikaSonuc]     = useState<PolitikaDenetim | null>(null);
+
+    // C21: AI yeniden yaz — context menu
+    const [aiMenu, setAiMenu] = useState<{
+        x: number; y: number;
+        selStart: number; selEnd: number;
+    } | null>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     const esRef   = useRef<EventSource | null>(null);
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -118,7 +146,7 @@ export default function DilekceSekmesi() {
                     "Content-Type":  "application/json",
                     "Authorization": `Bearer ${token}`,
                 },
-                body: JSON.stringify(form),
+                body: JSON.stringify({ ...form, hukuk_dali: hukukDali }),
             });
 
             if (!res.ok) {
@@ -269,6 +297,75 @@ export default function DilekceSekmesi() {
         } catch { /* ignore */ }
     }
 
+    // C21: Textarea sağ tık — AI context menu
+    function handleContextMenu(e: React.MouseEvent<HTMLTextAreaElement>) {
+        e.preventDefault();
+        const ta = textareaRef.current;
+        if (!ta) return;
+        const selStart = ta.selectionStart ?? 0;
+        const selEnd   = ta.selectionEnd   ?? 0;
+        setAiMenu({ x: e.clientX, y: e.clientY, selStart, selEnd });
+    }
+
+    function aiUygula(yeniMetin: string) {
+        if (!aiMenu) return;
+        const mevcutMetin = aktifMetin();
+        const updated = mevcutMetin.slice(0, aiMenu.selStart) + yeniMetin + mevcutMetin.slice(aiMenu.selEnd);
+        setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: updated }));
+        setAiMenu(null);
+        // İmleci yeni metnin sonuna götür
+        setTimeout(() => {
+            const ta = textareaRef.current;
+            if (!ta) return;
+            const pos = aiMenu.selStart + yeniMetin.length;
+            ta.setSelectionRange(pos, pos);
+            ta.focus();
+        }, 0);
+    }
+
+    // C23: Modüler ajan akışları
+    async function modularCalistir(tur: ModularTur) {
+        if (modularYukleniyor) return;
+        if (modularAktif === tur) { setModularAktif(null); return; }
+        const metin = aktifMetin();
+        if (!metin.trim()) return;
+        setModularAktif(tur);
+        setModularYukleniyor(true);
+        try {
+            const endpoint = tur === "anti-hakim"
+                ? "/api/modular/anti-hakim"
+                : tur === "hmk"
+                ? "/api/modular/hmk-kontrol"
+                : tur === "politika"
+                ? "/api/politika/denetle"
+                : "/api/uslup/uygula";
+            const res = await fetch(`${API_BASE}${endpoint}`, {
+                method:  "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body:    JSON.stringify({ metin }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error((err as { detail?: string }).detail ?? "Analiz başarısız.");
+            }
+            const veri = await res.json();
+            if (tur === "anti-hakim")  setAntiHakimSonuc(veri as AntiHakimSonuc);
+            else if (tur === "hmk")    setHmkSonuc(veri as HmkSonuc);
+            else if (tur === "politika") setPolitikaSonuc(veri as PolitikaDenetim);
+            else {
+                // Üslup: sonucu doğrudan aktif bölüme yaz (C21 mantığı)
+                const { yeni_metin } = veri as UslupSonuc;
+                setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: yeni_metin }));
+                setModularAktif(null);  // panele gerek yok
+            }
+        } catch (e) {
+            alert(e instanceof Error ? e.message : "Hata oluştu.");
+            setModularAktif(null);
+        } finally {
+            setModularYukleniyor(false);
+        }
+    }
+
     // ── Render: Form ─────────────────────────────────────────────────────────
 
     if (durum === "bos" || durum === "hata") {
@@ -289,6 +386,27 @@ export default function DilekceSekmesi() {
                         />
                     </div>
                 ))}
+
+                {/* D31: Hukuk Dalı */}
+                <div style={{ marginBottom: "1rem" }}>
+                    <label style={labelStyle}>HUKUK DALI (opsiyonel)</label>
+                    <select
+                        value={hukukDali}
+                        onChange={e => setHukukDali(e.target.value)}
+                        style={{ ...inputStyle, height: "2.55rem", resize: "none" }}
+                    >
+                        <option value="otomatik">Otomatik Tespit</option>
+                        <option value="Tüketici Hukuku">Tüketici Hukuku</option>
+                        <option value="İş Hukuku">İş Hukuku</option>
+                        <option value="Aile Hukuku">Aile Hukuku</option>
+                        <option value="Ticaret Hukuku">Ticaret Hukuku</option>
+                        <option value="İcra ve İflas Hukuku">İcra ve İflas Hukuku</option>
+                        <option value="Ceza Hukuku">Ceza Hukuku</option>
+                        <option value="İdare Hukuku">İdare Hukuku</option>
+                        <option value="Gayrimenkul Hukuku">Gayrimenkul Hukuku</option>
+                        <option value="Sigorta Hukuku">Sigorta Hukuku</option>
+                    </select>
+                </div>
 
                 {hata && (
                     <div style={{
@@ -424,6 +542,72 @@ export default function DilekceSekmesi() {
                     >
                         {editMod ? "👁 Önizle" : "✏ Düzenle"}
                     </button>
+
+                    {/* C23: Modüler ajan butonları */}
+                    <button
+                        onClick={() => modularCalistir("anti-hakim")}
+                        disabled={modularYukleniyor}
+                        title="Aktif bölümü Anti-Hakim ile eleştir"
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: modularAktif === "anti-hakim" ? "rgba(248,113,113,0.15)" : "transparent",
+                            border: `1px solid ${modularAktif === "anti-hakim" ? "#f87171" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: modularAktif === "anti-hakim" ? "#f87171" : "var(--muted)",
+                            fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
+                            opacity: modularYukleniyor && modularAktif !== "anti-hakim" ? 0.45 : 1,
+                        }}
+                    >
+                        {modularYukleniyor && modularAktif === "anti-hakim" ? "⏳" : "🔥"} Anti-Hakim
+                    </button>
+                    <button
+                        onClick={() => modularCalistir("hmk")}
+                        disabled={modularYukleniyor}
+                        title="Dilekçeyi HMK md.119 prosedürel denetimden geçir"
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: modularAktif === "hmk" ? "rgba(96,165,250,0.15)" : "transparent",
+                            border: `1px solid ${modularAktif === "hmk" ? "#60a5fa" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: modularAktif === "hmk" ? "#60a5fa" : "var(--muted)",
+                            fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
+                            opacity: modularYukleniyor && modularAktif !== "hmk" ? 0.45 : 1,
+                        }}
+                    >
+                        {modularYukleniyor && modularAktif === "hmk" ? "⏳" : "⚖"} HMK
+                    </button>
+                    <button
+                        onClick={() => modularCalistir("politika")}
+                        disabled={modularYukleniyor}
+                        title="Büro politikalarına göre denetle"
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: modularAktif === "politika" ? "rgba(201,168,76,0.15)" : "transparent",
+                            border: `1px solid ${modularAktif === "politika" ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: modularAktif === "politika" ? "var(--gold)" : "var(--muted)",
+                            fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
+                            opacity: modularYukleniyor && modularAktif !== "politika" ? 0.45 : 1,
+                        }}
+                    >
+                        {modularYukleniyor && modularAktif === "politika" ? "⏳" : "🏛"} Politika
+                    </button>
+                    <button
+                        onClick={() => modularCalistir("uslup")}
+                        disabled={modularYukleniyor}
+                        title="Aktif bölümü büro üslup profiline dönüştür"
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: "transparent",
+                            border: "1px solid var(--border)",
+                            borderRadius: "4px",
+                            color: "var(--muted)",
+                            fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
+                            opacity: modularYukleniyor && modularAktif !== "uslup" ? 0.45 : 1,
+                        }}
+                    >
+                        {modularYukleniyor && modularAktif === "uslup" ? "⏳" : "🎭"} Üslup
+                    </button>
                 </div>
             </div>
 
@@ -438,8 +622,10 @@ export default function DilekceSekmesi() {
             }}>
                 {editMod ? (
                     <textarea
+                        ref={textareaRef}
                         value={aktifMetin()}
                         onChange={e => setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: e.target.value }))}
+                        onContextMenu={handleContextMenu}
                         style={{
                             width: "100%", minHeight: "420px",
                             padding: "1.5rem",
@@ -461,7 +647,204 @@ export default function DilekceSekmesi() {
             {editMod && (
                 <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.4rem", textAlign: "right" }}>
                     Düzenlemeler yerel olarak saklanır — PDF/Word export orijinal AI çıktısını indirir.
+                    {" "}Metin seçip sağ tıklayarak AI ile yeniden yazabilirsiniz.
                 </p>
+            )}
+
+            {/* C23: Anti-Hakim sonuç paneli */}
+            {modularAktif === "anti-hakim" && antiHakimSonuc && !modularYukleniyor && (
+                <div style={{
+                    marginTop:    "0.75rem",
+                    background:   "var(--surface)",
+                    border:       "1px solid rgba(248,113,113,0.35)",
+                    borderRadius: "8px",
+                    overflow:     "hidden",
+                }}>
+                    <div style={{
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        padding: "0.55rem 0.875rem",
+                        background: "rgba(248,113,113,0.07)",
+                        borderBottom: "1px solid var(--border)",
+                    }}>
+                        <span style={{ fontSize: "0.78rem", color: "#f87171", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                            Anti-Hakim İncelemesi
+                        </span>
+                        <button onClick={() => setModularAktif(null)} style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1rem", cursor: "pointer" }}>×</button>
+                    </div>
+                    {antiHakimSonuc.ozet && (
+                        <p style={{ fontSize: "0.8rem", color: "var(--muted)", padding: "0.6rem 0.875rem 0", lineHeight: 1.5 }}>
+                            {antiHakimSonuc.ozet}
+                        </p>
+                    )}
+                    <div style={{ padding: "0.5rem 0.875rem 0.875rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+                        {antiHakimSonuc.itirazlar.map((item, idx) => (
+                            <div key={idx} style={{
+                                background: "rgba(248,113,113,0.06)", border: "1px solid rgba(248,113,113,0.2)",
+                                borderRadius: "6px", padding: "0.6rem 0.75rem",
+                            }}>
+                                <p style={{ fontSize: "0.82rem", color: "#f87171", fontWeight: 600, marginBottom: "0.3rem" }}>
+                                    {idx + 1}. {item.nokta}
+                                </p>
+                                <p style={{ fontSize: "0.79rem", color: "var(--text)", lineHeight: 1.5, marginBottom: "0.3rem" }}>
+                                    {item.aciklama}
+                                </p>
+                                <p style={{ fontSize: "0.77rem", color: "#4ade80", lineHeight: 1.45 }}>
+                                    Öneri: {item.oneri}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* C23: HMK Kontrol sonuç paneli */}
+            {modularAktif === "hmk" && hmkSonuc && !modularYukleniyor && (
+                <div style={{
+                    marginTop:    "0.75rem",
+                    background:   "var(--surface)",
+                    border:       "1px solid rgba(96,165,250,0.35)",
+                    borderRadius: "8px",
+                    overflow:     "hidden",
+                }}>
+                    <div style={{
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        padding: "0.55rem 0.875rem",
+                        background: "rgba(96,165,250,0.07)",
+                        borderBottom: "1px solid var(--border)",
+                    }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                            <span style={{ fontSize: "0.78rem", color: "#60a5fa", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                                HMK md.119 Prosedür Kontrolü
+                            </span>
+                            {[
+                                { label: `${hmkSonuc.ozet.yesil} yeterli`,  color: "#4ade80" },
+                                { label: `${hmkSonuc.ozet.sari} eksik`,      color: "#fb923c" },
+                                { label: `${hmkSonuc.ozet.kirmizi} hatalı`,  color: "#f87171" },
+                            ].map(({ label, color }) => (
+                                <span key={label} style={{ fontSize: "0.7rem", color, padding: "0.1rem 0.4rem", border: `1px solid ${color}66`, borderRadius: "4px" }}>
+                                    {label}
+                                </span>
+                            ))}
+                        </div>
+                        <button onClick={() => setModularAktif(null)} style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1rem", cursor: "pointer" }}>×</button>
+                    </div>
+                    <div style={{ padding: "0.5rem 0" }}>
+                        {hmkSonuc.unsurlar.map((u, idx) => {
+                            const renk = u.durum === "YEŞİL" ? "#4ade80" : u.durum === "SARI" ? "#fb923c" : "#f87171";
+                            const sembol = u.durum === "YEŞİL" ? "✓" : u.durum === "SARI" ? "⚠" : "✕";
+                            return (
+                                <div key={idx} style={{
+                                    display: "flex", alignItems: "flex-start", gap: "0.6rem",
+                                    padding: "0.45rem 0.875rem",
+                                    borderBottom: idx < hmkSonuc.unsurlar.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                                }}>
+                                    <span style={{ width: "1.2rem", color: renk, fontWeight: 700, fontSize: "0.85rem", flexShrink: 0 }}>{sembol}</span>
+                                    <div style={{ flex: 1 }}>
+                                        <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>{u.unsur}</p>
+                                        <p style={{ fontSize: "0.73rem", color: "var(--muted)", lineHeight: 1.4 }}>
+                                            {u.aciklama} <span style={{ color: "#60a5fa", marginLeft: "0.3rem" }}>[{u.hmk_maddesi}]</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* C25: Politika denetim paneli */}
+            {modularAktif === "politika" && politikaSonuc && !modularYukleniyor && (
+                <div style={{
+                    marginTop: "0.75rem", background: "var(--surface)",
+                    border: "1px solid rgba(201,168,76,0.35)", borderRadius: "8px", overflow: "hidden",
+                }}>
+                    <div style={{
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        padding: "0.55rem 0.875rem",
+                        background: "rgba(201,168,76,0.07)", borderBottom: "1px solid var(--border)",
+                    }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                            <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                                Büro Politika Denetimi
+                            </span>
+                            {politikaSonuc.politika_sayisi === 0 ? (
+                                <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>Politika tanımlanmamış</span>
+                            ) : (
+                                <span style={{
+                                    fontSize: "0.7rem", padding: "0.1rem 0.45rem",
+                                    border: `1px solid ${politikaSonuc.ihlal_sayisi > 0 ? "#f87171" : "#4ade80"}66`,
+                                    borderRadius: "4px",
+                                    color: politikaSonuc.ihlal_sayisi > 0 ? "#f87171" : "#4ade80",
+                                }}>
+                                    {politikaSonuc.ihlal_sayisi > 0
+                                        ? `${politikaSonuc.ihlal_sayisi} ihlal`
+                                        : "Uyumlu"}
+                                </span>
+                            )}
+                        </div>
+                        <button onClick={() => setModularAktif(null)} style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1rem", cursor: "pointer" }}>×</button>
+                    </div>
+                    {politikaSonuc.politika_sayisi === 0 ? (
+                        <p style={{ padding: "0.875rem", fontSize: "0.82rem", color: "var(--muted)" }}>
+                            Henüz politika tanımlanmadı. "Kontrol" sekmesinden büro kurallarınızı ekleyin.
+                        </p>
+                    ) : (
+                        <div style={{ padding: "0.5rem 0" }}>
+                            {politikaSonuc.sonuclar.map((s, idx) => (
+                                <div key={idx} style={{
+                                    display: "flex", alignItems: "flex-start", gap: "0.6rem",
+                                    padding: "0.45rem 0.875rem",
+                                    borderBottom: idx < politikaSonuc.sonuclar.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                                    background: !s.uyum ? (s.onem === "kritik" ? "rgba(248,113,113,0.06)" : "rgba(251,146,60,0.04)") : "transparent",
+                                }}>
+                                    <span style={{ fontSize: "0.85rem", flexShrink: 0, color: s.uyum ? "#4ade80" : (s.onem === "kritik" ? "#f87171" : "#fb923c") }}>
+                                        {s.uyum ? "✓" : "✕"}
+                                    </span>
+                                    <div style={{ flex: 1 }}>
+                                        <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>{s.baslik}</p>
+                                        <p style={{ fontSize: "0.73rem", color: "var(--muted)", lineHeight: 1.4 }}>{s.aciklama}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* C23: Yükleniyor durumu */}
+            {modularYukleniyor && (
+                <div style={{
+                    marginTop: "0.75rem", padding: "1.25rem",
+                    background: "var(--surface)", border: "1px solid var(--border)",
+                    borderRadius: "8px", display: "flex", alignItems: "center", gap: "0.75rem",
+                }}>
+                    <div style={{
+                        width: "20px", height: "20px", flexShrink: 0,
+                        border: "2px solid var(--border)",
+                        borderTop: `2px solid ${modularAktif === "anti-hakim" ? "#f87171" : modularAktif === "hmk" ? "#60a5fa" : "var(--gold)"}`,
+                        borderRadius: "50%", animation: "jussi-spin 0.9s linear infinite",
+                    }} />
+                    <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                        {modularAktif === "anti-hakim"
+                            ? "Anti-Hakim metni inceliyor… (30–60 sn)"
+                            : modularAktif === "hmk"
+                            ? "HMK prosedür kontrolü yapılıyor… (30–60 sn)"
+                            : modularAktif === "politika"
+                            ? "Büro politikalarına göre denetleniyor… (30–60 sn)"
+                            : "Metin büro üslubuna dönüştürülüyor… (30–60 sn)"}
+                    </p>
+                </div>
+            )}
+
+            {/* C21: AI yeniden yaz context menu */}
+            {aiMenu && (
+                <AiYenidenYazMenu
+                    x={aiMenu.x}
+                    y={aiMenu.y}
+                    secilenMetin={aktifMetin().slice(aiMenu.selStart, aiMenu.selEnd)}
+                    onUygula={aiUygula}
+                    onKapat={() => setAiMenu(null)}
+                />
             )}
 
             {/* İndirme ve yeni dava */}

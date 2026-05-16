@@ -57,6 +57,8 @@ import kvkk as _kvkk
 from auth import LoginGirdi, check_login, create_token, require_auth, verify_token
 import koleksiyonlar_db as _kdb
 import dava_kasasi_db as _dkdb
+import politika_db as _pdb
+import uslup_db as _udb
 
 _UPLOADS = pathlib.Path("uploads")
 
@@ -76,6 +78,8 @@ REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 async def lifespan(app: FastAPI):
     _kdb.init_db()
     _dkdb.init_db()
+    _pdb.init_db()
+    _udb.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
@@ -154,6 +158,7 @@ class DavaGirdi(BaseModel):
     talep: str                     # Müvekkil ne istiyor?
     deliller: str                  # Belgeler, tanıklar, kayıtlar
     karsi_taraf_argumanlari: str   # Bilinen savunma/itirazlar
+    hukuk_dali: Optional[str] = None  # D31: domain expert hint
 
 
 def _alanlari_birlestir(
@@ -163,9 +168,10 @@ def _alanlari_birlestir(
     talep: str,
     deliller: str,
     karsi_taraf_argumanlari: str,
+    hukuk_dali: Optional[str] = None,
 ) -> str:
     """6 form alanını router'ın beklediği tek dava_metni'ne dönüştürür."""
-    return (
+    baz = (
         f"DAVACI: {davaci}\n\n"
         f"DAVALI: {davali}\n\n"
         f"OLAY ÖZETİ: {olay_ozeti}\n\n"
@@ -173,6 +179,9 @@ def _alanlari_birlestir(
         f"MEVCUT DELİLLER: {deliller}\n\n"
         f"KARŞI TARAF ARGÜMANLARI: {karsi_taraf_argumanlari}"
     )
+    if hukuk_dali and hukuk_dali != "otomatik":
+        baz = f"HUKUK DALI: {hukuk_dali}\n\n" + baz
+    return baz
 
 
 def _bolumler_ayir(dossier: str) -> dict:
@@ -219,7 +228,7 @@ app.add_middleware(
         "http://localhost:1420",       # Tauri dev mode (Vite)
         "http://localhost:5173",       # Vite fallback port
     ],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -278,6 +287,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, _: str = Depends(require
         talep=girdi.talep,
         deliller=girdi.deliller,
         karsi_taraf_argumanlari=girdi.karsi_taraf_argumanlari,
+        hukuk_dali=girdi.hukuk_dali,
     )
     dava_metni = _kvkk.anonimize(dava_metni)
 
@@ -1317,6 +1327,101 @@ def karsitaraf_analiz(
     return {"zayifliklar": zayifliklar, "belge_adi": belge["dosya_adi"]}
 
 
+# ── C24: Karşı Taraf Sorgusu ve İtiraz Hazırlığı ───────────────────────────────
+
+_SORGULAMA_SISTEM = """Sen deneyimli bir Türk dava avukatısın. Sana karşı tarafın dilekçesi veya belgesi verilecek.
+İki ayrı bölüm hazırla:
+
+1. SORGU SORULARI: Karşı taraf tanıklarını veya karşı tarafın kendisini sorgulamak için stratejik çapraz sorgulama soruları.
+   Her ana iddia için en az 3 güçlü, kaçınılması güç soru hazırla.
+2. İTİRAZ HAZIRLIGI: Duruşmada karşı tarafın yapması muhtemel itirazları öngör ve her birine hazır yanıt taslağı sun.
+
+YALNIZCA aşağıdaki JSON formatında yanıt ver, başka hiçbir şey ekleme:
+{
+  "sorgu_gruplari": [
+    {
+      "iddia": "Karşı tarafın bu gruptaki ana iddiası (kısa başlık)",
+      "sorular": ["Soru 1?", "Soru 2?", "Soru 3?"],
+      "amac": "Bu sorularla ulaşılmak istenen stratejik sonuç"
+    }
+  ],
+  "itirazlar": [
+    {
+      "olasi_itiraz": "Karşı tarafın muhtemel itirazı",
+      "yanit_taslagi": "Bu itirazı etkisiz kılmak için kullanılacak yanıt",
+      "dayanak": "Hukuki dayanak, içtihat veya strateji"
+    }
+  ]
+}
+
+Yalnızca belgedeki somut argümanlara dayalı sorular ve itirazlar üret — genel sorular yazma."""
+
+
+@app.post("/api/kasam/{dava_id}/belge/{belge_id}/sorgulama")
+def sorgulama_analiz(
+    dava_id: str,
+    belge_id: str,
+    kullanici: str = Depends(require_auth),
+):
+    """C24: Karşı taraf belgesi → tanık sorgu soruları + itiraz yanıt taslakları."""
+    from belge_rag import get_belge_chunks, belge_indeksli_mi
+    import litellm
+
+    dava = _dkdb.dava_getir(dava_id, kullanici)
+    if not dava:
+        raise HTTPException(404, "Dava bulunamadı.")
+
+    belgeler = {b["id"]: b for b in dava.get("belgeler", [])}
+    belge = belgeler.get(belge_id)
+    if not belge:
+        raise HTTPException(404, "Belge bulunamadı.")
+
+    if belge_indeksli_mi(belge_id):
+        chunks = get_belge_chunks(belge_id, max_chunks=15)
+        metin = "\n".join(chunks)
+    else:
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(belge["dosya_yolu"])
+            metin = "\n".join(p.extract_text() or "" for p in reader.pages)[:12000]
+        except Exception:
+            metin = ""
+
+    if not metin.strip():
+        raise HTTPException(400, "Belgeden metin çıkarılamadı.")
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _SORGULAMA_SISTEM},
+                {"role": "user", "content": f"Aşağıdaki karşı taraf belgesini analiz et:\n\n{metin[:12000]}"},
+            ],
+            temperature=0.15,
+            max_tokens=3000,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        veri = _json.loads(cevap)
+        if not isinstance(veri, dict):
+            raise ValueError("dict değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    return {
+        "sorgu_gruplari": veri.get("sorgu_gruplari", []),
+        "itirazlar":      veri.get("itirazlar", []),
+        "belge_adi":      belge["dosya_adi"],
+    }
+
+
 # ── C20: Sözleşme İnceleme ve Risk Analizi ─────────────────────────────────────
 
 _SOZLESME_SISTEM = """Sen deneyimli bir Türk sözleşme hukukçususun. Sana bir sözleşme metni verilecek.
@@ -1473,6 +1578,487 @@ def sablon_uret(girdi: _SablonGirdi, _: str = Depends(require_auth)):
     return {"metin": metin, "sablon_turu": girdi.sablon_turu}
 
 
+class YenidenYazGirdi(BaseModel):
+    metin:   str   # seçili paragraf
+    talimat: str   # dönüşüm talimatı
+
+
+@app.post("/api/ai/yeniden-yaz")
+def yeniden_yaz(girdi: YenidenYazGirdi, _: str = Depends(require_auth)):
+    """C21: Seçili metni verilen talimata göre LLM ile yeniden yazar."""
+    import litellm
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+    if not girdi.talimat.strip():
+        raise HTTPException(400, "Talimat boş olamaz.")
+
+    sistem = (
+        "Sen bir Türk hukuk asistanısın. "
+        "Kullanıcının verdiği hukuki metni, istenen talimat doğrultusunda yeniden yaz. "
+        "Yalnızca yeniden yazılmış metni döndür; açıklama, başlık veya tırnak işareti ekleme."
+    )
+    kullanici = f"Talimat: {girdi.talimat.strip()}\n\nMetin:\n{girdi.metin.strip()}"
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": sistem},
+                {"role": "user",   "content": kullanici},
+            ],
+            temperature=0.3,
+            max_tokens=2000,
+        )
+        yeni = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    return {"yeni_metin": yeni}
+
+
+# ── C23: Modüler Ajan Akışları ──────────────────────────────────────────────────
+
+class ModularMetinGirdi(BaseModel):
+    metin: str
+
+
+_ANTI_HAKIM_SISTEM = """\
+Sen Türk yargısında Devil's Advocate Hakimsin. Verilen hukuki metni/taslağı eleştirel bir gözle incele.
+En zayıf hukuki noktaları tespit et; her biri için somut iyileştirme önerisi sun.
+
+YALNIZCA şu JSON formatında yanıt ver, başka hiçbir şey ekleme:
+{
+  "itirazlar": [
+    {
+      "nokta": "Zayıf nokta başlığı (max 70 karakter)",
+      "aciklama": "Neden zayıf olduğu ve hukuki riski",
+      "oneri": "Somut iyileştirme önerisi"
+    }
+  ],
+  "ozet": "Genel değerlendirme — 1-2 cümle"
+}
+
+3-5 itiraz üret. Gerçek hukuki zayıflıklara odaklan; usul hataları ve stratejik açıkları birlikte değerlendir."""
+
+_HMK_KONTROL_SISTEM = """\
+Sen Türk hukukunda uzman bir prosedür kontrolcüsüsün. HMK md.119 kapsamında dava dilekçesinin
+6 zorunlu unsurunu kontrol et.
+
+YALNIZCA şu JSON dizisi formatında yanıt ver, başka hiçbir şey ekleme:
+[
+  {
+    "unsur": "Unsur adı",
+    "durum": "YEŞİL",
+    "aciklama": "Kısa açıklama (max 100 karakter)",
+    "hmk_maddesi": "Madde referansı"
+  }
+]
+
+Durum: YEŞİL (mevcut ve yeterli) | SARI (var ama eksik/belirsiz) | KIRMIZI (yok veya ciddi sorun)
+
+Kontrol edilecek 6 unsur:
+1. Taraf bilgileri (davacı/davalı ad, adres) — HMK md. 119/1-b,ç
+2. Mahkeme adı ve dava türü — HMK md. 119/1-a
+3. Net talep ve dava değeri — HMK md. 119/1-d
+4. Delil listesi — HMK md. 119/1-f
+5. İmza — HMK md. 119/2
+6. Tarih — HMK md. 119/1"""
+
+
+@app.post("/api/modular/anti-hakim")
+def modular_anti_hakim(girdi: ModularMetinGirdi, _: str = Depends(require_auth)):
+    """C23: Verilen metni standalone Anti-Hakim (devil's advocate) ile eleştirir."""
+    import litellm
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _ANTI_HAKIM_SISTEM},
+                {"role": "user",   "content": f"Analiz edilecek metin:\n\n{girdi.metin[:8000]}"},
+            ],
+            temperature=0.2,
+            max_tokens=2000,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        veri = _json.loads(cevap)
+        if not isinstance(veri, dict):
+            raise ValueError("dict değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    return {
+        "itirazlar": veri.get("itirazlar", []),
+        "ozet":      veri.get("ozet", ""),
+    }
+
+
+@app.post("/api/modular/hmk-kontrol")
+def modular_hmk_kontrol(girdi: ModularMetinGirdi, _: str = Depends(require_auth)):
+    """C23: Verilen dilekçe metnini HMK md.119 kapsamında prosedürel denetimden geçirir."""
+    import litellm
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _HMK_KONTROL_SISTEM},
+                {"role": "user",   "content": f"Kontrol edilecek dilekçe:\n\n{girdi.metin[:6000]}"},
+            ],
+            temperature=0.1,
+            max_tokens=1000,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    # JSON array çıkart
+    import re as _re
+    eslesme = _re.search(r"\[.*\]", cevap, _re.DOTALL)
+    if eslesme:
+        cevap = eslesme.group(0)
+    elif cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        unsurlar = _json.loads(cevap)
+        if not isinstance(unsurlar, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    ozet = {"yesil": 0, "sari": 0, "kirmizi": 0}
+    for u in unsurlar:
+        d = u.get("durum", "").upper()
+        if d == "YEŞİL":   ozet["yesil"] += 1
+        elif d == "SARI":  ozet["sari"]  += 1
+        elif d == "KIRMIZI": ozet["kirmizi"] += 1
+
+    return {"unsurlar": unsurlar, "ozet": ozet}
+
+
+# ── C25: Kurumsal Politika ve Şablon Denetimi ──────────────────────────────────
+
+class PolitikaGirdi(BaseModel):
+    baslik: str
+    kural:  str
+    tur:    str = "yasak"    # yasak | zorunlu | stil | diger
+    onem:   str = "uyari"    # kritik | uyari | bilgi
+
+
+class PolitikaDenetleGirdi(BaseModel):
+    metin: str
+
+
+_POLITIKA_DENETLEME_SISTEM = """\
+Sen bir Türk hukuk bürosunun kural uyum kontrolcüsüsün.
+Verilen metin, aşağıdaki büro politikalarının her birine uygun mu tek tek kontrol et.
+
+YALNIZCA şu JSON dizisi formatında yanıt ver, başka hiçbir şey ekleme:
+[
+  {
+    "politika_id": "<politika id>",
+    "uyum": true,
+    "aciklama": "Uyum/ihlal açıklaması (max 120 karakter)"
+  }
+]
+
+Politikalar listesindeki her politika için bir sonuç üret.
+"uyum": true  → metin politikaya uyuyor
+"uyum": false → metin politikayı ihlal ediyor"""
+
+
+@app.get("/api/politika")
+def politika_listele_endpoint(_: str = Depends(require_auth)):
+    """C25: Büro politikalarını listeler."""
+    return {"politikalar": _pdb.politika_listele()}
+
+
+@app.post("/api/politika", status_code=201)
+def politika_ekle_endpoint(girdi: PolitikaGirdi, _: str = Depends(require_auth)):
+    """C25: Yeni büro politikası (kırmızı çizgi) ekler."""
+    if not girdi.baslik.strip():
+        raise HTTPException(400, "Başlık boş olamaz.")
+    if not girdi.kural.strip():
+        raise HTTPException(400, "Kural boş olamaz.")
+    politika = _pdb.politika_ekle(girdi.baslik, girdi.kural, girdi.tur, girdi.onem)
+    return politika
+
+
+@app.delete("/api/politika/{politika_id}", status_code=204)
+def politika_sil_endpoint(politika_id: str, _: str = Depends(require_auth)):
+    """C25: Büro politikasını siler."""
+    if not _pdb.politika_sil(politika_id):
+        raise HTTPException(404, "Politika bulunamadı.")
+
+
+@app.post("/api/politika/denetle")
+def politika_denetle(girdi: PolitikaDenetleGirdi, _: str = Depends(require_auth)):
+    """C25: Verilen metni tüm büro politikalarına göre denetler."""
+    import litellm
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+
+    politikalar = _pdb.politika_listele()
+    if not politikalar:
+        return {"sonuclar": [], "politika_sayisi": 0}
+
+    politika_metni = "\n".join(
+        f'ID: {p["id"]}\nBaşlık: {p["baslik"]}\nKural: {p["kural"]}\nTür: {p["tur"]}\nÖnem: {p["onem"]}'
+        for p in politikalar
+    )
+    kullanici = (
+        f"Büro politikaları:\n\n{politika_metni}\n\n"
+        f"Denetlenecek metin:\n\n{girdi.metin[:6000]}"
+    )
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _POLITIKA_DENETLEME_SISTEM},
+                {"role": "user",   "content": kullanici},
+            ],
+            temperature=0.1,
+            max_tokens=1500,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    import re as _re
+    eslesme = _re.search(r"\[.*\]", cevap, _re.DOTALL)
+    if eslesme:
+        cevap = eslesme.group(0)
+    elif cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        sonuclar_ham = _json.loads(cevap)
+        if not isinstance(sonuclar_ham, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    # Her sonuca politika başlığını ve önemini ekle (frontend'e kolaylık)
+    pol_map = {p["id"]: p for p in politikalar}
+    sonuclar = []
+    for s in sonuclar_ham:
+        pid = s.get("politika_id", "")
+        pol = pol_map.get(pid, {})
+        sonuclar.append({
+            "politika_id":    pid,
+            "baslik":         pol.get("baslik", "?"),
+            "onem":           pol.get("onem", "uyari"),
+            "tur":            pol.get("tur", "diger"),
+            "uyum":           bool(s.get("uyum", True)),
+            "aciklama":       (s.get("aciklama") or "")[:120],
+        })
+
+    ihlaller = sum(1 for s in sonuclar if not s["uyum"])
+    return {
+        "sonuclar":       sonuclar,
+        "politika_sayisi": len(politikalar),
+        "ihlal_sayisi":   ihlaller,
+    }
+
+
+# ── C22: Bespoke AI — Üslup Öğrenme ───────────────────────────────────────────
+
+_USLUP_CIKARMA_SISTEM = """\
+Sen bir Türk hukuki yazım analistisın. Sana 3-4 örnek dava dilekçesi verilecek.
+Bu dilekçeleri dikkatlice okuyarak yazarın kendine özgü hukuki yazım üslubunu çıkar.
+
+YALNIZCA şu JSON formatında yanıt ver, başka hiçbir şey ekleme:
+{
+  "ozet": "Üslubun 2-3 cümlelik genel açıklaması",
+  "ozellikler": [
+    "Üslup özelliği 1",
+    "Üslup özelliği 2",
+    "Üslup özelliği 3",
+    "Üslup özelliği 4",
+    "Üslup özelliği 5"
+  ],
+  "talimat": "Yeni hukuki metinleri bu üslupta yazarken LLM'e verilecek açık talimat. Bu üslubun karakteristik özelliklerini, cümle yapısını, atıf biçimini ve ton tercihlerini yansıtacak şekilde yaz. 3-4 cümle."
+}
+
+Yüzeysel değil, somut üslup özelliklerini (cümle uzunluğu, yapı tercihleri, atıf biçimi, ton, tekrarlanan kalıplar) çıkar."""
+
+_USLUP_UYGULAMA_SISTEM = """\
+Sen bir Türk hukuk yazım asistanısın. Verilen metni, aşağıdaki büro üslup profiline birebir uyacak şekilde yeniden yaz.
+Hukuki içeriği ve argümanları koru — yalnızca dil, ton ve yapıyı üslup profiline göre adapte et.
+Yalnızca yeniden yazılmış metni döndür; açıklama veya yorum ekleme."""
+
+
+class UslupOrnekGirdi(BaseModel):
+    baslik: str
+    metin:  str = ""       # düz metin yapıştırma
+
+
+class UslupUygulaGirdi(BaseModel):
+    metin: str
+
+
+@app.get("/api/uslup/ornekler")
+def uslup_ornekleri(_: str = Depends(require_auth)):
+    """C22: Yüklü örnek dilekçeleri listeler."""
+    return {"ornekler": _udb.ornek_listele()}
+
+
+@app.post("/api/uslup/ornek", status_code=201)
+async def uslup_ornek_ekle(
+    baslik: str = None,
+    dosya: UploadFile = File(None),
+    _: str = Depends(require_auth),
+):
+    """C22: PDF veya düz metin olarak örnek dilekçe ekler."""
+    metin = ""
+    if dosya:
+        icerik = await dosya.read()
+        if dosya.filename and dosya.filename.lower().endswith(".pdf"):
+            try:
+                from pypdf import PdfReader
+                import io
+                reader = PdfReader(io.BytesIO(icerik))
+                metin  = "\n".join(p.extract_text() or "" for p in reader.pages)
+            except Exception as e:
+                raise HTTPException(400, f"PDF okunamadı: {e}")
+        else:
+            metin = icerik.decode("utf-8", errors="replace")
+        baslik = baslik or (dosya.filename or "Örnek")
+    if not metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+    ornek = _udb.ornek_ekle(baslik or "Örnek", metin[:15000])
+    return ornek
+
+
+@app.post("/api/uslup/ornek/metin", status_code=201)
+def uslup_ornek_metin_ekle(girdi: UslupOrnekGirdi, _: str = Depends(require_auth)):
+    """C22: Düz metin yapıştırarak örnek dilekçe ekler."""
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+    if not girdi.baslik.strip():
+        raise HTTPException(400, "Başlık boş olamaz.")
+    ornek = _udb.ornek_ekle(girdi.baslik, girdi.metin[:15000])
+    return ornek
+
+
+@app.delete("/api/uslup/ornek/{ornek_id}", status_code=204)
+def uslup_ornek_sil(ornek_id: str, _: str = Depends(require_auth)):
+    """C22: Örnek dilekçeyi siler."""
+    if not _udb.ornek_sil(ornek_id):
+        raise HTTPException(404, "Örnek bulunamadı.")
+
+
+@app.get("/api/uslup/profil")
+def uslup_profil_getir(_: str = Depends(require_auth)):
+    """C22: Mevcut üslup profilini döner."""
+    profil = _udb.profil_getir()
+    return {"profil": profil}
+
+
+@app.post("/api/uslup/profil/olustur")
+def uslup_profil_olustur(_: str = Depends(require_auth)):
+    """C22: Yüklü örneklerden üslup profili çıkarır ve saklar."""
+    import litellm
+
+    metinler = _udb.ornek_metinleri()
+    if len(metinler) < 2:
+        raise HTTPException(400, "En az 2 örnek dilekçe gereklidir.")
+
+    # Örnekleri birleştir, token limit için kırp (her örnek max 3000 karakter)
+    birlesik = "\n\n---\n\n".join(
+        f"ÖRNEK {i+1}:\n{m[:3000]}" for i, m in enumerate(metinler)
+    )
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _USLUP_CIKARMA_SISTEM},
+                {"role": "user",   "content": f"Aşağıdaki dilekçe örneklerinden üslup profili çıkar:\n\n{birlesik}"},
+            ],
+            temperature=0.2,
+            max_tokens=1500,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        veri = _json.loads(cevap)
+        if not isinstance(veri, dict):
+            raise ValueError("dict değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    profil = _udb.profil_kaydet(
+        ozet=veri.get("ozet", ""),
+        ozellikler=veri.get("ozellikler", []),
+        talimat=veri.get("talimat", ""),
+    )
+    return {"profil": profil}
+
+
+@app.delete("/api/uslup/profil", status_code=204)
+def uslup_profil_sil(_: str = Depends(require_auth)):
+    """C22: Üslup profilini sıfırlar."""
+    _udb.profil_sil()
+
+
+@app.post("/api/uslup/uygula")
+def uslup_uygula(girdi: UslupUygulaGirdi, _: str = Depends(require_auth)):
+    """C22: Mevcut üslup profilini verilen metne uygular."""
+    import litellm
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+
+    profil = _udb.profil_getir()
+    if not profil:
+        raise HTTPException(404, "Üslup profili bulunamadı. Önce örnekler yükleyip profil oluşturun.")
+
+    sistem = f"{_USLUP_UYGULAMA_SISTEM}\n\nÜslup Profili:\n{profil['talimat']}"
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": sistem},
+                {"role": "user",   "content": f"Yeniden yaz:\n\n{girdi.metin[:6000]}"},
+            ],
+            temperature=0.25,
+            max_tokens=3000,
+        )
+        yeni = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    return {"yeni_metin": yeni, "profil_ozet": profil["ozet"]}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
@@ -1503,6 +2089,283 @@ def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
         "metin":      metin,
         "kaynak_url": kaynak_url,
     }
+
+
+# --- D26: Ekonomi — Hukuki Hesaplama Araçları ----------------------------
+
+class FaizGirdi(BaseModel):
+    anapara: float
+    baslangic: str              # "YYYY-MM-DD"
+    bitis: str                  # "YYYY-MM-DD"
+    faiz_turu: str = "yasal"   # "yasal" | "ticari" | "gecikme"
+
+
+class KidemGirdi(BaseModel):
+    aylik_ucret: float
+    calisma_baslangic: str      # "YYYY-MM-DD"
+    calisma_bitis: str          # "YYYY-MM-DD"
+    hesap_turu: str = "her_ikisi"  # "kidem" | "ihbar" | "her_ikisi"
+
+
+class DavaHarciGirdi(BaseModel):
+    dava_degeri: float
+    mahkeme_turu: str = "genel"  # "genel" | "is" | "aile" | "tuketici"
+
+
+class VekaletGirdi(BaseModel):
+    dava_degeri: float
+
+
+# D27
+class ZamanAsimiGirdi(BaseModel):
+    dava_turu: str
+    olay_tarihi: str            # "YYYY-MM-DD"
+
+
+ZAMANASIMI_TABLOSU: dict[str, dict] = {
+    "genel":              {"ad": "Genel Alacaklar",               "sure": 10, "birim": "yil", "dayanak": "TBK m.146"},
+    "haksiz_fiil_kisa":   {"ad": "Haksız Fiil (Kısa)",            "sure": 2,  "birim": "yil", "dayanak": "TBK m.72 — olayı öğrenmeden itibaren"},
+    "haksiz_fiil_uzun":   {"ad": "Haksız Fiil (Uzun)",            "sure": 10, "birim": "yil", "dayanak": "TBK m.72 — olaydan itibaren mutlak süre"},
+    "is_alacaklari":      {"ad": "İşçi Alacakları",               "sure": 5,  "birim": "yil", "dayanak": "İşK m.32"},
+    "kidem_ihbar":        {"ad": "Kıdem / İhbar Tazminatı",       "sure": 5,  "birim": "yil", "dayanak": "İşK m.32"},
+    "tuketici":           {"ad": "Tüketici Alacakları",            "sure": 3,  "birim": "yil", "dayanak": "TKHK m.73"},
+    "kira":               {"ad": "Kira Alacakları",                "sure": 5,  "birim": "yil", "dayanak": "TBK m.147"},
+    "ticaret":            {"ad": "Ticari Alacaklar",               "sure": 10, "birim": "yil", "dayanak": "TTK m.1426"},
+    "tapu_iptal":         {"ad": "Tapu İptali ve Tescil",          "sure": 10, "birim": "yil", "dayanak": "TMK m.1007"},
+    "nafaka":             {"ad": "Nafaka Borçlanması",             "sure": 10, "birim": "yil", "dayanak": "TMK m.178"},
+    "idari_islem":        {"ad": "İdari İşlem İptali",             "sure": 60, "birim": "gun", "dayanak": "İYUK m.7"},
+    "vergi_uyusmazligi":  {"ad": "Vergi Uyuşmazlığı",             "sure": 30, "birim": "gun", "dayanak": "VUK m.377"},
+}
+
+
+# D29/D33
+class TercumeGirdi(BaseModel):
+    metin: str
+    hedef_dil: str = "EN"      # "TR" | "EN"
+
+
+@app.post("/api/ekonomi/faiz")
+def faiz_hesapla(girdi: FaizGirdi, _: str = Depends(require_auth)):
+    """D26: Yasal / ticari / gecikme faizi hesaplar (basit faiz)."""
+    from datetime import date as _date
+    try:
+        bas = _date.fromisoformat(girdi.baslangic)
+        bit = _date.fromisoformat(girdi.bitis)
+    except ValueError:
+        raise HTTPException(400, "Tarih formatı hatalı (YYYY-MM-DD).")
+    if bit <= bas:
+        raise HTTPException(400, "Bitiş tarihi başlangıçtan sonra olmalıdır.")
+    gun = (bit - bas).days
+    FAIZ_ORANLARI = {"yasal": 0.09, "ticari": 0.1375, "gecikme": 0.1375}
+    oran = FAIZ_ORANLARI.get(girdi.faiz_turu, 0.09)
+    faiz = girdi.anapara * oran * gun / 365
+    return {
+        "anapara": girdi.anapara,
+        "faiz": round(faiz, 2),
+        "toplam": round(girdi.anapara + faiz, 2),
+        "gun_sayisi": gun,
+        "yillik_oran_yuzde": round(oran * 100, 2),
+        "faiz_turu": girdi.faiz_turu,
+        "not": "Oranlar 3095 s.K. ve TCMB kararları doğrultusunda yaklaşıktır; dava öncesi güncel oran doğrulanmalıdır.",
+    }
+
+
+@app.post("/api/ekonomi/kidem")
+def kidem_hesapla(girdi: KidemGirdi, _: str = Depends(require_auth)):
+    """D26: Kıdem / ihbar tazminatı hesaplar (İşK m.14 ve m.17)."""
+    from datetime import date as _date
+    try:
+        bas = _date.fromisoformat(girdi.calisma_baslangic)
+        bit = _date.fromisoformat(girdi.calisma_bitis)
+    except ValueError:
+        raise HTTPException(400, "Tarih formatı hatalı (YYYY-MM-DD).")
+    if bit <= bas:
+        raise HTTPException(400, "Bitiş tarihi başlangıçtan sonra olmalıdır.")
+
+    gun_sayisi = (bit - bas).days
+    tam_yil = gun_sayisi // 365
+    gunluk_ucret = girdi.aylik_ucret / 30
+
+    KIDEM_TAVAN_GUNLUK = 2499.14    # 2024 H2 yaklaşık tavan / 30
+    gun_basi = min(gunluk_ucret, KIDEM_TAVAN_GUNLUK)
+    kidem = round(gun_basi * 30 * tam_yil, 2) if tam_yil > 0 else 0.0
+
+    ihbar_haftasi = (
+        2 if gun_sayisi < 182 else
+        4 if gun_sayisi < 547 else
+        6 if gun_sayisi < 1096 else 8
+    )
+    ihbar = round(gunluk_ucret * ihbar_haftasi * 7, 2)
+
+    sonuc: dict = {"calisma_suresi_gun": gun_sayisi}
+    if girdi.hesap_turu in ("kidem", "her_ikisi"):
+        sonuc["kidem_tazminati"] = kidem
+        sonuc["kapsanan_yil"] = tam_yil
+        sonuc["tavan_uygulanmis"] = gunluk_ucret > KIDEM_TAVAN_GUNLUK
+    if girdi.hesap_turu in ("ihbar", "her_ikisi"):
+        sonuc["ihbar_tazminati"] = ihbar
+        sonuc["ihbar_suresi_hafta"] = ihbar_haftasi
+    if girdi.hesap_turu == "her_ikisi":
+        sonuc["toplam"] = round(kidem + ihbar, 2)
+    sonuc["not"] = "Hesaplama yaklaşık değerdir; yan haklar (yemek, yol vb.) dahil değildir."
+    return sonuc
+
+
+@app.post("/api/ekonomi/dava-harci")
+def dava_harci_hesapla(girdi: DavaHarciGirdi, _: str = Depends(require_auth)):
+    """D26: Dava harcı hesaplar (Harçlar K. 492, 2024 tarifesi yaklaşık)."""
+    nispi_harc = girdi.dava_degeri * 0.0683
+    pesin = round(nispi_harc / 4, 2)
+    karar = round(nispi_harc * 3 / 4, 2)
+    basvuru = 100.0
+    return {
+        "dava_degeri": girdi.dava_degeri,
+        "nispi_harc_toplam": round(nispi_harc, 2),
+        "pesin_harc": pesin,
+        "karar_harci": karar,
+        "basvuru_harci": basvuru,
+        "toplam_acilis": round(pesin + basvuru, 2),
+        "not": "Harç oranları her yıl güncellenmektedir; başvuru öncesi güncel Harçlar Tarifesi'ne bakınız.",
+    }
+
+
+@app.post("/api/ekonomi/vekalet")
+def vekalet_hesapla(girdi: VekaletGirdi, _: str = Depends(require_auth)):
+    """D26: AAÜT'e göre karşı vekalet ücreti tahmini hesaplar."""
+    d = girdi.dava_degeri
+    if d <= 10_000:        oran = 0.25
+    elif d <= 30_000:      oran = 0.20
+    elif d <= 100_000:     oran = 0.15
+    elif d <= 300_000:     oran = 0.13
+    elif d <= 500_000:     oran = 0.11
+    else:                  oran = 0.09
+    asgari = 10_000.0
+    net = max(d * oran, asgari)
+    kdv = round(net * 0.20, 2)
+    return {
+        "dava_degeri": d,
+        "vekalet_ucreti_net": round(net, 2),
+        "kdv": kdv,
+        "vekalet_ucreti_kdv_dahil": round(net + kdv, 2),
+        "uygulanan_oran_yuzde": round(oran * 100, 2),
+        "not": "AAÜT oranları yıllık revize edilir; bu tutar yaklaşık karşı vekalet ücretidir.",
+    }
+
+
+@app.get("/api/ekonomi/zamanasimi/liste")
+def zamanasimi_liste(_: str = Depends(require_auth)):
+    """D27: Desteklenen zamanaşımı türleri."""
+    return {"turler": [{"key": k, "ad": v["ad"]} for k, v in ZAMANASIMI_TABLOSU.items()]}
+
+
+@app.post("/api/ekonomi/zamanasimi")
+def zamanasimi_hesapla(girdi: ZamanAsimiGirdi, _: str = Depends(require_auth)):
+    """D27: Zamanaşımı süresi ve son başvuru tarihini hesaplar."""
+    from datetime import date as _date
+    bilgi = ZAMANASIMI_TABLOSU.get(girdi.dava_turu)
+    if not bilgi:
+        raise HTTPException(400, f"Dava türü bulunamadı: {girdi.dava_turu}")
+    try:
+        olay = _date.fromisoformat(girdi.olay_tarihi)
+    except ValueError:
+        raise HTTPException(400, "Tarih formatı hatalı (YYYY-MM-DD).")
+
+    bugun = _date.today()
+    if bilgi["birim"] == "yil":
+        try:
+            son_gun = olay.replace(year=olay.year + bilgi["sure"])
+        except ValueError:
+            son_gun = olay.replace(year=olay.year + bilgi["sure"], day=28)
+    else:
+        from datetime import timedelta
+        son_gun = olay + timedelta(days=bilgi["sure"])
+
+    kalan_gun = (son_gun - bugun).days
+    gecmis = kalan_gun < 0
+    return {
+        "dava_turu_ad": bilgi["ad"],
+        "dayanak": bilgi["dayanak"],
+        "sure": bilgi["sure"],
+        "birim": bilgi["birim"],
+        "olay_tarihi": str(olay),
+        "son_basvuru_tarihi": str(son_gun),
+        "kalan_gun": kalan_gun,
+        "gecmis_mi": gecmis,
+        "uyari": (
+            "UYARI: Zamanaşımı süresi geçmiş görünüyor. Mutlaka avukat danışmanlığı alın."
+            if gecmis else
+            "Zamanaşımını durduran/kesen sebepler (tebligat, tanıma vb.) hesaba katılmamıştır."
+        ),
+    }
+
+
+@app.get("/api/ekonomi/zamanasimi/ics")
+def zamanasimi_ics(
+    ad: str,
+    son_tarih: str,
+    dayanak: str,
+    _: str = Depends(require_auth),
+):
+    """D27: Zamanaşımı son tarihini .ics takvim dosyasına dönüştürür."""
+    from datetime import date as _date
+    try:
+        tarih = _date.fromisoformat(son_tarih)
+    except ValueError:
+        raise HTTPException(400, "Tarih formatı hatalı.")
+    uid = str(uuid.uuid4())
+    simdi = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    tarih_str = tarih.strftime("%Y%m%d")
+    ics = (
+        "BEGIN:VCALENDAR\r\n"
+        "VERSION:2.0\r\n"
+        "PRODID:-//Jussi//TR\r\n"
+        "BEGIN:VEVENT\r\n"
+        f"UID:{uid}\r\n"
+        f"DTSTAMP:{simdi}\r\n"
+        f"DTSTART;VALUE=DATE:{tarih_str}\r\n"
+        f"SUMMARY:⚖ Zamanı Son Gün — {ad}\r\n"
+        f"DESCRIPTION:{dayanak}\r\n"
+        "BEGIN:VALARM\r\nTRIGGER:-P30D\r\nACTION:DISPLAY\r\n"
+        f"DESCRIPTION:30 gün kaldı: {ad}\r\nEND:VALARM\r\n"
+        "BEGIN:VALARM\r\nTRIGGER:-P7D\r\nACTION:DISPLAY\r\n"
+        f"DESCRIPTION:7 gün kaldı: {ad}\r\nEND:VALARM\r\n"
+        "END:VEVENT\r\n"
+        "END:VCALENDAR\r\n"
+    )
+    dosya_adi = f"zamanasimi_{tarih_str}.ics"
+    return StreamingResponse(
+        io.BytesIO(ics.encode("utf-8")),
+        media_type="text/calendar",
+        headers={"Content-Disposition": f'attachment; filename="{dosya_adi}"'},
+    )
+
+
+@app.post("/api/tercume")
+def tercume_et(girdi: TercumeGirdi, _: str = Depends(require_auth)):
+    """D29/D33: Hukuki metin çevirisi (Türkçe ↔ İngilizce)."""
+    import litellm
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+    hedef = "İngilizce" if girdi.hedef_dil.upper() == "EN" else "Türkçe"
+    kaynak = "Türkçe" if girdi.hedef_dil.upper() == "EN" else "İngilizce"
+    sistem = (
+        f"Sen hukuki çeviri uzmanısın. Verilen {kaynak} hukuki metni {hedef}'ye çevir. "
+        "Hukuki terminolojiyi ve resmi üslubu koru. Yalnızca çeviriyi döndür, açıklama ekleme."
+    )
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": sistem},
+                {"role": "user",   "content": girdi.metin[:8000]},
+            ],
+            temperature=0.1,
+            max_tokens=4000,
+        )
+        ceviri = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+    return {"ceviri": ceviri, "hedef_dil": girdi.hedef_dil.upper()}
 
 
 @app.get("/", response_class=HTMLResponse)

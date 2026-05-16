@@ -8,6 +8,9 @@ import IctihatSekmesi from "./IctihatSekmesi";
 import AsistanSekmesi from "./AsistanSekmesi";
 import DavaKasasiSekmesi from "./DavaKasasiSekmesi";
 import SablonSekmesi from "./SablonSekmesi";
+import PolitikaSekmesi from "./PolitikaSekmesi";
+import UslupSekmesi from "./UslupSekmesi";
+import EkonomiSekmesi from "./EkonomiSekmesi";
 
 const SEKMELER = [
     { id: "dilekce", label: "Dilekçe"  },
@@ -21,22 +24,38 @@ const SEKMELER = [
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
 
-function YakindaPlaceholder({ baslik }: { baslik: string }) {
+type KontrolSekme = "politika" | "uslup";
+
+function KontrolHub() {
+    const [alt, setAlt] = useState<KontrolSekme>("politika");
+    const TAB = (id: KontrolSekme, label: string) => (
+        <button
+            onClick={() => setAlt(id)}
+            style={{
+                padding:      "0.55rem 1.1rem",
+                background:   "transparent",
+                border:       "none",
+                borderBottom: alt === id ? "2px solid var(--gold)" : "2px solid transparent",
+                color:        alt === id ? "var(--gold)" : "var(--muted)",
+                fontSize:     "0.85rem",
+                fontWeight:   alt === id ? 600 : 400,
+                cursor:       "pointer",
+                fontFamily:   "Georgia, serif",
+            }}
+        >{label}</button>
+    );
     return (
-        <div style={{
-            display:        "flex",
-            flexDirection:  "column",
-            alignItems:     "center",
-            justifyContent: "center",
-            height:         "60vh",
-            gap:            "1rem",
-        }}>
-            <div style={{ fontSize: "2.5rem" }}>⚖</div>
-            <p style={{ fontSize: "1rem", color: "var(--gold)", fontWeight: 600 }}>{baslik}</p>
-            <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Aşama 3'te eklenecek</p>
+        <div>
+            <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: "1.25rem" }}>
+                {TAB("politika", "🏛 Büro Politikaları")}
+                {TAB("uslup",   "🎭 Üslup Profili")}
+            </div>
+            {alt === "politika" && <PolitikaSekmesi />}
+            {alt === "uslup"   && <UslupSekmesi />}
         </div>
     );
 }
+
 
 export default function Dashboard() {
     const { username, logout } = useAuth();
@@ -123,9 +142,9 @@ export default function Dashboard() {
             <main style={{ flex: 1, overflow: "auto", padding: "1.5rem" }}>
                 {aktifSekme === "dilekce" && <DilekceSekmesi />}
                 {aktifSekme === "sablon"  && <SablonSekmesi />}
-                {aktifSekme === "kontrol" && <YakindaPlaceholder baslik="Dilekçe Kontrolü" />}
+                {aktifSekme === "kontrol" && <KontrolHub />}
                 {aktifSekme === "asistan" && <AsistanSekmesi />}
-                {aktifSekme === "ekonomi" && <YakindaPlaceholder baslik="Dava Ekonomisi" />}
+                {aktifSekme === "ekonomi" && <EkonomiSekmesi />}
                 {aktifSekme === "ictihat" && <IctihatSekmesi />}
                 {aktifSekme === "kasam"   && <DavaKasasiSekmesi />}
             </main>

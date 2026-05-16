@@ -9,6 +9,7 @@ import ZamanCizelgesi from "./ZamanCizelgesi";
 import KarsilastirmaPanel from "./KarsilastirmaPanel";
 import KarsiTarafAnalizi from "./KarsiTarafAnalizi";
 import SozlesmeAnalizi from "./SozlesmeAnalizi";
+import TanikSorgulamaPanel from "./TanikSorgulamaPanel";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -92,6 +93,9 @@ export default function DavaKasasiSekmesi() {
 
     // C20: sözleşme analizi paneli
     const [aktifSozlesme, setAktifSozlesme] = useState<string | null>(null); // belge_id
+
+    // C24: tanık sorgulama paneli
+    const [aktifSorgulama, setAktifSorgulama] = useState<string | null>(null); // belge_id
 
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
@@ -476,7 +480,7 @@ export default function DavaKasasiSekmesi() {
                                                     display: "flex", alignItems: "center", justifyContent: "space-between",
                                                     gap: "0.75rem", padding: "0.65rem 0.875rem",
                                                     background: "var(--surface)", border: "1px solid var(--border)",
-                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id || aktifKarsiTaraf === b.id || aktifSozlesme === b.id) ? "6px 6px 0 0" : "6px",
+                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id || aktifKarsiTaraf === b.id || aktifSozlesme === b.id || aktifSorgulama === b.id) ? "6px 6px 0 0" : "6px",
                                                 }}
                                             >
                                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -594,6 +598,21 @@ export default function DavaKasasiSekmesi() {
                                                         {aktifSozlesme === b.id ? "✕ Sözleşme" : "📋 Sözleşme"}
                                                     </button>
 
+                                                    {/* C24: Tanık Sorgulama */}
+                                                    <button
+                                                        onClick={() => setAktifSorgulama(aktifSorgulama === b.id ? null : b.id)}
+                                                        title="Tanık sorgu soruları ve itiraz yanıtları hazırla"
+                                                        style={{
+                                                            padding: "0.25rem 0.6rem", background: aktifSorgulama === b.id ? "rgba(167,139,250,0.15)" : "transparent",
+                                                            border: `1px solid ${aktifSorgulama === b.id ? "#a78bfa" : "var(--border)"}`,
+                                                            borderRadius: "4px",
+                                                            color: aktifSorgulama === b.id ? "#a78bfa" : "var(--muted)",
+                                                            fontSize: "0.72rem", cursor: "pointer",
+                                                        }}
+                                                    >
+                                                        {aktifSorgulama === b.id ? "✕ Sorgu" : "🎯 Sorgu"}
+                                                    </button>
+
                                                     <button
                                                         onClick={() => belgeIndir(dava.id, b)}
                                                         disabled={indiriliyor === b.id}
@@ -657,6 +676,16 @@ export default function DavaKasasiSekmesi() {
                                                     belgeId={b.id}
                                                     belgeAdi={b.dosya_adi}
                                                     onKapat={() => setAktifSozlesme(null)}
+                                                />
+                                            )}
+
+                                            {/* C24: Tanık sorgulama */}
+                                            {aktifSorgulama === b.id && (
+                                                <TanikSorgulamaPanel
+                                                    davaId={dava.id}
+                                                    belgeId={b.id}
+                                                    belgeAdi={b.dosya_adi}
+                                                    onKapat={() => setAktifSorgulama(null)}
                                                 />
                                             )}
                                             </div>
