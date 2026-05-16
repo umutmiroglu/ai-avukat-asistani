@@ -46,6 +46,16 @@ services:
         condition: service_healthy
 
 
+  dava-ekonomisi:
+    build: .
+    container_name: jussi_ekonomi
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    env_file:
+      - .env
+    command: uvicorn moduller.dava_ekonomisi.api_ekonomi:app --host 0.0.0.0 --port 8003
+
 volumes:
   chroma_data:
     driver: local
