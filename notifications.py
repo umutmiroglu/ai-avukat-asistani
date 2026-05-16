@@ -5,7 +5,7 @@ Kullanım:
   bildirim_gonder(fcm_token, baslik, mesaj) → bool
 
 Ortam değişkeni:
-  FIREBASE_KEY_PATH — serviceAccountKey.json yolu (opsiyonel; eksikse FCM devre dışı)
+  FIREBASE_KEY_PATH — serviceAccountKey.json yolu (zorunlu; eksikse bildirim_gonder() False döner)
 """
 import os
 

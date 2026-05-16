@@ -97,14 +97,19 @@ def test_bildirim_gonder_mock(monkeypatch):
 
     gonderilen = []
 
-    class FakeMessaging:
-        class Message:
-            def __init__(self, **kwargs):
-                self.kwargs = kwargs
+    class FakeNotification:
+        def __init__(self, title=None, body=None, **kwargs):
+            self.title = title
+            self.body = body
 
-        class Notification:
-            def __init__(self, **kwargs):
-                pass
+    class FakeMessage:
+        def __init__(self, notification=None, token=None, **kwargs):
+            self.notification = notification
+            self.token = token
+
+    class FakeMessaging:
+        Message = FakeMessage
+        Notification = FakeNotification
 
         @staticmethod
         def send(mesaj):
@@ -114,9 +119,13 @@ def test_bildirim_gonder_mock(monkeypatch):
     monkeypatch.setattr(notifications, "_get_app", lambda: None)
     monkeypatch.setattr("notifications.messaging", FakeMessaging())
 
-    sonuc = notifications.bildirim_gonder("token_abc", "Başlık", "Mesaj")
+    sonuc = notifications.bildirim_gonder("token_abc", "Başlık Test", "Mesaj Test")
     assert sonuc is True
     assert len(gonderilen) == 1
+    # Mesajın doğru yapıyla oluşturulduğunu doğrula
+    assert gonderilen[0].token == "token_abc"
+    assert gonderilen[0].notification.title == "Başlık Test"
+    assert gonderilen[0].notification.body == "Mesaj Test"
 
 
 def test_bildirim_gonder_hata(monkeypatch):
