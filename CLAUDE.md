@@ -250,6 +250,9 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'daki ile birebir aynı 
 - **Minimal JWT auth** (`auth.py`) — `POST /api/auth/login`, tüm `/api/dava` rotaları korundu, web form login kartı eklendi
 - **Yakında modül kartları** — web UI'da footer öncesi 4 kart: İçtihat Arama / Hukuki Asistan / Dava Ekonomisi / Dilekçe Kontrolü (shimmer + fade-in animasyonları)
 - **Aşama 2 büyük bölümü tamamlandı** (2026-05-16) — 5 sekmeli Dashboard, DilekceSekmesi (form+SSE+sonuç+indirme), system tray, CORS fix; kalan: .msi build
+- **Grup A tamamlandı** (A1–A8) — İçtihat Arama: esas/karar no arama, filtreler, mevzuat köprüleri, atıf kopyalama, dipnot sistemi, geçerlilik analizi, halüsinasyon filtresi, çok turlu diyalog
+- **Grup B tamamlandı** (B9–B15) — Dava Kasası: koleksiyonlar, kasam, belge RAG sohbeti, risk tablosu, kronoloji, çapraz karşılaştırma, karşı taraf analizi
+- **Grup C kısmen tamamlandı** (C16–C20, 2026-05-16) — Dilekçe stüdyosu+editör, UDF/UYAP export, şablon üreticisi (7 şablon), sözleşme risk analizi; **sırada C21–C25**
 
 ### 5 Aşamalı Yol Haritası (Master Plan v3)
 
@@ -332,52 +335,54 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 
 38 özellik 5 gruba ayrıldı. **Grup A önceliklidir** — İçtihat Arama modülünü (Modül 2) rakiplerden ayıran temel özellikler.
 
-### 🔴 Grup A — Arama, Filtreleme & Atıf (ÖNCELİKLİ)
+### 🔴 Grup A — Arama, Filtreleme & Atıf ✅ TAMAMLANDI
 *Modül 2 (İçtihat Arama) güçlendirmesi. Lexpera'ya karşı temel rekabet avantajı.*
 
-| # | Özellik | Açıklama |
-|---|---------|----------|
-| 1 | **Esas/Karar No ile Doğrudan Arama** | Olay anlatmadan, eldeki spesifik numara ile nokta atışı karar bulma |
-| 2 | **Hiyerarşik Filtreler** | Mahkeme türü (Yargıtay/Danıştay/AYM), Daire, Tarih Aralığı filtreleri |
-| 3 | **Tıklanabilir Mevzuat Köprüleri** | Karardaki kanun maddesi (TMK m.2) tıklanınca o madde küçük pencerede açılır |
-| 4 | **Standart Atıf Kopyalama Butonu** | "Yargıtay 3. HD, T: 14.05.2026, E: 2025/123, K: 2026/456" formatında tek tıkla panoya kopyala |
-| 5 | **Cümle Bazlı Kesin Atıf (Dipnot) Sistemi** | Üretilen metnin her cümlesine kaynak içtihat/madde linki — halüsinasyon kanıtı ("EmsalDava modeli") |
-| 6 | **İçtihat Geçerlilik ve Soyağacı Analizi** | Emsal kararın üst mahkemece bozulup bozulmadığını otomatik kontrol, uyarı bayrakları |
-| 7 | **Mutlak Atıf Bağlantısı ve Halüsinasyon Filtresi** | Her çıkarımın altına ilgili paragraf linki — "Yapay zeka uydurdu mu?" sorusunu ortadan kaldırır |
-| 8 | **Çoklu Tur Bağlamsal Muhakeme Diyaloğu** | Önceki soruları ve hukuki bağlamı hafızada tutarak kıdemli avukatla tartışır gibi zincirleme diyalog |
+| # | Özellik | Açıklama | Durum |
+|---|---------|----------|-------|
+| 1 | **Esas/Karar No ile Doğrudan Arama** | Olay anlatmadan, eldeki spesifik numara ile nokta atışı karar bulma | ✅ |
+| 2 | **Hiyerarşik Filtreler** | Mahkeme türü (Yargıtay/Danıştay/AYM), Daire, Tarih Aralığı filtreleri | ✅ |
+| 3 | **Tıklanabilir Mevzuat Köprüleri** | Karardaki kanun maddesi (TMK m.2) tıklanınca o madde küçük pencerede açılır | ✅ |
+| 4 | **Standart Atıf Kopyalama Butonu** | "Yargıtay 3. HD, T: 14.05.2026, E: 2025/123, K: 2026/456" formatında tek tıkla panoya kopyala | ✅ |
+| 5 | **Cümle Bazlı Kesin Atıf (Dipnot) Sistemi** | Üretilen metnin her cümlesine kaynak içtihat/madde linki — halüsinasyon kanıtı ("EmsalDava modeli") | ✅ |
+| 6 | **İçtihat Geçerlilik ve Soyağacı Analizi** | Emsal kararın üst mahkemece bozulup bozulmadığını otomatik kontrol, uyarı bayrakları | ✅ |
+| 7 | **Mutlak Atıf Bağlantısı ve Halüsinasyon Filtresi** | Her çıkarımın altına ilgili paragraf linki — "Yapay zeka uydurdu mu?" sorusunu ortadan kaldırır | ✅ |
+| 8 | **Çoklu Tur Bağlamsal Muhakeme Diyaloğu** | Önceki soruları ve hukuki bağlamı hafızada tutarak kıdemli avukatla tartışır gibi zincirleme diyalog | ✅ |
 
 ---
 
-### 🟡 Grup B — Belge Yönetimi & Dava Kasası
+### 🟡 Grup B — Belge Yönetimi & Dava Kasası ✅ TAMAMLANDI
 *Yeni modül. Kullanıcının kararları ve dosyaları saklaması için.*
 
-| # | Özellik | Açıklama |
-|---|---------|----------|
-| 9 | **Koleksiyonlar (Klasörleme) ve Manuel Notasyon** | "Tahliye Davaları", "İşçi Alacağı" gibi klasörler; karar üstüne not düşme |
-| 10 | **Dava Kasası (Workspace/Vault)** | Tauri'de "Yeni Dava Dosyası Aç" — bir davaya ait birden fazla PDF yönetimi |
-| 11 | **Kendi Dosyanla Soru-Cevap (Chat with Document)** | Yüklenen evraklar ChromaDB'ye indekslenir; "Bilirkişi raporunda kusur oranı kime verilmiş?" |
-| 12 | **Tablo Bazlı Analiz ve Veri Çıkarımı** | Yüzlerce sayfalık dosyadan risk/tutarsızlık → Excel benzeri sıralanabilir Risk Tablosu |
-| 13 | **Otomatik Kronoloji ve Zaman Çizelgesi** | Tüm belgeleri okuyarak olayların sırasını saptar, davanın omurgasını kurar |
-| 14 | **Çapraz Belge Karşılaştırma ve Tutarsızlık Tespiti** | İki belge versiyonunu veya iki tanık ifadesini karşılaştırıp çelişkileri işaretler |
-| 15 | **Karşı Taraf Dilekçesi Analizi ve Zayıflık Tespiti** | PDF dilekçeyi yükle → "Karşı tarafın dayandığı içtihatların zayıf yönleri neler?" raporu |
+| # | Özellik | Açıklama | Durum |
+|---|---------|----------|-------|
+| 9 | **Koleksiyonlar (Klasörleme) ve Manuel Notasyon** | "Tahliye Davaları", "İşçi Alacağı" gibi klasörler; karar üstüne not düşme | ✅ |
+| 10 | **Dava Kasası (Workspace/Vault)** | Tauri'de "Yeni Dava Dosyası Aç" — bir davaya ait birden fazla PDF yönetimi | ✅ |
+| 11 | **Kendi Dosyanla Soru-Cevap (Chat with Document)** | Yüklenen evraklar ChromaDB'ye indekslenir; "Bilirkişi raporunda kusur oranı kime verilmiş?" | ✅ |
+| 12 | **Tablo Bazlı Analiz ve Veri Çıkarımı** | Yüzlerce sayfalık dosyadan risk/tutarsızlık → Excel benzeri sıralanabilir Risk Tablosu | ✅ |
+| 13 | **Otomatik Kronoloji ve Zaman Çizelgesi** | Tüm belgeleri okuyarak olayların sırasını saptar, davanın omurgasını kurar | ✅ |
+| 14 | **Çapraz Belge Karşılaştırma ve Tutarsızlık Tespiti** | İki belge versiyonunu veya iki tanık ifadesini karşılaştırıp çelişkileri işaretler | ✅ |
+| 15 | **Karşı Taraf Dilekçesi Analizi ve Zayıflık Tespiti** | PDF dilekçeyi yükle → "Karşı tarafın dayandığı içtihatların zayıf yönleri neler?" raporu | ✅ |
 
 ---
 
-### 🟡 Grup C — Dilekçe & Export Güçlendirme
+### 🟡 Grup C — Dilekçe & Export Güçlendirme (C16–C20 ✅, C21–C25 devam)
 *Modül 1 (Dilekçe Oluşturucu) ve Modül 5 (Dilekçe Kontrolü) güçlendirmesi.*
 
-| # | Özellik | Açıklama |
-|---|---------|----------|
-| 16 | **Dilekçe Stüdyosu (Entegre Metin Editörü)** | Notion/Word yerine sistemin kendi içinde çalışan basit metin editörü |
-| 17 | **UDF Export (UYAP Formatı)** | Üretilen metni `.udf` formatında indir; FastAPI'de XML dönüşüm scripti |
-| 18 | **Parametrik Belge ve Sözleşme Üretimi** | Kullanıcının verdiği kurallara göre sıfırdan sözleşme veya hukuki metin üretimi |
-| 19 | **Form Tabanlı Dilekçe Üretimi** | "Davacı / Davalı / Konu / Talep / Mahkeme" formları → garantili şablon uyumlu dilekçe |
-| 20 | **Sözleşme İnceleme ve Risk Analizi** | Yüklenen sözleşmeyi Llama ile tara → tek taraflı cezai şartlar, aleyhe maddeler listele |
-| 21 | **Yapay Zeka Destekli Doküman Güncelleme** | Paragraf seç + "Bu kısmı daha agresif yaz" → Tauri'de sağ tık AI menüsü |
-| 22 | **Bespoke AI (Üslup Öğrenme)** | 3-4 örnek dilekçe yükle → Llama üslup profili çıkarır → yeni dilekçeler bu profile göre |
-| 23 | **Modüler Ajan Akışları** | "Sadece Anti-Hakim'i çalıştır" / "Sadece HMK Kontrolü Yap" butonları |
-| 24 | **Karşı Taraf Sorgusu ve İtiraz Hazırlığı** | Karşı taraf tanıklarına yöneltilecek stratejik sorular + olası itirazlara cevap taslakları |
-| 25 | **Kurumsal Politika ve Şablon Denetimi** | Büronun "kırmızı çizgilerini" gir → her yeni taslak otomatik uygunluk denetiminden geçer |
+| # | Özellik | Açıklama | Durum |
+|---|---------|----------|-------|
+| 16 | **Dilekçe Stüdyosu (Entegre Metin Editörü)** | 4 sekme sonuç için Düzenle/Önizle toggle + textarea + panoya kopyala; düzenlenen bölümler turuncu ● ile işaretlenir | ✅ |
+| 17 | **UDF Export (UYAP Formatı)** | `GET /api/dava/{id}/udf` — bölümler XML olarak paketlenir; "UYAP (.udf)" indirme butonu | ✅ |
+| 18 | **Parametrik Belge ve Sözleşme Üretimi** | SablonSekmesi: 7 şablon (ihtarname, kira/hizmet/gizlilik/iş sözleşmesi, tazminat, genel dilekçe), zorunlu alan doğrulaması, LLM üretimi, düzenle/kopyala | ✅ |
+| 19 | **Form Tabanlı Dilekçe Üretimi** | SablonSekmesi içinde uygulandı — her şablon kendi form alanlarıyla gelir | ✅ |
+| 20 | **Sözleşme İnceleme ve Risk Analizi** | `POST .../sozlesme` — madde_no+risk_turu+metin_parcasi+risk_aciklama+oneri; tür filtreli sıralanabilir tablo; Kasam'daki her belgede "📋 Sözleşme" butonu | ✅ |
+| 21 | **Yapay Zeka Destekli Doküman Güncelleme** | Paragraf seç + "Bu kısmı daha agresif yaz" → Tauri'de sağ tık AI menüsü | ⬜ |
+| 22 | **Bespoke AI (Üslup Öğrenme)** | 3-4 örnek dilekçe yükle → Llama üslup profili çıkarır → yeni dilekçeler bu profile göre | ⬜ |
+| 23 | **Modüler Ajan Akışları** | "Sadece Anti-Hakim'i çalıştır" / "Sadece HMK Kontrolü Yap" butonları | ⬜ |
+| 24 | **Karşı Taraf Sorgusu ve İtiraz Hazırlığı** | Karşı taraf tanıklarına yöneltilecek stratejik sorular + olası itirazlara cevap taslakları | ⬜ |
+| 25 | **Kurumsal Politika ve Şablon Denetimi** | Büronun "kırmızı çizgilerini" gir → her yeni taslak otomatik uygunluk denetiminden geçer | ⬜ |
+
+**C21–C25 için devam noktası:** Sıra C21 (AI destekli doküman güncelleme) → C24 (tanık sorgusu) → C23 (modüler ajan) → C25 (kurumsal politika) → C22 (üslup öğrenme)
 
 ---
 
