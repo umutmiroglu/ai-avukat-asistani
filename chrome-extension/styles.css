@@ -28,7 +28,7 @@
   position: fixed;
   bottom: 80px;
   right: 24px;
-  z-index: 999999;
+  z-index: 1000000;
   background: #fff;
   border: 1px solid #ccc;
   border-radius: 10px;
@@ -85,3 +85,6 @@
   cursor: pointer;
 }
 #jussi-overlay .btn-gonder:hover { background: #2a4f80; }
+#jussi-overlay .btn-iptal:focus-visible { outline: 2px solid #1e3a5f; outline-offset: 2px; }
+#jussi-overlay .btn-gonder:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#jussi-floating-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
