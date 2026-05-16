@@ -1,0 +1,87 @@
+#jussi-floating-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 999999;
+  background: #1e3a5f;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-family: system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.2s;
+}
+#jussi-floating-btn:hover { background: #2a4f80; }
+#jussi-floating-btn.hazir { background: #1e3a5f; }
+#jussi-floating-btn.yukleniyor { background: #555; cursor: wait; }
+#jussi-floating-btn.basarili { background: #1a6b3c; }
+#jussi-floating-btn.hata { background: #8b0000; }
+#jussi-floating-btn.gri { background: #888; cursor: not-allowed; }
+
+#jussi-overlay {
+  position: fixed;
+  bottom: 80px;
+  right: 24px;
+  z-index: 999999;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  padding: 20px;
+  width: 340px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+#jussi-overlay h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #1e3a5f;
+}
+#jussi-overlay .meta-satir {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#jussi-overlay .meta-etiket {
+  color: #666;
+  min-width: 80px;
+}
+#jussi-overlay .pdf-liste {
+  margin: 12px 0;
+  max-height: 120px;
+  overflow-y: auto;
+}
+#jussi-overlay .pdf-satir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+#jussi-overlay .butonlar {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: flex-end;
+}
+#jussi-overlay .btn-iptal {
+  padding: 7px 14px;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#jussi-overlay .btn-gonder {
+  padding: 7px 14px;
+  background: #1e3a5f;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#jussi-overlay .btn-gonder:hover { background: #2a4f80; }
