@@ -3,7 +3,7 @@
   "name": "Jussi — UYAP Entegrasyonu",
   "version": "1.0.0",
   "description": "UYAP'taki dava dosyalarını Jussi Dava Kasası'na aktar.",
-  "permissions": ["activeTab", "storage"],
+  "permissions": ["activeTab", "storage", "tabs"],
   "host_permissions": [
     "https://avukat.uyap.gov.tr/*",
     "http://localhost:8080/*",

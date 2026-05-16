@@ -93,7 +93,7 @@ chrome.runtime.onMessage.addListener((mesaj, _sender, yanit) => {
             }
         }
 
-        if (pdfBlobs.length === 0 && mesaj.pdfUrls.length > 0) {
+        if (pdfBlobs.length === 0) {
             yanit({ basarili: false, hata: "Hiçbir PDF indirilemedi." });
             return;
         }
