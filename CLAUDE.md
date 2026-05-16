@@ -134,9 +134,11 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 - `App.tsx` — `MemoryRouter` + `AuthProvider` sarmalı; korumalı/açık route'lar
 - `AuthContext.tsx` — JWT state yönetimi; token `auth.bin` Tauri Store'da saklanır; uygulama açılışında otomatik yüklenir; `API_BASE = "https://api.jussi.tr"` burada tanımlı
 - `LoginPage.tsx` — `POST /api/auth/login` çağırır, başarılı girişte `/`'e yönlendirir
-- `Dashboard.tsx` — placeholder; Aşama 2 devamında 5 sekme eklenecek
-- Rust tarafı: `src-tauri/src/lib.rs` — store/updater/notification plugin'leri kayıtlı
-- Tauri webview origin: Windows `http://tauri.localhost`, macOS `tauri://localhost` → `app.py`'de `CORSMiddleware` ile izin verildi
+- `Dashboard.tsx` — 5 sekmeli layout: Dilekçe (aktif) + 4 placeholder (Aşama 3)
+- `DilekceSekmesi.tsx` — 6 alan form → `POST /api/dava` (Bearer) → SSE `?token=` ile ilerleme → polling fallback → 4 sekme sonuç → PDF/Word fetch+blob indirme
+- Rust tarafı: `src-tauri/src/lib.rs` — store/notification/opener plugin'leri + system tray (sol tık=göster, X=gizle, Çıkış menüsü); `tray-icon` feature Cargo.toml'da
+- Tauri webview origin: dev modda `http://localhost:1420`, production'da `http://tauri.localhost` (Windows) / `tauri://localhost` (macOS) — **tüm bu originler** `app.py` CORS listesinde
+- `tauri.conf.json`: productName `Jussi`, pencere 1200×800 (min 900×600), identifier `tr.jussi.desktop`
 
 ### Web UI — app.py
 
@@ -221,7 +223,11 @@ Docker altyapısı ve VPS kurulumu tamamlandı:
   chromadb_data/  ← ChromaDB kalıcı volume
 ```
 VPS'te git yoksa: `cd ~/jus-digitalis/app && git init && git remote add origin <url> && git fetch origin main && git checkout origin/main -- app.py`  
-Güncelleme: `cd ~/jus-digitalis/app && git pull && cd .. && docker-compose restart web`
+Güncelleme: `cd ~/jus-digitalis/app && git pull && cd .. && docker-compose up -d --build`
+
+**VPS docker-compose servis adları:** `redis`, `app` (API, port 8080), `worker` (ARQ)  
+Restart: `docker-compose restart app` — `web` değil `app`  
+VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'daki ile birebir aynı olmayabilir); `env_file: .env` ile key'ler okunur.
 
 ## Planlar
 
@@ -243,7 +249,7 @@ Güncelleme: `cd ~/jus-digitalis/app && git pull && cd .. && docker-compose rest
 - **Rebrand** — Jus Digitalis → **Jussi** (UI başlık, footer, PDF export, API title)
 - **Minimal JWT auth** (`auth.py`) — `POST /api/auth/login`, tüm `/api/dava` rotaları korundu, web form login kartı eklendi
 - **Yakında modül kartları** — web UI'da footer öncesi 4 kart: İçtihat Arama / Hukuki Asistan / Dava Ekonomisi / Dilekçe Kontrolü (shimmer + fade-in animasyonları)
-- **Aşama 2 devam ediyor** (2026-05-15) — Tauri CLI 2.11.1, `desktop/` scaffold (Tauri v2 + React 19 + Tailwind v4 + store/updater/notification plugins), Login ekranı + JWT Tauri Store auth tamamlandı
+- **Aşama 2 büyük bölümü tamamlandı** (2026-05-16) — 5 sekmeli Dashboard, DilekceSekmesi (form+SSE+sonuç+indirme), system tray, CORS fix; kalan: .msi build
 
 ### 5 Aşamalı Yol Haritası (Master Plan v3)
 
