@@ -6,6 +6,7 @@ import { useAuth, API_BASE } from "./AuthContext";
 import BelgeSohbetPanel from "./BelgeSohbetPanel";
 import RiskTablosu from "./RiskTablosu";
 import ZamanCizelgesi from "./ZamanCizelgesi";
+import KarsilastirmaPanel from "./KarsilastirmaPanel";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -79,6 +80,11 @@ export default function DavaKasasiSekmesi() {
     // B13: zaman çizelgesi paneli (dava seviyesi)
     const [aktifKronoloji, setAktifKronoloji] = useState<string | null>(null); // dava_id
 
+    // B14: çapraz karşılaştırma — seçim + aktif panel
+    const [karsilastirmaSecim, setKarsilastirmaSecim] = useState<string | null>(null); // belge_id (1. seçim)
+    interface KarsilastirmaHedef { b1Id: string; b2Id: string }
+    const [aktifKarsilastirma, setAktifKarsilastirma] = useState<KarsilastirmaHedef | null>(null);
+
     const dosyaInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => { davalariYukle(); }, []);
@@ -129,7 +135,14 @@ export default function DavaKasasiSekmesi() {
     }
 
     async function davaAc(id: string) {
-        if (aktifDava?.id === id) { setAktifDava(null); return; }
+        if (aktifDava?.id === id) {
+            setAktifDava(null);
+            setKarsilastirmaSecim(null);
+            setAktifKarsilastirma(null);
+            return;
+        }
+        setKarsilastirmaSecim(null);
+        setAktifKarsilastirma(null);
         try {
             const res = await fetch(`${API_BASE}/api/kasam/${id}`, {
                 headers: { Authorization: `Bearer ${token}` },
@@ -382,6 +395,25 @@ export default function DavaKasasiSekmesi() {
                                     </div>
                                 )}
 
+                                {/* B14: Karşılaştırma paneli */}
+                                {aktifKarsilastirma && (() => {
+                                    const b1 = aktifDava.belgeler.find(b => b.id === aktifKarsilastirma.b1Id);
+                                    const b2 = aktifDava.belgeler.find(b => b.id === aktifKarsilastirma.b2Id);
+                                    if (!b1 || !b2) return null;
+                                    return (
+                                        <div style={{ marginBottom: "1rem" }}>
+                                            <KarsilastirmaPanel
+                                                davaId={dava.id}
+                                                belge1Id={aktifKarsilastirma.b1Id}
+                                                belge2Id={aktifKarsilastirma.b2Id}
+                                                belge1Adi={b1.dosya_adi}
+                                                belge2Adi={b2.dosya_adi}
+                                                onKapat={() => setAktifKarsilastirma(null)}
+                                            />
+                                        </div>
+                                    );
+                                })()}
+
                                 {/* PDF yükleme alanı */}
                                 <div
                                     style={{
@@ -436,7 +468,7 @@ export default function DavaKasasiSekmesi() {
                                                     display: "flex", alignItems: "center", justifyContent: "space-between",
                                                     gap: "0.75rem", padding: "0.65rem 0.875rem",
                                                     background: "var(--surface)", border: "1px solid var(--border)",
-                                                    borderRadius: aktifSohbet === b.id ? "6px 6px 0 0" : "6px",
+                                                    borderRadius: (aktifSohbet === b.id || aktifAnaliz === b.id) ? "6px 6px 0 0" : "6px",
                                                 }}
                                             >
                                                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -483,6 +515,31 @@ export default function DavaKasasiSekmesi() {
                                                             </button>
                                                         );
                                                     })()}
+
+                                                    {/* B14: Karşılaştır */}
+                                                    <button
+                                                        onClick={() => {
+                                                            if (karsilastirmaSecim === b.id) {
+                                                                setKarsilastirmaSecim(null);
+                                                            } else if (karsilastirmaSecim && karsilastirmaSecim !== b.id) {
+                                                                setAktifKarsilastirma({ b1Id: karsilastirmaSecim, b2Id: b.id });
+                                                                setKarsilastirmaSecim(null);
+                                                            } else {
+                                                                setKarsilastirmaSecim(b.id);
+                                                                setAktifKarsilastirma(null);
+                                                            }
+                                                        }}
+                                                        title={karsilastirmaSecim && karsilastirmaSecim !== b.id ? "Bu belgeyle karşılaştır" : "Karşılaştırmak için seç"}
+                                                        style={{
+                                                            padding: "0.25rem 0.6rem", background: karsilastirmaSecim === b.id ? "rgba(251,146,60,0.15)" : "transparent",
+                                                            border: `1px solid ${karsilastirmaSecim === b.id ? "#fb923c" : karsilastirmaSecim ? "rgba(201,168,76,0.5)" : "var(--border)"}`,
+                                                            borderRadius: "4px",
+                                                            color: karsilastirmaSecim === b.id ? "#fb923c" : karsilastirmaSecim ? "var(--gold)" : "var(--muted)",
+                                                            fontSize: "0.72rem", cursor: "pointer",
+                                                        }}
+                                                    >
+                                                        {karsilastirmaSecim === b.id ? "✕ Seçildi" : karsilastirmaSecim ? "⚖ Bununla" : "⚖"}
+                                                    </button>
 
                                                     {/* B12: Analiz Et */}
                                                     <button

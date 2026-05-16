@@ -1091,6 +1091,107 @@ def dava_kronoloji(dava_id: str, kullanici: str = Depends(require_auth)):
     return {"olaylar": olaylar, "dava_adi": dava["ad"]}
 
 
+# ── B14: Çapraz Belge Karşılaştırma ────────────────────────────────────────────
+
+class _KarsilastirmaGirdi(BaseModel):
+    belge1_id: str
+    belge2_id: str
+
+
+_KARSILASTIRMA_SISTEM = """Sen Türk hukuku konusunda uzman bir yapay zeka asistanısın.
+Sana aynı davayla ilgili iki belge metni verilecek.
+İki belge arasındaki çelişkileri, tutarsızlıkları ve farklı ifadeleri tespit et.
+
+YALNIZCA aşağıdaki JSON dizisi formatında yanıt ver, başka hiçbir şey ekleme:
+[
+  {
+    "konu": "Tutarsızlığın konusu (örn: kusur oranı, tarih, taraf adı)",
+    "belge1_ifade": "1. belgede geçen ifade veya değer",
+    "belge2_ifade": "2. belgede geçen ifade veya değer",
+    "tutarsizlik": "Çelişkinin hukuki önemi ve açıklaması",
+    "onem": "yüksek"
+  }
+]
+
+Önem seviyeleri: "yüksek" (dava sonucunu etkileyebilir), "orta" (dikkat edilmeli), "düşük" (küçük farklılık).
+Gerçek çelişki yoksa boş dizi [] döndür."""
+
+
+@app.post("/api/kasam/{dava_id}/karsilastir")
+def belge_karsilastir(
+    dava_id: str,
+    girdi: _KarsilastirmaGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    """B14: İki belgeyi karşılaştırıp çelişkileri döner."""
+    from belge_rag import get_belge_chunks, belge_indeksli_mi
+    import litellm
+
+    dava = _dkdb.dava_getir(dava_id, kullanici)
+    if not dava:
+        raise HTTPException(404, "Dava bulunamadı.")
+
+    belgeler = {b["id"]: b for b in dava.get("belgeler", [])}
+    b1 = belgeler.get(girdi.belge1_id)
+    b2 = belgeler.get(girdi.belge2_id)
+    if not b1 or not b2:
+        raise HTTPException(404, "Belge bulunamadı.")
+    if girdi.belge1_id == girdi.belge2_id:
+        raise HTTPException(400, "Aynı belge iki kez seçilemez.")
+
+    def _metin_al(b: dict) -> str:
+        bid = b["id"]
+        if belge_indeksli_mi(bid):
+            return "\n".join(get_belge_chunks(bid, max_chunks=12))
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(b["dosya_yolu"])
+            return "\n".join(p.extract_text() or "" for p in reader.pages)[:8000]
+        except Exception:
+            return ""
+
+    metin1 = _metin_al(b1)
+    metin2 = _metin_al(b2)
+    if not metin1.strip() or not metin2.strip():
+        raise HTTPException(400, "Belgelerden metin çıkarılamadı.")
+
+    prompt = (
+        f"BELGE 1 — {b1['dosya_adi']}:\n{metin1[:9000]}\n\n"
+        f"BELGE 2 — {b2['dosya_adi']}:\n{metin2[:9000]}"
+    )
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _KARSILASTIRMA_SISTEM},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.1,
+            max_tokens=2000,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip() == "```" else satirlar[1:])
+
+    try:
+        tutarsizliklar = _json.loads(cevap)
+        if not isinstance(tutarsizliklar, list):
+            raise ValueError("list değil")
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    return {
+        "tutarsizliklar": tutarsizliklar,
+        "belge1_adi": b1["dosya_adi"],
+        "belge2_adi": b2["dosya_adi"],
+    }
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
