@@ -79,7 +79,10 @@
       "Bash(npx tsc:*)",
       "Bash(cargo check:*)",
       "Bash(~/.cargo/bin/cargo check:*)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(git fetch:*)",
+      "Bash(git stash:*)",
+      "Bash(git rebase:*)"
     ]
   }
 }
