@@ -31,6 +31,7 @@ import redis.asyncio as aioredis
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
@@ -137,6 +138,20 @@ app = FastAPI(
     description="Otonom yapay zeka hukuk konseyi — Türk hukuku",
     version="3.0.0",
     lifespan=lifespan,
+)
+
+# Tauri desktop app: http://tauri.localhost (Windows) / tauri://localhost (macOS)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://tauri.localhost",     # Tauri production (Windows)
+        "https://tauri.localhost",
+        "tauri://localhost",           # Tauri production (macOS)
+        "http://localhost:1420",       # Tauri dev mode (Vite)
+        "http://localhost:5173",       # Vite fallback port
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
