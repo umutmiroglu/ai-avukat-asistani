@@ -6,6 +6,22 @@ import { useAuth } from "./AuthContext";
 
 const API_BASE = "https://api.jussi.tr";
 
+type GecerlilikDurum = "onandi" | "bozuldu" | "kismi_bozma" | "bilinmiyor";
+
+interface GecerlilikSonuc {
+    yukleniyor: boolean;
+    durum:      GecerlilikDurum | null;
+    aciklama:   string;
+    kaynak:     { esas_no: string; karar_no: string; daire: string; karar_tarihi: string; ozet: string; orijinal_link: string } | null;
+}
+
+const GECERLILIK_BADGE: Record<GecerlilikDurum, { label: string; renk: string; bg: string }> = {
+    onandi:      { label: "✓ Onandı",         renk: "#4ade80", bg: "rgba(74,222,128,0.1)"  },
+    bozuldu:     { label: "✗ Bozuldu",         renk: "#f87171", bg: "rgba(248,113,113,0.1)" },
+    kismi_bozma: { label: "~ Kısmen Bozuldu", renk: "#fb923c", bg: "rgba(251,146,60,0.1)"  },
+    bilinmiyor:  { label: "— Kontrol Edilemedi", renk: "var(--muted)", bg: "transparent"   },
+};
+
 interface MaddeRef {
     kanun: string;
     madde_no: number;
@@ -122,6 +138,7 @@ export default function IctihatSekmesi() {
     const [atifPopover, setAtifPopover] = useState<string | null>(null); // açık popover'ın karar_no'su
     const [aktifMadde, setAktifMadde] = useState<MaddeBilgi | null>(null);
     const [maddeYukleniyor, setMaddeYukleniyor] = useState(false);
+    const [gecerlilik, setGecerlilik] = useState<Record<string, GecerlilikSonuc>>({});
 
     async function ara() {
         if (mod === "metin" && !sorgu.trim()) return;
@@ -172,6 +189,23 @@ export default function IctihatSekmesi() {
         setKopyalanan(key);
         setAtifPopover(null);
         setTimeout(() => setKopyalanan(null), 2000);
+    }
+
+    async function gecerlilikKontrol(k: Karar) {
+        const key = k.karar_no;
+        if (gecerlilik[key]?.yukleniyor) return;
+        setGecerlilik(prev => ({ ...prev, [key]: { yukleniyor: true, durum: null, aciklama: "", kaynak: null } }));
+        try {
+            const res = await fetch(`${API_BASE}/api/ictihat/gecerlilik`, {
+                method:  "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ esas_no: k.esas_no, karar_no: k.karar_no, daire: k.daire }),
+            });
+            const veri = await res.json();
+            setGecerlilik(prev => ({ ...prev, [key]: { yukleniyor: false, durum: veri.durum, aciklama: veri.aciklama, kaynak: veri.kaynak } }));
+        } catch {
+            setGecerlilik(prev => ({ ...prev, [key]: { yukleniyor: false, durum: "bilinmiyor", aciklama: "Bağlantı hatası.", kaynak: null } }));
+        }
     }
 
     async function maddeAc(ref: MaddeRef) {
@@ -398,10 +432,54 @@ export default function IctihatSekmesi() {
                                     </span>
                                 </div>
 
-                                {/* Esas / Karar No */}
-                                <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: "0.5rem" }}>
-                                    E. {k.esas_no} &nbsp;/&nbsp; K. {k.karar_no}
-                                </p>
+                                {/* Esas / Karar No + Geçerlilik Badge (A6) */}
+                                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem", flexWrap: "wrap" }}>
+                                    <p style={{ fontSize: "0.8rem", color: "var(--muted)", margin: 0 }}>
+                                        E. {k.esas_no} &nbsp;/&nbsp; K. {k.karar_no}
+                                    </p>
+                                    {(() => {
+                                        const g = gecerlilik[k.karar_no];
+                                        if (!g) return (
+                                            <button
+                                                onClick={() => gecerlilikKontrol(k)}
+                                                style={{
+                                                    padding: "0.15rem 0.55rem",
+                                                    background: "transparent",
+                                                    border: "1px solid var(--border)",
+                                                    borderRadius: "4px",
+                                                    color: "var(--muted)",
+                                                    fontSize: "0.68rem",
+                                                    cursor: "pointer",
+                                                    letterSpacing: "0.02em",
+                                                }}
+                                            >
+                                                Geçerlilik Kontrol
+                                            </button>
+                                        );
+                                        if (g.yukleniyor) return (
+                                            <span style={{ fontSize: "0.68rem", color: "var(--muted)" }}>Kontrol ediliyor…</span>
+                                        );
+                                        const badge = g.durum ? GECERLILIK_BADGE[g.durum] : null;
+                                        return badge ? (
+                                            <span
+                                                title={g.kaynak ? `${g.kaynak.daire} — E. ${g.kaynak.esas_no} / K. ${g.kaynak.karar_no}` : g.aciklama}
+                                                style={{
+                                                    padding: "0.15rem 0.55rem",
+                                                    background: badge.bg,
+                                                    border: `1px solid ${badge.renk}`,
+                                                    borderRadius: "4px",
+                                                    color: badge.renk,
+                                                    fontSize: "0.68rem",
+                                                    letterSpacing: "0.02em",
+                                                    cursor: g.kaynak ? "pointer" : "default",
+                                                }}
+                                                onClick={() => g.kaynak && window.open(g.kaynak.orijinal_link, "_blank")}
+                                            >
+                                                {badge.label}
+                                            </span>
+                                        ) : null;
+                                    })()}
+                                </div>
 
                                 {/* Özet */}
                                 {k.ozet && (

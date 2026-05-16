@@ -501,6 +501,80 @@ def ictihat_ara(girdi: IctihatAramaGirdi, _: str = Depends(require_auth)):
     }
 
 
+class GecerlilikGirdi(BaseModel):
+    esas_no:  str
+    karar_no: str
+    daire:    str = ""
+
+
+_BOZMA_RE     = re.compile(r'\bBOZULMASINA\b', re.IGNORECASE)
+_ONAMA_RE     = re.compile(r'\bONANMASINA\b',  re.IGNORECASE)
+_KISMI_RE     = re.compile(r'\bKISMEN\s+BOZULMASINA\b', re.IGNORECASE)
+
+
+def _karar_ozetle(k: dict) -> dict:
+    return {
+        "esas_no":      k.get("esas_no", ""),
+        "karar_no":     k.get("karar_no", ""),
+        "daire":        k.get("daire", ""),
+        "karar_tarihi": k.get("karar_tarihi", ""),
+        "ozet":         k.get("ozet", ""),
+        "orijinal_link": k.get("orijinal_link", ""),
+    }
+
+
+@app.post("/api/ictihat/gecerlilik")
+def ictihat_gecerlilik(girdi: GecerlilikGirdi, _: str = Depends(require_auth)):
+    """Kararın HGK/CGK tarafından incelenip incelenmediğini ve sonucunu döner."""
+    if not ICTIHAT_MEVCUT:
+        raise HTTPException(status_code=503, detail="İçtihat modülü yüklü değil.")
+
+    esas_yil, esas_sira, _ = _no_ayristir(girdi.esas_no)
+    if not esas_yil:
+        return {"durum": "bilinmiyor", "aciklama": "Esas no parse edilemedi.", "kaynak": None}
+
+    # Hangi Genel Kurul? Ceza dairesi → CGK, diğerleri → HGK
+    hgk_daire = (
+        "Ceza Genel Kurulu"
+        if "ceza" in girdi.daire.lower()
+        else "Hukuk Genel Kurulu"
+    )
+
+    # 1. Aşama: HGK/CGK'da bu kararın esas nosunu ara
+    rapor = emsal_getir(
+        sorgu=girdi.esas_no,
+        daire=hgk_daire,
+        esas_yil=esas_yil,
+        sayfa_boyutu=5,
+        sikilastirma=False,
+    )
+
+    # 2. Aşama: Sonuç yoksa aynı dairede daha geniş ara (içtihat değişikliği)
+    if not rapor["ok"] or rapor["kayit_sayisi"] == 0:
+        rapor = emsal_getir(
+            sorgu=girdi.esas_no,
+            sayfa_boyutu=5,
+            sikilastirma=False,
+        )
+
+    if not rapor["ok"] or rapor["kayit_sayisi"] == 0:
+        return {"durum": "bilinmiyor", "aciklama": "İnceleme kararı bulunamadı.", "kaynak": None}
+
+    for karar in rapor["kararlar"]:
+        # Bulunan karar zaten kendisi değilse incele
+        if karar.get("esas_no") == girdi.esas_no and karar.get("karar_no") == girdi.karar_no:
+            continue
+        metin = (karar.get("karar_metni_anonim") or "").upper()
+        if _KISMI_RE.search(metin):
+            return {"durum": "kismi_bozma", "aciklama": "Kısmen bozuldu.",  "kaynak": _karar_ozetle(karar)}
+        if _BOZMA_RE.search(metin):
+            return {"durum": "bozuldu",     "aciklama": "Bozuldu.",          "kaynak": _karar_ozetle(karar)}
+        if _ONAMA_RE.search(metin):
+            return {"durum": "onandi",      "aciklama": "Onandı.",           "kaynak": _karar_ozetle(karar)}
+
+    return {"durum": "bilinmiyor", "aciklama": "Sonuç tespit edilemedi.", "kaynak": None}
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
