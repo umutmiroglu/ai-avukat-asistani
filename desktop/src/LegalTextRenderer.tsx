@@ -19,10 +19,6 @@ const MADDE_SRC =
 const ICTIHAT_SRC =
     String.raw`(?:Yargıtay|Yarg\.)\s+\S[^\n]{4,90}?E[.:]\s*(\d{4})\/(\d+)(?:[^\n]{0,30}K[.:]\s*\d{4}\/\d+)?`;
 
-// Derlenmiş regex'ler (global flag — exec ile kullanmak için ayrı instance)
-const MADDE_RE   = new RegExp(MADDE_SRC,   "gi");
-const ICTIHAT_RE = new RegExp(ICTIHAT_SRC, "gi");
-
 // ── Tipler ───────────────────────────────────────────────────────────────────
 
 interface TextSeg    { type: "text";    content: string }
