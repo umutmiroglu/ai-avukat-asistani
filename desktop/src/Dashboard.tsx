@@ -11,15 +11,17 @@ import SablonSekmesi from "./SablonSekmesi";
 import PolitikaSekmesi from "./PolitikaSekmesi";
 import UslupSekmesi from "./UslupSekmesi";
 import EkonomiSekmesi from "./EkonomiSekmesi";
+import AbonelikSekmesi from "./AbonelikSekmesi";
 
 const SEKMELER = [
-    { id: "dilekce", label: "Dilekçe"  },
-    { id: "sablon",  label: "Şablon"   },
-    { id: "kontrol", label: "Kontrol"  },
-    { id: "asistan", label: "Asistan"  },
-    { id: "ekonomi", label: "Ekonomi"  },
-    { id: "ictihat", label: "İçtihat"  },
-    { id: "kasam",   label: "Kasam"    },
+    { id: "dilekce",  label: "Dilekçe"   },
+    { id: "sablon",   label: "Şablon"    },
+    { id: "kontrol",  label: "Kontrol"   },
+    { id: "asistan",  label: "Asistan"   },
+    { id: "ekonomi",  label: "Ekonomi"   },
+    { id: "ictihat",  label: "İçtihat"   },
+    { id: "kasam",    label: "Kasam"     },
+    { id: "abonelik", label: "Abonelik"  },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
@@ -170,7 +172,8 @@ export default function Dashboard() {
                 {aktifSekme === "asistan" && <AsistanSekmesi />}
                 {aktifSekme === "ekonomi" && <EkonomiSekmesi />}
                 {aktifSekme === "ictihat" && <IctihatSekmesi />}
-                {aktifSekme === "kasam"   && <DavaKasasiSekmesi />}
+                {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
+                {aktifSekme === "abonelik" && <AbonelikSekmesi />}
             </main>
         </div>
     );
