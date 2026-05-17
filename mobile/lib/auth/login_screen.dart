@@ -1,6 +1,7 @@
 // mobile/lib/auth/login_screen.dart
 import 'package:flutter/material.dart';
 import 'auth_service.dart';
+import '../notifications/fcm_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -25,6 +26,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() => _yukleniyor = false);
     if (token != null) {
+      await FcmService.init(token);
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/takvim');
     } else {
       setState(() => _hata = 'Kullanıcı adı veya şifre hatalı.');
