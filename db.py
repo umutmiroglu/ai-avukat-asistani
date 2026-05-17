@@ -163,6 +163,7 @@ def upsert_paddle_subscription(
             (user_id, paddle_subscription_id, paddle_customer_id, tier, status, current_period_end, updated_at)
         VALUES (%s, %s, %s, %s, %s, %s, NOW())
         ON CONFLICT (paddle_subscription_id) DO UPDATE SET
+            paddle_customer_id = EXCLUDED.paddle_customer_id,
             tier = EXCLUDED.tier,
             status = EXCLUDED.status,
             current_period_end = EXCLUDED.current_period_end,
@@ -182,6 +183,8 @@ def kaydet_job(username: str, job_id: str) -> None:
             cur.execute("SELECT id FROM users WHERE username = %s", (username,))
             row = cur.fetchone()
             if row is None:
+                import logging
+                logging.warning("kaydet_job: kullanıcı bulunamadı — username=%s", username)
                 return
             cur.execute(
                 "INSERT INTO job_history (user_id, job_id) VALUES (%s, %s)",
