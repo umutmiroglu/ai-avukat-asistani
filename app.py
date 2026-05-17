@@ -76,6 +76,8 @@ REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    import db as _db_module
+    _db_module.init_db()
     _kdb.init_db()
     _dkdb.init_db()
     _pdb.init_db()
@@ -268,10 +270,11 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
 
 @app.post("/api/auth/login")
 async def login(girdi: LoginGirdi):
-    """Test credentials ile JWT token üretir (Aşama 4'te DB'ye taşınır)."""
-    if not check_login(girdi.username, girdi.password):
+    """Kullanıcı adı + şifre ile JWT token üretir."""
+    tier = check_login(girdi.username, girdi.password)
+    if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
-    return {"token": create_token(girdi.username), "username": girdi.username}
+    return {"token": create_token(girdi.username, tier), "username": girdi.username, "tier": tier}
 
 
 @app.post("/api/dava", status_code=202)
