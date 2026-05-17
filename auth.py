@@ -35,30 +35,18 @@ def create_token(username: str, tier: str = "stajyer") -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
 
 
-def verify_token(token: str) -> str:
-    """Token doğrular, username döner; geçersizse 401 fırlatır."""
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
-        return payload["sub"]
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token süresi dolmuş.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    except jwt.InvalidTokenError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Geçersiz token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-
 def verify_token_tier(token: str) -> dict:
     """Token doğrular, {'sub': username, 'tier': tier} döner."""
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
-        return {"sub": payload["sub"], "tier": payload.get("tier", "stajyer")}
+        sub = payload.get("sub")
+        if not sub:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Geçersiz token.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return {"sub": sub, "tier": payload.get("tier", "stajyer")}
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -71,6 +59,11 @@ def verify_token_tier(token: str) -> dict:
             detail="Geçersiz token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+def verify_token(token: str) -> str:
+    """Token doğrular, username döner; geçersizse 401 fırlatır."""
+    return verify_token_tier(token)["sub"]
 
 
 async def require_auth(
@@ -103,15 +96,16 @@ def check_login(username: str, password: str) -> Optional[str]:
     """DB'den kullanıcı kontrol eder; başarılıysa tier döner, hatalıysa None."""
     try:
         import db as _db
-        user = _db.get_user(username)
-        if user is None or not user["is_active"]:
-            return None
-        if not _db.verify_password(password, user["password_hash"]):
-            return None
-        return user["tier"]
-    except Exception:
-        # DB erişimi yoksa (test ortamı) fallback
+    except ImportError:
+        # Test ortamı: db modülü veya psycopg2 yüklü değil
         _TEST_PASS = os.getenv("TEST_PASSWORD", "jussi2026")
         if username == "jussi" and password == _TEST_PASS:
             return "solo_pro"
         return None
+
+    user = _db.get_user(username)
+    if user is None or not user["is_active"]:
+        return None
+    if not _db.verify_password(password, user["password_hash"]):
+        return None
+    return user["tier"]
