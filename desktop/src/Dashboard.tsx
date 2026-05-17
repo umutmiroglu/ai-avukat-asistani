@@ -13,6 +13,7 @@ import PolitikaSekmesi from "./PolitikaSekmesi";
 import UslupSekmesi from "./UslupSekmesi";
 import EkonomiSekmesi from "./EkonomiSekmesi";
 import AbonelikSekmesi from "./AbonelikSekmesi";
+import FinansSekmesi from "./FinansSekmesi";
 
 const SEKMELER = [
     { id: "dilekce",  label: "Dilekçe"   },
@@ -22,6 +23,7 @@ const SEKMELER = [
     { id: "ekonomi",  label: "Ekonomi"   },
     { id: "ictihat",  label: "İçtihat"   },
     { id: "kasam",    label: "Kasam"     },
+    { id: "finans",   label: "Finans"    },
     { id: "abonelik", label: "Abonelik"  },
 ] as const;
 
@@ -187,6 +189,7 @@ export default function Dashboard() {
                 {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
                 {aktifSekme === "ictihat"  && <IctihatSekmesi />}
                 {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
+                {aktifSekme === "finans"   && <FinansSekmesi />}
                 {aktifSekme === "abonelik" && <AbonelikSekmesi />}
             </main>
 

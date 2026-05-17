@@ -475,7 +475,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 | 36 | **Mobil Uygulama ve Push Notification** | 🔄 DEVAM EDİYOR (aşağıya bak) |
 | 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ⚪ Başlanmadı — E36 Flutter tamamlandıktan sonra |
 | 38 | **Toplu UYAP Evrak Sorgulama** | ⚪ Başlanmadı |
-| 39 | **Büro Finans ve Ön Muhasebe** | ⚪ Başlanmadı |
+| 39 | **Büro Finans ve Ön Muhasebe** | ✅ TAMAMLANDI (2026-05-17) — `finans_db.py` SQLite, 13 endpoint, `FinansSekmesi.tsx` 4 alt sekme |
 
 #### E36 — Mobil Uygulama Detayı
 
@@ -498,3 +498,21 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - `FIREBASE_KEY_PATH=/path/to/serviceAccountKey.json` → VPS `.env`'e ekle
 - `docker-compose restart worker` — bildirim cron job worker'da çalışır
 - Tarihler UTC ISO-8601 olarak gönderilmeli: `2026-06-15T09:00:00` (offset yok)
+
+#### E39 — Büro Finans & Ön Muhasebe — ✅ TAMAMLANDI (2026-05-17)
+
+**Backend:**
+- `finans_db.py` — SQLite (`finans.db`), 3 tablo: `muvekkiller`, `gelirler`, `giderler`
+- `finans_db.init_db()` — `app.py` lifespan'e eklendi
+- 13 endpoint: `GET/POST/PUT/DELETE /api/finans/muvekkiller/{id}`, `/api/finans/gelirler/{id}`, `/api/finans/giderler/{id}`, `GET /api/finans/rapor`, `GET /api/finans/gider-turleri`
+- `rapor_ozet()` — tahsilat oranı, net kâr, bekleyen alacak, aylık gelir/gider breakdown (12 ay)
+- 8 gider türü: `mahkeme_harci`, `tebligat`, `bilirkisi`, `fotokopi`, `posta`, `tercume`, `yol_konaklama`, `diger`
+- Gelir durumları: `beklemede` / `kismi` / `tahsil_edildi` / `iptal`
+
+**Frontend — `desktop/src/FinansSekmesi.tsx`:**
+- 4 alt sekme: **Rapor** / **Müvekkiller** / **Gelirler** / **Giderler**
+- Rapor: 7 istatistik kartı + aylık özet tablosu (gelir/tahsilat/gider yan yana)
+- Müvekkiller: ekle/düzenle/sil + dava sayısı + tahsilat özeti listesi
+- Gelirler: vekalet ücreti takibi, durum badge (renkli), müvekkil bağlantısı, tablo görünümü
+- Giderler: tür seçici, tarih, fatura var/yok, müvekkil bağlantısı, toplam satırı
+- `Dashboard.tsx`: "Finans" sekmesi eklendi (Kasam–Abonelik arası)
