@@ -488,7 +488,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 | # | Özellik | Durum |
 |---|---------|-------|
 | 35 | **UYAP Chrome Extension** | ✅ TAMAMLANDI — `chrome-extension/` dizini, Manifest V3, content.js + background.js + popup, `/api/kasam/uyap-aktar` endpoint, 42 test |
-| 36 | **Mobil Uygulama ve Push Notification** | 🔄 DEVAM EDİYOR (aşağıya bak) |
+| 36 | **Mobil Uygulama ve Push Notification** | ✅ TAMAMLANDI (Task 4 FCM hariç — Firebase credentials gerekiyor) |
 | 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ⚪ Başlanmadı — E36 Flutter tamamlandıktan sonra |
 | 38 | **Toplu UYAP Evrak Sorgulama** | ✅ TAMAMLANDI (2026-05-17) — 4 endpoint, ARQ job, SSE ilerleme, CSV export, IctihatSekmesi "Toplu Sorgu" sekmesi, 10 test |
 | 39 | **Büro Finans ve Ön Muhasebe** | ✅ TAMAMLANDI (2026-05-17) — `finans_db.py` SQLite, 13 endpoint, `FinansSekmesi.tsx` 4 alt sekme |
@@ -503,12 +503,18 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - Testler: 64/64 PASSED (`tests/test_mobil_backend.py` + `tests/test_mobil_endpoints.py`)
 - Plan: `docs/superpowers/plans/2026-05-16-mobil-backend.md`
 
-**Flutter App (iOS + Android) — ⏸ BEKLEMEDE**
+**Flutter App (iOS + Android) — ✅ TAMAMLANDI** (2026-05-17)
+- Flutter 3.41.9 kurulu: `C:\Users\umutm\Flutter\flutter\bin\flutter.bat`
 - Plan: `docs/superpowers/plans/2026-05-16-mobil-flutter.md`
-- Bloke: Flutter SDK kurulu değil (`winget install Google.Flutter` denendi, paketi bulamadı)
-- Çözüm: [flutter.dev](https://flutter.dev/docs/get-started/install/windows)'den manuel indir, PATH'e ekle
-- Sonra `flutter --version` doğrula ve "devam et" de — Task 1-3 otomatik başlar
-- Task 4 (FCM) için ayrıca Firebase Console'dan `google-services.json` (Android) + `GoogleService-Info.plist` (iOS) gerekecek
+- `mobile/pubspec.yaml`: firebase_core/messaging, flutter_local_notifications, flutter_secure_storage, speech_to_text, http, intl
+- `mobile/lib/core/`: `constants.dart` (kApiBase), `api_client.dart` (Bearer + timeout)
+- `mobile/lib/auth/`: `auth_service.dart` (JWT + FlutterSecureStorage), `login_screen.dart`
+- `mobile/lib/takvim/`: `takvim_service.dart` (Durusma model + CRUD + sync), `takvim_screen.dart`, `durusma_ekle.dart`
+- `mobile/lib/ictihat/`: `ictihat_service.dart` (IctihatSonuc + ara()), `ictihat_screen.dart` (STT tr-TR), `ictihat_detay.dart`
+- `mobile/lib/notifications/`: Task 4 (FCM) için `fcm_service.dart` — Firebase credentials alındıktan sonra eklenecek
+- Testler: 8/8 PASSED (`test/auth_service_test.dart` + `test/takvim_service_test.dart` + `test/ictihat_service_test.dart`)
+- Android: `RECORD_AUDIO` izni eklendi; iOS: `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`
+- **Task 4 (FCM) ⏸:** `google-services.json` (Android) + `GoogleService-Info.plist` (iOS) + VPS `FIREBASE_KEY_PATH` gerekiyor
 
 **E36 Backend Deploy Notları (VPS'e almadan önce):**
 - `FIREBASE_KEY_PATH=/path/to/serviceAccountKey.json` → VPS `.env`'e ekle
