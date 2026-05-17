@@ -1,6 +1,21 @@
 version: "3.9"
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jussi
+      POSTGRES_USER: jussi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jussi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -28,6 +43,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   worker:
     build: .
@@ -43,6 +60,8 @@ services:
       - ./mevzuat:/app/mevzuat:ro
     depends_on:
       redis:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
 
 
@@ -60,4 +79,6 @@ volumes:
   chroma_data:
     driver: local
   redis_data:
+    driver: local
+  pg_data:
     driver: local
