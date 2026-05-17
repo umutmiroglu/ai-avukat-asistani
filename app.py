@@ -279,7 +279,7 @@ async def login(girdi: LoginGirdi):
 
 
 @app.post("/api/dava", status_code=202)
-async def yeni_dava(girdi: DavaGirdi, request: Request, _: str = Depends(require_auth)):
+async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends(require_auth)):
     """Yeni bir dava oturumu baslatir."""
     if not girdi.davaci.strip() or not girdi.olay_ozeti.strip():
         return JSONResponse(status_code=400, content={"hata": "Davacı ve olay özeti zorunludur."})
@@ -294,6 +294,25 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, _: str = Depends(require
         hukuk_dali=girdi.hukuk_dali,
     )
     dava_metni = _kvkk.anonimize(dava_metni)
+
+    # Tier limit kontrolü
+    LIMITLER = {"stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999}
+    try:
+        user = _db.get_user(kullanici)
+        if user:
+            tier = user["tier"]
+            limit = LIMITLER.get(tier, 5)
+            kullanim = _db.aylik_kullanim(kullanici)
+            if kullanim >= limit:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Aylık {limit} dava limitinize ulaştınız. "
+                           f"Planınızı yükseltin: https://jussi.tr/fiyatlar"
+                )
+    except HTTPException:
+        raise
+    except Exception:
+        pass  # DB erişimi yoksa limit uygulanmaz
 
     job_id = str(uuid.uuid4())
     r = request.app.state.redis
@@ -311,6 +330,13 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, _: str = Depends(require
 
     arq_pool = request.app.state.arq
     await arq_pool.enqueue_job("process_job", job_id, dava_metni)
+
+    # Job geçmişine kaydet (hata fırlatmaz)
+    try:
+        _db.kaydet_job(kullanici, job_id)
+    except Exception:
+        pass
+
     return {"job_id": job_id, "durum": "isleniyor"}
 
 
