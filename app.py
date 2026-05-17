@@ -59,6 +59,7 @@ import koleksiyonlar_db as _kdb
 import dava_kasasi_db as _dkdb
 import politika_db as _pdb
 import uslup_db as _udb
+import db as _db
 
 _UPLOADS = pathlib.Path("uploads")
 
@@ -498,6 +499,74 @@ async def dava_durumu(job_id: str, request: Request, _: str = Depends(require_au
     if job is None:
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi."})
     return job
+
+
+# ── Admin: Kullanıcı Yönetimi ─────────────────────────────────────────────────
+
+ADMIN_USER = "jussi"
+
+
+class KullaniciOlusturGirdi(BaseModel):
+    username: str
+    password: str
+    email: str = ""
+    tier: str = "stajyer"
+
+
+class TierGuncelleGirdi(BaseModel):
+    tier: str
+
+
+@app.post("/api/admin/kullanici", status_code=201)
+def admin_kullanici_olustur(girdi: KullaniciOlusturGirdi, mevcut: str = Depends(require_auth)):
+    """Yeni kullanıcı oluşturur. Yalnızca admin."""
+    if mevcut != ADMIN_USER:
+        raise HTTPException(403, "Yetkisiz.")
+    if girdi.tier not in _db.TIERS:
+        raise HTTPException(400, f"Geçersiz tier. Geçerli değerler: {_db.TIERS}")
+    try:
+        u = _db.create_user(girdi.username, girdi.password, girdi.email, girdi.tier)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return u
+
+
+@app.patch("/api/admin/kullanici/{username}/tier")
+def admin_tier_guncelle(username: str, girdi: TierGuncelleGirdi, mevcut: str = Depends(require_auth)):
+    """Kullanıcı tier'ını günceller. Yalnızca admin."""
+    if mevcut != ADMIN_USER:
+        raise HTTPException(403, "Yetkisiz.")
+    if girdi.tier not in _db.TIERS:
+        raise HTTPException(400, f"Geçersiz tier: {girdi.tier}")
+    _db.update_user_tier(username, girdi.tier)
+    return {"username": username, "tier": girdi.tier}
+
+
+@app.get("/api/kullanici/ben")
+def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
+    """Giriş yapmış kullanıcının bilgilerini ve kullanım istatistiklerini döner."""
+    user = _db.get_user(kullanici)
+    if user is None:
+        return {"username": kullanici, "tier": "stajyer", "aylik_kullanim": 0}
+    kullanim = _db.aylik_kullanim(kullanici)
+    LIMITLER = {
+        "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999
+    }
+    limit = LIMITLER.get(user["tier"], 5)
+    return {
+        "username": user["username"],
+        "email": user["email"],
+        "tier": user["tier"],
+        "aylik_kullanim": kullanim,
+        "aylik_limit": limit,
+        "olusturma_tarihi": user.get("created_at", ""),
+    }
+
+
+@app.get("/api/kullanici/gecmis")
+def kullanici_gecmisi(kullanici: str = Depends(require_auth)):
+    """Kullanıcının dava geçmişini döner (son 50)."""
+    return {"gecmis": _db.kullanici_job_gecmisi(kullanici)}
 
 
 @app.get("/health")
