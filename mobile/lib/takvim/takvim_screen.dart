@@ -36,6 +36,7 @@ class _TakvimScreenState extends State<TakvimScreen> {
   }
 
   Future<void> _sync() async {
+    if (_service == null) return;
     final sonuc = await _service!.sync();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -45,6 +46,7 @@ class _TakvimScreenState extends State<TakvimScreen> {
   }
 
   Future<void> _sil(Durusma d) async {
+    if (_service == null) return;
     await _service!.sil(d.id);
     _yukle();
   }
