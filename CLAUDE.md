@@ -364,11 +364,11 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
 - ⚠ VPS deploy: `docker-compose up -d --build` + admin kullanıcı oluşturma + Paddle Dashboard webhook ayarı YET YAPILMADI (kullanıcı yapacak)
 
 **Aşama 5 — Hukuki Uyum + Lansman** (2–3 hafta)
-- Her çıktıda disclaimer: "Bu taslak hukuki tavsiye değildir, avukat kontrolü zorunludur"
-- KVKK aydınlatma metni + gizlilik politikası
-- Avukatlık Kanunu md. 35 hukuki görüş (zorunlu)
-- Onboarding flow + Windows kod imzalama araştırması (EV sertifika ~$300-500/yıl)
-- İlk 10 kullanıcı (en az 5'i ödeme yapıyor)
+- ✅ Her çıktıda disclaimer: "Bu taslak hukuki tavsiye değildir, avukat kontrolü zorunludur" (PDF/DOCX/frontend)
+- ✅ KVKK aydınlatma metni + Avukatlık Kanunu md.35 uyarısı — `OnboardingModal.tsx` (3 adımlı wizard, localStorage flag)
+- ✅ Onboarding flow — ilk girişte otomatik gösterilir; footer'dan "KVKK Aydınlatma" ve "Hukuki Uyarı" linkleri her zaman erişilebilir
+- ☐ Windows kod imzalama araştırması (EV sertifika ~$300-500/yıl)
+- ☐ İlk 10 kullanıcı (en az 5'i ödeme yapıyor)
 
 ### 5 Modül
 1. **Dilekçe Oluşturucu** — 4 fazlı adversarial pipeline (mevcut) + domain hakimler (6 alan) + İçtihat Agenti (query rewriting + cross-encoder reranking)

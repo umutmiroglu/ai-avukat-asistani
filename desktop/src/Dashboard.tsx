@@ -3,6 +3,7 @@
  */
 import { useState } from "react";
 import { useAuth } from "./AuthContext";
+import OnboardingModal, { onboardingDone } from "./OnboardingModal";
 import DilekceSekmesi from "./DilekceSekmesi";
 import IctihatSekmesi from "./IctihatSekmesi";
 import AsistanSekmesi from "./AsistanSekmesi";
@@ -58,10 +59,11 @@ function KontrolHub() {
     );
 }
 
-
 export default function Dashboard() {
     const { username, tier, logout } = useAuth();
-    const [aktifSekme, setAktifSekme] = useState<SekmeId>("dilekce");
+    const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
+    const [showOnboard, setShowOnboard] = useState(!onboardingDone());
+    const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
 
     const TIER_RENK: Record<string, string> = {
         stajyer:       "#6b7280",
@@ -76,6 +78,11 @@ export default function Dashboard() {
         buro_pro:      "Büro Pro",
     };
 
+    function openOnboard(step: 1 | 2 | 3) {
+        setOnboardStep(step);
+        setShowOnboard(true);
+    }
+
     return (
         <div style={{
             minHeight:     "100vh",
@@ -83,6 +90,13 @@ export default function Dashboard() {
             display:       "flex",
             flexDirection: "column",
         }}>
+            {showOnboard && (
+                <OnboardingModal
+                    initialStep={onboardStep}
+                    onClose={() => setShowOnboard(false)}
+                />
+            )}
+
             {/* Üst başlık */}
             <header style={{
                 display:        "flex",
@@ -104,13 +118,13 @@ export default function Dashboard() {
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                     <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{username}</span>
                     <span style={{
-                        fontSize:    "0.7rem",
-                        background:  TIER_RENK[tier ?? "stajyer"] + "22",
-                        border:      `1px solid ${TIER_RENK[tier ?? "stajyer"]}`,
-                        color:       TIER_RENK[tier ?? "stajyer"],
+                        fontSize:     "0.7rem",
+                        background:   TIER_RENK[tier ?? "stajyer"] + "22",
+                        border:       `1px solid ${TIER_RENK[tier ?? "stajyer"]}`,
+                        color:        TIER_RENK[tier ?? "stajyer"],
                         borderRadius: "4px",
-                        padding:     "0.15rem 0.5rem",
-                        fontFamily:  "Georgia, serif",
+                        padding:      "0.15rem 0.5rem",
+                        fontFamily:   "Georgia, serif",
                     }}>
                         {TIER_AD[tier ?? "stajyer"] ?? tier}
                     </span>
@@ -166,15 +180,45 @@ export default function Dashboard() {
 
             {/* İçerik */}
             <main style={{ flex: 1, overflow: "auto", padding: "1.5rem" }}>
-                {aktifSekme === "dilekce" && <DilekceSekmesi />}
-                {aktifSekme === "sablon"  && <SablonSekmesi />}
-                {aktifSekme === "kontrol" && <KontrolHub />}
-                {aktifSekme === "asistan" && <AsistanSekmesi />}
-                {aktifSekme === "ekonomi" && <EkonomiSekmesi />}
-                {aktifSekme === "ictihat" && <IctihatSekmesi />}
+                {aktifSekme === "dilekce"  && <DilekceSekmesi />}
+                {aktifSekme === "sablon"   && <SablonSekmesi />}
+                {aktifSekme === "kontrol"  && <KontrolHub />}
+                {aktifSekme === "asistan"  && <AsistanSekmesi />}
+                {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
+                {aktifSekme === "ictihat"  && <IctihatSekmesi />}
                 {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
                 {aktifSekme === "abonelik" && <AbonelikSekmesi />}
             </main>
+
+            {/* Footer */}
+            <footer style={{
+                borderTop:  "1px solid var(--border)",
+                padding:    "0.65rem 1.5rem",
+                display:    "flex",
+                alignItems: "center",
+                gap:        "1.5rem",
+                background: "var(--surface)",
+            }}>
+                <span style={{ fontSize: "0.72rem", color: "var(--muted)", flex: 1 }}>
+                    ⚠ Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
+                </span>
+                <button onClick={() => openOnboard(2)} style={footerBtnStyle}>
+                    KVKK Aydınlatma
+                </button>
+                <button onClick={() => openOnboard(1)} style={footerBtnStyle}>
+                    Hukuki Uyarı
+                </button>
+            </footer>
         </div>
     );
 }
+
+const footerBtnStyle: React.CSSProperties = {
+    background:     "transparent",
+    border:         "none",
+    color:          "var(--muted)",
+    fontSize:       "0.72rem",
+    cursor:         "pointer",
+    padding:        0,
+    textDecoration: "underline",
+};
