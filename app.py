@@ -547,7 +547,7 @@ def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
     """Giriş yapmış kullanıcının bilgilerini ve kullanım istatistiklerini döner."""
     user = _db.get_user(kullanici)
     if user is None:
-        return {"username": kullanici, "tier": "stajyer", "aylik_kullanim": 0}
+        return {"username": kullanici, "email": "", "tier": "stajyer", "aylik_kullanim": 0, "aylik_limit": 5, "olusturma_tarihi": ""}
     kullanim = _db.aylik_kullanim(kullanici)
     LIMITLER = {
         "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999

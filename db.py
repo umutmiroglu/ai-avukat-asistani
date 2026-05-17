@@ -106,7 +106,7 @@ def get_user(username: str) -> Optional[dict]:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, username, email, password_hash, tier, is_active "
+                "SELECT id, username, email, password_hash, tier, is_active, created_at "
                 "FROM users WHERE username = %s",
                 (username,),
             )
@@ -116,6 +116,7 @@ def get_user(username: str) -> Optional[dict]:
     return {
         "id": row[0], "username": row[1], "email": row[2],
         "password_hash": row[3], "tier": row[4], "is_active": row[5],
+        "created_at": row[6].isoformat() if row[6] else "",
     }
 
 
