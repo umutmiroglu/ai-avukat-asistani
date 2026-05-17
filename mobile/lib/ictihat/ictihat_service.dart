@@ -44,7 +44,7 @@ class IctihatService {
       ).timeout(const Duration(seconds: 20));
 
       if (r.statusCode != 200) return [];
-      final veri = jsonDecode(r.body) as Map<String, dynamic>;
+      final veri = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       final liste = veri['sonuclar'] as List? ?? [];
       return liste
           .map((e) => IctihatSonuc.fromJson(e as Map<String, dynamic>))

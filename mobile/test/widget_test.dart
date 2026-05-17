@@ -7,6 +7,6 @@ import 'package:jussi_mobile/main.dart';
 void main() {
   testWidgets('JussiApp smoke test', (WidgetTester tester) async {
     await tester.pumpWidget(const JussiApp());
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Giriş Yap'), findsOneWidget);
   });
 }
