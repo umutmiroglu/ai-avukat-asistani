@@ -12,6 +12,7 @@ import os
 import re
 from datetime import datetime, timezone
 
+from arq import cron
 from arq.connections import RedisSettings
 
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
@@ -141,8 +142,55 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
         await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
 
 
+async def bildirim_kontrol(ctx) -> None:
+    """
+    ARQ cron job — dakikada bir çalışır.
+    Yaklaşan duruşmalar için FCM push bildirimi gönderir.
+    """
+    import dava_kasasi_db as _dkdb
+    import notifications
+
+    simdi = datetime.now(timezone.utc)
+    durusmalar = _dkdb.bildirim_bekleyen_durusmalar()
+
+    for d in durusmalar:
+        try:
+            durusma_tarihi = datetime.fromisoformat(d["tarih"])
+            if durusma_tarihi.tzinfo is None:
+                durusma_tarihi = durusma_tarihi.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+
+        fark_dk = (durusma_tarihi - simdi).total_seconds() / 60
+
+        token = _dkdb.fcm_token_getir(d["kullanici"])
+        if not token:
+            continue
+
+        if d["bildirim_1g"] == 0 and 23 * 60 <= fark_dk <= 25 * 60:
+            gonderildi = notifications.bildirim_gonder(
+                token,
+                "Yarın duruşmanız var",
+                f"{d['mahkeme']} — {durusma_tarihi.strftime('%H:%M')}",
+            )
+            if gonderildi:
+                _dkdb.bildirim_flag_guncelle(d["id"], "bildirim_1g")
+
+        elif d["bildirim_1s"] == 0 and 50 <= fark_dk <= 70:
+            gonderildi = notifications.bildirim_gonder(
+                token,
+                "Duruşmanıza 1 saat kaldı",
+                f"{d['mahkeme']} — {durusma_tarihi.strftime('%H:%M')}",
+            )
+            if gonderildi:
+                _dkdb.bildirim_flag_guncelle(d["id"], "bildirim_1s")
+
+
 class WorkerSettings:
     functions = [process_job]
+    cron_jobs = [
+        cron(bildirim_kontrol, minute=set(range(60)))  # her dakika
+    ]
     redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT)
     max_jobs = 2
     job_timeout = 1200  # 20 dakika

@@ -150,3 +150,88 @@ def test_bildirim_gonder_hata(monkeypatch):
 
     sonuc = notifications.bildirim_gonder("token_abc", "Başlık", "Mesaj")
     assert sonuc is False
+
+
+def test_bildirim_kontrol_24h(tmp_path, monkeypatch):
+    """24 saat sonraki duruşma için 24h bildirimi gönderir."""
+    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    import dava_kasasi_db as db
+    db.init_db()
+
+    from datetime import datetime, timezone, timedelta
+    tarih_24h = (datetime.now(timezone.utc) + timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%S")
+    d = db.durusma_olustur("jussi", "Test Dava", "İstanbul 3. İş Mah.", tarih_24h)
+    db.fcm_token_kaydet("jussi", "token_abc")
+
+    gonderilen = []
+    import notifications
+    monkeypatch.setattr(notifications, "bildirim_gonder",
+                        lambda token, baslik, mesaj: gonderilen.append((token, baslik, mesaj)) or True)
+
+    import importlib
+    import jobs
+    importlib.reload(jobs)
+
+    import asyncio
+    asyncio.run(jobs.bildirim_kontrol({}))
+
+    assert len(gonderilen) == 1
+    assert gonderilen[0][0] == "token_abc"
+    assert "yarın" in gonderilen[0][1].lower() or "duruşma" in gonderilen[0][1].lower()
+
+    guncellenen = db.durusma_getir(d["id"], "jussi")
+    assert guncellenen["bildirim_1g"] == 1
+
+
+def test_bildirim_kontrol_1h(tmp_path, monkeypatch):
+    """1 saat sonraki duruşma için 1h bildirimi gönderir."""
+    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    import dava_kasasi_db as db
+    db.init_db()
+
+    from datetime import datetime, timezone, timedelta
+    tarih_1h = (datetime.now(timezone.utc) + timedelta(minutes=60)).strftime("%Y-%m-%dT%H:%M:%S")
+    d = db.durusma_olustur("jussi", "Test Dava", "İstanbul 3. İş Mah.", tarih_1h)
+    db.fcm_token_kaydet("jussi", "token_abc")
+
+    gonderilen = []
+    import notifications
+    monkeypatch.setattr(notifications, "bildirim_gonder",
+                        lambda token, baslik, mesaj: gonderilen.append((token, baslik, mesaj)) or True)
+
+    import importlib
+    import jobs
+    importlib.reload(jobs)
+
+    import asyncio
+    asyncio.run(jobs.bildirim_kontrol({}))
+
+    assert len(gonderilen) == 1
+    guncellenen = db.durusma_getir(d["id"], "jussi")
+    assert guncellenen["bildirim_1s"] == 1
+
+
+def test_bildirim_kontrol_token_yoksa_atlar(tmp_path, monkeypatch):
+    """FCM token kaydedilmemiş kullanıcı için bildirim gönderilmez."""
+    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    import dava_kasasi_db as db
+    db.init_db()
+
+    from datetime import datetime, timezone, timedelta
+    tarih_24h = (datetime.now(timezone.utc) + timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%S")
+    db.durusma_olustur("jussi", "Test", "Mah", tarih_24h)
+    # fcm_token kaydetme — kasıtlı olarak token yok
+
+    gonderilen = []
+    import notifications
+    monkeypatch.setattr(notifications, "bildirim_gonder",
+                        lambda *a: gonderilen.append(a) or True)
+
+    import importlib
+    import jobs
+    importlib.reload(jobs)
+
+    import asyncio
+    asyncio.run(jobs.bildirim_kontrol({}))
+
+    assert len(gonderilen) == 0
