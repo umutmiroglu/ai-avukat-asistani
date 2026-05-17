@@ -595,6 +595,21 @@ def kullanici_gecmisi(kullanici: str = Depends(require_auth)):
     return {"gecmis": _db.kullanici_job_gecmisi(kullanici)}
 
 
+# ── Paddle Webhook ────────────────────────────────────────────────────────────
+
+@app.post("/api/paddle/webhook", status_code=200)
+async def paddle_webhook(request: Request):
+    """Paddle Billing webhook endpoint."""
+    import paddle as _paddle
+    raw_body = await request.body()
+    signature = request.headers.get("Paddle-Signature", "")
+    if not _paddle.verify_signature(raw_body, signature):
+        raise HTTPException(status_code=400, detail="Geçersiz webhook imzası.")
+    body = json.loads(raw_body)
+    sonuc = _paddle.handle_event(body)
+    return {"ok": True, "sonuc": sonuc}
+
+
 @app.get("/health")
 async def health(request: Request):
     """Sunucu ve Redis sağlık kontrolü."""
