@@ -405,6 +405,16 @@ def dava_pdf(job_id: str, request: Request, _: str = Depends(require_auth)):
         _yaz(icerik)
         pdf.ln(4)
 
+    # Disclaimer
+    pdf.ln(6)
+    _set_font(size=8)
+    pdf.set_text_color(120, 120, 120)
+    _yaz(
+        "Bu taslak hukuki tavsiye niteliği taşımamaktadır. "
+        "Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur."
+    )
+    pdf.set_text_color(0, 0, 0)
+
     pdf_bytes = bytes(pdf.output())
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
