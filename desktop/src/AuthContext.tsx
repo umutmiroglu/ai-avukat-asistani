@@ -10,12 +10,14 @@ import { load } from "@tauri-apps/plugin-store";
 const STORE_FILE = "auth.bin";
 const TOKEN_KEY  = "token";
 const USER_KEY   = "username";
+const TIER_KEY   = "jussi_tier";
 
 export const API_BASE = "https://api.jussi.tr";
 
 interface AuthContextType {
     token:           string | null;
     username:        string | null;
+    tier:            string | null;
     isAuthenticated: boolean;
     login:           (username: string, password: string) => Promise<void>;
     logout:          () => Promise<void>;
@@ -26,6 +28,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [token,    setToken]    = useState<string | null>(null);
     const [username, setUsername] = useState<string | null>(null);
+    const [tier,     setTier]     = useState<string | null>(null);
     const [ready,    setReady]    = useState(false);
 
     // Tauri Store'dan kayıtlı token'ı yükle
@@ -35,9 +38,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 const store = await load(STORE_FILE);
                 const savedToken    = await store.get<string>(TOKEN_KEY);
                 const savedUsername = await store.get<string>(USER_KEY);
+                const savedTier = await store.get<string>(TIER_KEY);
                 if (savedToken) {
                     setToken(savedToken);
                     setUsername(savedUsername ?? null);
+                    setTier(savedTier ?? null);
                 }
             } catch {
                 // Henüz store dosyası yok — normal ilk açılış
@@ -59,31 +64,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             throw new Error((err as { detail?: string }).detail ?? "Giriş başarısız.");
         }
 
-        const data = (await res.json()) as { token: string; username: string };
+        const data = (await res.json()) as { token: string; username: string; tier?: string };
+        const tierValue = data.tier ?? "stajyer";
         const store = await load(STORE_FILE);
         await store.set(TOKEN_KEY, data.token);
         await store.set(USER_KEY, data.username);
+        await store.set(TIER_KEY, tierValue);
         await store.save();
 
         setToken(data.token);
         setUsername(data.username);
+        setTier(tierValue);
     }
 
     async function logout(): Promise<void> {
         const store = await load(STORE_FILE);
         await store.delete(TOKEN_KEY);
         await store.delete(USER_KEY);
+        await store.delete(TIER_KEY);
         await store.save();
 
         setToken(null);
         setUsername(null);
+        setTier(null);
     }
 
     // Store yüklenene kadar boş render — beyaz flash önler
     if (!ready) return null;
 
     return (
-        <AuthContext.Provider value={{ token, username, isAuthenticated: !!token, login, logout }}>
+        <AuthContext.Provider value={{ token, username, tier, isAuthenticated: !!token, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

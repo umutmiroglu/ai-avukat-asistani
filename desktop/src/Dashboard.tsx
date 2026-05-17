@@ -58,8 +58,21 @@ function KontrolHub() {
 
 
 export default function Dashboard() {
-    const { username, logout } = useAuth();
+    const { username, tier, logout } = useAuth();
     const [aktifSekme, setAktifSekme] = useState<SekmeId>("dilekce");
+
+    const TIER_RENK: Record<string, string> = {
+        stajyer:       "#6b7280",
+        solo_pro:      "#c9a84c",
+        buro_standard: "#60a5fa",
+        buro_pro:      "#a78bfa",
+    };
+    const TIER_AD: Record<string, string> = {
+        stajyer:       "Stajyer",
+        solo_pro:      "Solo Pro",
+        buro_standard: "Büro Standard",
+        buro_pro:      "Büro Pro",
+    };
 
     return (
         <div style={{
@@ -88,6 +101,17 @@ export default function Dashboard() {
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                     <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{username}</span>
+                    <span style={{
+                        fontSize:    "0.7rem",
+                        background:  TIER_RENK[tier ?? "stajyer"] + "22",
+                        border:      `1px solid ${TIER_RENK[tier ?? "stajyer"]}`,
+                        color:       TIER_RENK[tier ?? "stajyer"],
+                        borderRadius: "4px",
+                        padding:     "0.15rem 0.5rem",
+                        fontFamily:  "Georgia, serif",
+                    }}>
+                        {TIER_AD[tier ?? "stajyer"] ?? tier}
+                    </span>
                     <button
                         onClick={logout}
                         style={{
