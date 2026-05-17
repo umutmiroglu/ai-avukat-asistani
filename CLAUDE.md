@@ -459,13 +459,34 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 
 ---
 
-### ⚪ Grup E — Gelecek Vizyon (Aşama 4+)
-*Yüksek karmaşıklık veya yeni platform gerektiriyor. Şimdi koda dokunulmaz.*
+### 🔄 Grup E — Gelecek Vizyon (Aşama 4+) — DEVAM EDİYOR
 
-| # | Özellik | Açıklama |
-|---|---------|----------|
-| 35 | **UYAP Entegrasyonu** | Chrome extension ile UYAP dosyalarını okuma/yazma — gizlilik prensibiyle çelişiyor, dikkatli değerlendir |
-| 36 | **Mobil Uygulama ve Push Notification** | iOS/Android + "Duruşmanıza 1 saat kaldı" bildirimleri |
-| 37 | **Mobil OCR (Cepte Metin Çıkarma)** | Evrak fotoğrafını çek → kopyalanabilir dijital metin |
-| 38 | **Toplu UYAP Evrak Sorgulama** | Seçilen günde tüm UYAP dosyalarını otomatik tarayıp yeni tebligatları listele |
-| 39 | **Büro Finans ve Ön Muhasebe** | Gelir/gider, vekalet ücreti takibi — hukuki araştırmayla tamamen ayrı domain |
+| # | Özellik | Durum |
+|---|---------|-------|
+| 35 | **UYAP Chrome Extension** | ✅ TAMAMLANDI — `chrome-extension/` dizini, Manifest V3, content.js + background.js + popup, `/api/kasam/uyap-aktar` endpoint, 42 test |
+| 36 | **Mobil Uygulama ve Push Notification** | 🔄 DEVAM EDİYOR (aşağıya bak) |
+| 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ⚪ Başlanmadı — E36 Flutter tamamlandıktan sonra |
+| 38 | **Toplu UYAP Evrak Sorgulama** | ⚪ Başlanmadı |
+| 39 | **Büro Finans ve Ön Muhasebe** | ⚪ Başlanmadı |
+
+#### E36 — Mobil Uygulama Detayı
+
+**Backend (FastAPI) — ✅ TAMAMLANDI** (2026-05-16)
+- `dava_kasasi_db.py`: `durusmalar` + `fcm_tokenlar` tabloları + 9 CRUD fonksiyonu
+- `notifications.py`: Firebase Admin SDK FCM sarmalayıcı (`firebase-admin>=6.0.0,<8.0.0`)
+- `app.py`: `POST /api/mobil/fcm-token`, `GET/POST/PUT/DELETE /api/mobil/takvim`, `GET /api/mobil/takvim/sync`
+- `jobs.py`: `bildirim_kontrol` ARQ cron job + `WorkerSettings.cron_jobs` (dakikada bir)
+- Testler: 64/64 PASSED (`tests/test_mobil_backend.py` + `tests/test_mobil_endpoints.py`)
+- Plan: `docs/superpowers/plans/2026-05-16-mobil-backend.md`
+
+**Flutter App (iOS + Android) — ⏸ BEKLEMEDE**
+- Plan: `docs/superpowers/plans/2026-05-16-mobil-flutter.md`
+- Bloke: Flutter SDK kurulu değil (`winget install Google.Flutter` denendi, paketi bulamadı)
+- Çözüm: [flutter.dev](https://flutter.dev/docs/get-started/install/windows)'den manuel indir, PATH'e ekle
+- Sonra `flutter --version` doğrula ve "devam et" de — Task 1-3 otomatik başlar
+- Task 4 (FCM) için ayrıca Firebase Console'dan `google-services.json` (Android) + `GoogleService-Info.plist` (iOS) gerekecek
+
+**E36 Backend Deploy Notları (VPS'e almadan önce):**
+- `FIREBASE_KEY_PATH=/path/to/serviceAccountKey.json` → VPS `.env`'e ekle
+- `docker-compose restart worker` — bildirim cron job worker'da çalışır
+- Tarihler UTC ISO-8601 olarak gönderilmeli: `2026-06-15T09:00:00` (offset yok)
