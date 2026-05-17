@@ -488,7 +488,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 | # | Özellik | Durum |
 |---|---------|-------|
 | 35 | **UYAP Chrome Extension** | ✅ TAMAMLANDI — `chrome-extension/` dizini, Manifest V3, content.js + background.js + popup, `/api/kasam/uyap-aktar` endpoint, 42 test |
-| 36 | **Mobil Uygulama ve Push Notification** | ✅ TAMAMLANDI (Task 4 FCM hariç — Firebase credentials gerekiyor) |
+| 36 | **Mobil Uygulama ve Push Notification** | ✅ TAMAMLANDI (2026-05-17) — `mobile/` Flutter app, 8/8 test, FCM dahil |
 | 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ⚪ Başlanmadı — E36 Flutter tamamlandıktan sonra |
 | 38 | **Toplu UYAP Evrak Sorgulama** | ✅ TAMAMLANDI (2026-05-17) — 4 endpoint, ARQ job, SSE ilerleme, CSV export, IctihatSekmesi "Toplu Sorgu" sekmesi, 10 test |
 | 39 | **Büro Finans ve Ön Muhasebe** | ✅ TAMAMLANDI (2026-05-17) — `finans_db.py` SQLite, 13 endpoint, `FinansSekmesi.tsx` 4 alt sekme |
@@ -511,10 +511,12 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - `mobile/lib/auth/`: `auth_service.dart` (JWT + FlutterSecureStorage), `login_screen.dart`
 - `mobile/lib/takvim/`: `takvim_service.dart` (Durusma model + CRUD + sync), `takvim_screen.dart`, `durusma_ekle.dart`
 - `mobile/lib/ictihat/`: `ictihat_service.dart` (IctihatSonuc + ara()), `ictihat_screen.dart` (STT tr-TR), `ictihat_detay.dart`
-- `mobile/lib/notifications/`: Task 4 (FCM) için `fcm_service.dart` — Firebase credentials alındıktan sonra eklenecek
+- `mobile/lib/notifications/fcm_service.dart`: `FcmService.init(jwtToken)` — kanal kurulum, foreground bildirim, token kayıt + refresh
+- `mobile/lib/main.dart`: `Firebase.initializeApp()` + `FcmService.init` startup
+- `mobile/lib/auth/login_screen.dart`: başarılı girişte `FcmService.init` çağrısı
 - Testler: 8/8 PASSED (`test/auth_service_test.dart` + `test/takvim_service_test.dart` + `test/ictihat_service_test.dart`)
-- Android: `RECORD_AUDIO` izni eklendi; iOS: `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`
-- **Task 4 (FCM) ⏸:** `google-services.json` (Android) + `GoogleService-Info.plist` (iOS) + VPS `FIREBASE_KEY_PATH` gerekiyor
+- Android: `RECORD_AUDIO`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` izinleri; `google-services` plugin eklendi
+- iOS: `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`; `GoogleService-Info.plist` yerleştirildi
 
 **E36 Backend Deploy Notları (VPS'e almadan önce):**
 - `FIREBASE_KEY_PATH=/path/to/serviceAccountKey.json` → VPS `.env`'e ekle
