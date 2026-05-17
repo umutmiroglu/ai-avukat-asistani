@@ -2478,7 +2478,53 @@ async def mobil_takvim_listele(kullanici: str = Depends(require_auth)):
     return _dkdb.durusmalari_listele(kullanici)
 
 
-# PLACEHOLDER: GET /api/mobil/takvim/sync gelecek (Task 5)
+_ISO_TARIH_DESENI = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
+
+
+@app.get("/api/mobil/takvim/sync")
+async def mobil_takvim_sync(kullanici: str = Depends(require_auth)):
+    davalar = _dkdb.davalari_listele(kullanici)
+    aktarilan = 0
+    zaten_mevcut = 0
+    tarih_bulunamayan = 0
+
+    mevcut_durusmalar = _dkdb.durusmalari_listele(kullanici)
+    mevcut_eslesme = {
+        (d["dava_adi"], d["tarih"]) for d in mevcut_durusmalar
+    }
+
+    for dava in davalar:
+        detay = _dkdb.dava_getir(dava["id"], kullanici)
+        aciklama = detay.get("aciklama", "") if detay else ""
+
+        eslesme = _ISO_TARIH_DESENI.search(aciklama)
+        if not eslesme:
+            tarih_bulunamayan += 1
+            continue
+
+        tarih = eslesme.group(0)
+        anahtar = (dava["ad"], tarih)
+
+        if anahtar in mevcut_eslesme:
+            zaten_mevcut += 1
+            continue
+
+        _dkdb.durusma_olustur(
+            kullanici=kullanici,
+            dava_adi=dava["ad"],
+            mahkeme="",
+            tarih=tarih,
+            aciklama="Dava Kasası'ndan aktarıldı",
+            kaynak="kasam_sync",
+        )
+        mevcut_eslesme.add(anahtar)
+        aktarilan += 1
+
+    return {
+        "aktarilan": aktarilan,
+        "zaten_mevcut": zaten_mevcut,
+        "tarih_bulunamayan": tarih_bulunamayan,
+    }
 
 
 @app.post("/api/mobil/takvim")

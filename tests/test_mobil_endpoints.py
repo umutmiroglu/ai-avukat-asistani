@@ -97,3 +97,33 @@ def test_takvim_sil(client, auth_headers):
 def test_takvim_auth_zorunlu(client):
     r = client.get("/api/mobil/takvim")
     assert r.status_code == 401
+
+
+def test_sync_kasadan_durusma_aktar(client, auth_headers):
+    import dava_kasasi_db as db
+    # Tarih içeren dava ekle
+    db.dava_olustur(
+        "jussi", "İş Davası",
+        aciklama="Duruşma tarihi: 2026-07-10T10:00:00 saat 10.00"
+    )
+    # Tarih içermeyen dava ekle
+    db.dava_olustur("jussi", "Boş Dava", aciklama="Tarih belirsiz")
+
+    r = client.get("/api/mobil/takvim/sync", headers=auth_headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["aktarilan"] == 1
+    assert data["tarih_bulunamayan"] == 1
+
+
+def test_sync_duplicate_atlar(client, auth_headers):
+    import dava_kasasi_db as db
+    db.dava_olustur("jussi", "Dava A", aciklama="tarih: 2026-07-10T10:00:00")
+
+    # İlk sync
+    client.get("/api/mobil/takvim/sync", headers=auth_headers)
+    # İkinci sync — duplicate olmalı
+    r = client.get("/api/mobil/takvim/sync", headers=auth_headers)
+    data = r.json()
+    assert data["zaten_mevcut"] == 1
+    assert data["aktarilan"] == 0
