@@ -296,6 +296,22 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
    sudo sed -i 's/eski/yeni/' $F
    ```
 
+8. **pip dependency conflicts (aider-chat, chromadb, protobuf)** — `requirements.txt` Windows'ta `pip freeze` ile üretildiğinden Linux'ta çakışmalar çıkar:
+   - `aider-chat` kaldır (geliştirme aracı, proje bağımlılığı değil): `sudo sed -i '/aider-chat/d' $R`
+   - `chromadb` pinini kaldır (Dockerfile ayrıca kuruyor): `sudo sed -i '/^chromadb/d' $R`
+   - `protobuf` pinini kaldır (google-ai-generativelanguage ile çakışır): `sudo sed -i '/^protobuf/d' $R`
+   - Kalan çakışmalar için `--no-deps` kullan; requirements.txt zaten tam freeze olduğundan transitive dep'ler mevcut:
+     ```bash
+     # nano ile Dockerfile'ı aç, şu satırı bul ve --no-deps ekle:
+     RUN pip install --no-cache-dir --no-deps -r requirements.txt
+     ```
+
+9. **docker-compose 1.29.2 + yeni Docker Engine uyumsuzluğu** — `KeyError: 'ContainerConfig'` hatası; eski container'ı sil:
+   ```bash
+   docker rm -f $(docker ps -aq --filter name=api)
+   COMPOSE_HTTP_TIMEOUT=300 docker-compose up -d
+   ```
+
 ## Planlar
 
 - `C:\Users\umutm\Downloads\jussi master plan v3.docx` — Güncel master plan (Mayıs 2026) — 5 aşamalı yol haritası
