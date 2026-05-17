@@ -190,10 +190,16 @@ FastAPI + **ARQ + Redis** async job queue (threading kaldırıldı).
 
 `POST /api/auth/login` → PyJWT token (7 gün geçerli). Tüm `/api/dava` rotaları `Depends(require_auth)` ile korunur.
 
-- Test credentials: `jussi` / `jussi2026` (env: `TEST_PASSWORD`) — Aşama 4'te PostgreSQL'e taşınır
-- `JWT_SECRET` env değişkeni — `.env`'de tanımlı (varsayılan prod'da mutlaka değiştirilmeli)
+- **DB tabanlı auth:** `db.py` psycopg2 ThreadedConnectionPool — users, paddle_subscriptions, job_history tabloları
+- `check_login` → PostgreSQL'den kullanıcı doğrular; psycopg2 yoksa `jussi`/`TEST_PASSWORD` fallback
+- JWT payload'da `tier` alanı: `stajyer` / `solo_pro` / `buro_standard` / `buro_pro`
+- `require_auth` → str (username) döner — backward compat; `require_auth_info` → dict (sub+tier) döner
 - SSE endpoint Bearer header **ve** `?token=` query param'ı her ikisini kabul eder (EventSource header taşıyamaz)
-- Web form: `localStorage`'da `jussi_token` / `jussi_user` saklanır; Tauri'de `auth.bin` Store'da
+- Tauri Store'da `auth.bin` (token + username) ve `jussi_tier` (tier) saklanır
+- Admin endpoint: `POST /api/admin/kullanici`, `PATCH /api/admin/kullanici/{username}/tier`
+- Kullanıcı endpoint'leri: `GET /api/kullanici/ben` (kullanım istatistikleri), `GET /api/kullanici/gecmis`
+- Tier limitleri: stajyer=5, solo_pro=150, buro_standard=300, buro_pro=9999 dava/ay (429 HTTP)
+- Paddle webhook: `POST /api/paddle/webhook` — HMAC-SHA256 imza doğrulama, subscription event → tier güncelle
 
 #### KVKK Anonimleştirme — kvkk.py
 
@@ -349,11 +355,13 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
 - Dilekçe Kontrolü: Katman 1 (HMK prosedürel) + Katman 2 (Anti-Hakim + yargi-mcp stratejik)
 - Her modül PDF + Word çıktı
 
-**Aşama 4 — Abonelik Sistemi + Production Auth** (2–3 hafta)
-- PostgreSQL kullanıcı DB + tam JWT auth
-- Paddle entegrasyonu (Türkiye KDV otomatik)
-- Tier: Stajyer 300 TRY / Solo Pro 1.500 TRY / Büro Standard 4.500 TRY/seat / Büro Pro 6.000 TRY/seat
-- Kullanım takibi + dava geçmişi
+**✅ Aşama 4 — Abonelik Sistemi + Production Auth** — TAMAMLANDI (2026-05-17)
+- ✅ PostgreSQL kullanıcı DB + tam JWT auth (`db.py` — users, paddle_subscriptions, job_history)
+- ✅ Paddle webhook entegrasyonu — HMAC-SHA256 imza, subscription.activated/updated/cancelled → tier güncelle
+- ✅ 4 Tier: Stajyer (ücretsiz/5) / Solo Pro (1.500 TRY/150) / Büro Standard (4.500 TRY/300) / Büro Pro (6.000 TRY/∞)
+- ✅ Aylık kullanım takibi + 429 limit koruması; dava geçmişi kayıt
+- ✅ Frontend: Dashboard'da tier badge + AbonelikSekmesi (fiyatlandırma + kullanım göstergesi)
+- ⚠ VPS deploy: `docker-compose up -d --build` + admin kullanıcı oluşturma + Paddle Dashboard webhook ayarı YET YAPILMADI (kullanıcı yapacak)
 
 **Aşama 5 — Hukuki Uyum + Lansman** (2–3 hafta)
 - Her çıktıda disclaimer: "Bu taslak hukuki tavsiye değildir, avukat kontrolü zorunludur"
@@ -382,10 +390,10 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
 ### Hedef Kullanıcı — "Emre"
 Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + ChatGPT = 4.050 TRY/ay. Satış mesajı: "Jussi Solo Pro ile 1.500 TRY'ye aynı işi yapıyorsun, üstelik içtihat entegre."
 
-### Planlanan Mimari Eklemeler (Aşama 2+)
-- **PostgreSQL** — kullanıcı + abonelik DB
-- **Paddle** — abonelik + Türkiye KDV
-- **Tauri** — Windows .msi desktop shell, auto-updater
+### Mevcut Mimari (Aşama 4 sonrası)
+- **PostgreSQL** — ✅ users, paddle_subscriptions, job_history (`db.py`, docker-compose postgres servisi)
+- **Paddle** — ✅ webhook endpoint (`paddle.py`, `POST /api/paddle/webhook`); checkout linkleri Aşama 5'te aktif
+- **Tauri** — ✅ Windows .msi desktop shell; Aşama 5'te auto-updater eklenecek
 
 ---
 
