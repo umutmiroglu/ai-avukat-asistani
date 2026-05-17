@@ -918,6 +918,18 @@ export default function DilekceSekmesi() {
                     Yeni Dava
                 </button>
             </div>
+
+            {/* Disclaimer */}
+            <p style={{
+                marginTop: "1rem",
+                fontSize: "0.72rem",
+                color: "var(--muted)",
+                lineHeight: 1.5,
+                borderTop: "1px solid var(--border)",
+                paddingTop: "0.75rem",
+            }}>
+                ⚠ Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
+            </p>
         </div>
     );
 }

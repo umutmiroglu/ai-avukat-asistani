@@ -27,7 +27,7 @@ interface MaddeBilgi { kanun: string; ad: string; madde_no: number; metin: strin
 
 type Mod          = "metin" | "numara";
 type MahkemeTuru  = "yargitay" | "danistay" | "aym";
-type Gorunum      = "arama" | "koleksiyonlar";
+type Gorunum      = "arama" | "koleksiyonlar" | "toplu";
 
 interface Karar {
     esas_no: string; karar_no: string; daire: string;
@@ -328,7 +328,7 @@ export default function IctihatSekmesi() {
                     İçtihat Arama
                 </h2>
                 <div style={{ display: "flex", gap: "0.4rem" }}>
-                    {(["arama", "koleksiyonlar"] as Gorunum[]).map(g => (
+                    {(["arama", "koleksiyonlar", "toplu"] as Gorunum[]).map(g => (
                         <button
                             key={g}
                             onClick={() => setGorunum(g)}
@@ -341,7 +341,7 @@ export default function IctihatSekmesi() {
                                 fontSize: "0.78rem", cursor: "pointer", fontFamily: "Georgia, serif",
                             }}
                         >
-                            {g === "arama" ? "Arama" : `Koleksiyonlarım${koleksiyonlar.length ? ` (${koleksiyonlar.length})` : ""}`}
+                            {g === "arama" ? "Arama" : g === "koleksiyonlar" ? `Koleksiyonlarım${koleksiyonlar.length ? ` (${koleksiyonlar.length})` : ""}` : "Toplu Sorgu"}
                         </button>
                     ))}
                 </div>
@@ -741,6 +741,11 @@ export default function IctihatSekmesi() {
                 </>
             )}
 
+            {/* ── E38: Toplu Sorgu Görünümü ────────────────────────────────── */}
+            {gorunum === "toplu" && (
+                <TopluSorguPanel token={token ?? ""} apiBase={API_BASE} />
+            )}
+
             {/* Overlay'ler — popover kapatma */}
             {(atifPopover || kaydetPopover) && (
                 <div onClick={() => { setAtifPopover(null); setKaydetPopover(null); }} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
@@ -775,6 +780,256 @@ export default function IctihatSekmesi() {
                                 )}
                             </>
                         )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ── E38: Toplu Sorgu Paneli ────────────────────────────────────────────────────
+
+interface TopluSorguSatir {
+    esas_no: string;
+    karar_no: string;
+    daire: string;
+    karar_tarihi: string;
+    ozet: string;
+    orijinal_link: string;
+    hata: string;
+}
+
+interface TopluSorguDurum {
+    durum: "isleniyor" | "tamamlandi" | "hata" | null;
+    toplam: number;
+    tamamlanan: number;
+    sonuclar: TopluSorguSatir[];
+    jobId: string | null;
+    adimlar: string[];
+}
+
+function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string }) {
+    const [girdi, setGirdi] = useState("");
+    const [daire, setDaire] = useState("");
+    const [yukl, setYukl] = useState(false);
+    const [durum, setDurum] = useState<TopluSorguDurum>({
+        durum: null, toplam: 0, tamamlanan: 0, sonuclar: [], jobId: null, adimlar: [],
+    });
+    const esRef = useRef<EventSource | null>(null);
+
+    const esaslariAyristir = (metin: string): string[] => {
+        return metin
+            .split(/[\n,;]+/)
+            .map(s => s.trim())
+            .filter(s => /^\d{4}\/\d+$/.test(s));
+    };
+
+    const gecerliSayi = esaslariAyristir(girdi).length;
+
+    const sorguyuBaslat = async () => {
+        const esas_numaralari = esaslariAyristir(girdi);
+        if (esas_numaralari.length === 0) return;
+
+        setYukl(true);
+        setDurum({ durum: "isleniyor", toplam: esas_numaralari.length, tamamlanan: 0, sonuclar: [], jobId: null, adimlar: [] });
+        esRef.current?.close();
+
+        try {
+            const res = await fetch(`${apiBase}/api/ictihat/toplu`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ esas_numaralari, daire: daire || null }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ detail: "Bilinmeyen hata" }));
+                setDurum(d => ({ ...d, durum: "hata", adimlar: [...d.adimlar, `Hata: ${err.detail}`] }));
+                setYukl(false);
+                return;
+            }
+            const data = await res.json();
+            const jobId: string = data.job_id;
+            setDurum(d => ({ ...d, jobId }));
+
+            const es = new EventSource(`${apiBase}/api/ictihat/toplu/${jobId}/events?token=${token}`);
+            esRef.current = es;
+
+            es.addEventListener("adim", (e) => {
+                setDurum(d => ({ ...d, adimlar: [...d.adimlar, e.data] }));
+                // tamamlanan sayısını adım mesajından çıkar: "[3/10] ..."
+                const m = e.data.match(/^\[(\d+)\/(\d+)\]/);
+                if (m) {
+                    setDurum(d => ({ ...d, tamamlanan: parseInt(m[1]), toplam: parseInt(m[2]) }));
+                }
+            });
+
+            es.addEventListener("bitti", async () => {
+                es.close();
+                esRef.current = null;
+                const r2 = await fetch(`${apiBase}/api/ictihat/toplu/${jobId}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const sonuc = await r2.json();
+                setDurum(d => ({ ...d, durum: "tamamlandi", sonuclar: sonuc.sonuclar ?? [], tamamlanan: sonuc.tamamlanan, toplam: sonuc.toplam }));
+                setYukl(false);
+            });
+
+            es.addEventListener("hata", (e) => {
+                es.close();
+                esRef.current = null;
+                setDurum(d => ({ ...d, durum: "hata", adimlar: [...d.adimlar, `SSE hatası: ${e.data}`] }));
+                setYukl(false);
+            });
+
+            es.onerror = () => {
+                es.close();
+                esRef.current = null;
+                setDurum(d => {
+                    if (d.durum === "isleniyor") return { ...d, durum: "hata", adimlar: [...d.adimlar, "Bağlantı kesildi."] };
+                    return d;
+                });
+                setYukl(false);
+            };
+        } catch (e) {
+            setDurum(d => ({ ...d, durum: "hata", adimlar: [...d.adimlar, String(e)] }));
+            setYukl(false);
+        }
+    };
+
+    const csvIndir = () => {
+        if (!durum.jobId) return;
+        const a = document.createElement("a");
+        a.href = `${apiBase}/api/ictihat/toplu/${durum.jobId}/csv`;
+        a.setAttribute("download", "");
+        // Bearer token query param üzerinden geçilir (indirme için)
+        a.href += `?token=${token}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    };
+
+    const ilerlemePct = durum.toplam > 0 ? Math.round((durum.tamamlanan / durum.toplam) * 100) : 0;
+
+    return (
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            {/* Giriş */}
+            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px", padding: "1.25rem" }}>
+                <p style={{ fontSize: "0.7rem", color: "var(--gold)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.75rem" }}>
+                    Toplu Esas Numarası Sorgulama
+                </p>
+                <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: "0.75rem" }}>
+                    Her satıra bir esas numarası girin (YYYY/NNNN formatı). Virgül veya noktalı virgülle de ayırabilirsiniz. En fazla 50 sorgu.
+                </p>
+                <textarea
+                    style={{ ...{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "6px", color: "var(--text)", fontFamily: "monospace", fontSize: "0.85rem", padding: "0.75rem", resize: "vertical", minHeight: "120px", boxSizing: "border-box" } }}
+                    placeholder={"2024/1234\n2023/5678\n2025/999"}
+                    value={girdi}
+                    onChange={e => setGirdi(e.target.value)}
+                    disabled={yukl}
+                />
+                <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginTop: "0.75rem", flexWrap: "wrap" }}>
+                    <select
+                        value={daire}
+                        onChange={e => setDaire(e.target.value)}
+                        disabled={yukl}
+                        style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "5px", color: daire ? "var(--text)" : "var(--muted)", fontSize: "0.8rem", padding: "0.35rem 0.5rem" }}
+                    >
+                        <option value="">Tüm Daireler</option>
+                        {DAIRELER.filter(Boolean).map(d => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                    <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                        {gecerliSayi > 0 ? `${gecerliSayi} geçerli esas no` : "Henüz geçerli no yok"}
+                    </span>
+                    <button
+                        onClick={sorguyuBaslat}
+                        disabled={yukl || gecerliSayi === 0}
+                        style={{ padding: "0.45rem 1.2rem", background: yukl || gecerliSayi === 0 ? "transparent" : "var(--gold)", color: yukl || gecerliSayi === 0 ? "var(--muted)" : "#0f1117", border: `1px solid ${yukl || gecerliSayi === 0 ? "var(--border)" : "var(--gold)"}`, borderRadius: "5px", fontSize: "0.8rem", fontWeight: 600, cursor: yukl || gecerliSayi === 0 ? "not-allowed" : "pointer" }}
+                    >
+                        {yukl ? "Sorgulanıyor…" : "Toplu Sorgula"}
+                    </button>
+                </div>
+            </div>
+
+            {/* İlerleme */}
+            {durum.durum === "isleniyor" && (
+                <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px", padding: "1rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.5rem" }}>
+                        <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>İlerleme</span>
+                        <span style={{ fontSize: "0.78rem", color: "var(--gold)" }}>{durum.tamamlanan}/{durum.toplam}</span>
+                    </div>
+                    <div style={{ height: "6px", background: "var(--bg)", borderRadius: "3px", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${ilerlemePct}%`, background: "var(--gold)", borderRadius: "3px", transition: "width 0.4s" }} />
+                    </div>
+                    {durum.adimlar.length > 0 && (
+                        <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.5rem" }}>
+                            {durum.adimlar[durum.adimlar.length - 1]}
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {/* Hata */}
+            {durum.durum === "hata" && (
+                <div style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.3)", borderRadius: "8px", padding: "0.75rem 1rem" }}>
+                    <p style={{ fontSize: "0.82rem", color: "#f87171" }}>Sorgu sırasında hata oluştu.</p>
+                    {durum.adimlar.length > 0 && <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.25rem" }}>{durum.adimlar[durum.adimlar.length - 1]}</p>}
+                </div>
+            )}
+
+            {/* Sonuçlar */}
+            {durum.durum === "tamamlandi" && durum.sonuclar.length > 0 && (
+                <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px", padding: "1.25rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                        <p style={{ fontSize: "0.7rem", color: "var(--gold)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                            Sonuçlar — {durum.sonuclar.filter(s => !s.hata).length}/{durum.sonuclar.length} Bulundu
+                        </p>
+                        <button
+                            onClick={csvIndir}
+                            style={{ padding: "0.3rem 0.8rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "5px", color: "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}
+                            onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(201,168,76,0.5)"; e.currentTarget.style.color = "var(--gold)"; }}
+                            onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--muted)"; }}
+                        >
+                            CSV İndir
+                        </button>
+                    </div>
+                    <div style={{ overflowX: "auto" }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" }}>
+                            <thead>
+                                <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                                    {["Esas No", "Daire", "Karar Tarihi", "Özet", ""].map(h => (
+                                        <th key={h} style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--muted)", fontWeight: 500, whiteSpace: "nowrap" }}>{h}</th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {durum.sonuclar.map((s, i) => (
+                                    <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                                        <td style={{ padding: "0.5rem 0.75rem", color: s.hata ? "#f87171" : "var(--text)", fontFamily: "monospace", whiteSpace: "nowrap" }}>
+                                            {s.esas_no}
+                                        </td>
+                                        <td style={{ padding: "0.5rem 0.75rem", color: "var(--text)", whiteSpace: "nowrap" }}>
+                                            {s.hata ? <span style={{ color: "#f87171", fontSize: "0.72rem" }}>— Bulunamadı</span> : s.daire}
+                                        </td>
+                                        <td style={{ padding: "0.5rem 0.75rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                                            {s.karar_tarihi || "—"}
+                                        </td>
+                                        <td style={{ padding: "0.5rem 0.75rem", color: "var(--text)", maxWidth: "320px" }}>
+                                            {s.hata
+                                                ? <span style={{ color: "#f87171", fontSize: "0.72rem" }}>{s.hata}</span>
+                                                : <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.ozet}</span>
+                                            }
+                                        </td>
+                                        <td style={{ padding: "0.5rem 0.75rem", whiteSpace: "nowrap" }}>
+                                            {s.orijinal_link && (
+                                                <a href={s.orijinal_link} target="_blank" rel="noreferrer"
+                                                    style={{ color: "var(--gold)", fontSize: "0.72rem", textDecoration: "none" }}>
+                                                    Kaynak ↗
+                                                </a>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             )}

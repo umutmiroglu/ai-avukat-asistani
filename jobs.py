@@ -142,6 +142,114 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
         await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
 
 
+async def process_toplu_sorgu(
+    ctx, job_id: str, esas_numaralari: list[str], daire: str | None
+) -> None:
+    """
+    Birden fazla esas numarasını sırayla Yargıtay'da sorgular.
+    Her sonuç Redis hash'e eklenir; SSE ilerleme mesajları list'e yazılır.
+    """
+    r = ctx["redis"]
+    loop = asyncio.get_running_loop()
+
+    async def adim_ekle(mesaj: str) -> None:
+        await r.rpush(f"toplu:{job_id}:adimlar", mesaj)
+
+    try:
+        from moduller.ictihat_motoru.yargi_arama import emsal_getir
+
+        def _no_ayristir_lokal(no: str):
+            import re as _re
+            eslesme = _re.match(r"^(\d{4})/(\d+)(?:-(\d+))?$", no.strip())
+            if not eslesme:
+                return None, None, None
+            return eslesme.group(1), eslesme.group(2), eslesme.group(3)
+
+        sonuclar: list[dict] = []
+        toplam = len(esas_numaralari)
+
+        for i, esas_no in enumerate(esas_numaralari, 1):
+            await adim_ekle(f"[{i}/{toplam}] Sorgulanıyor: {esas_no}")
+
+            yil, ilk, _ = _no_ayristir_lokal(esas_no)
+            if not yil or not ilk:
+                sonuclar.append({
+                    "esas_no": esas_no,
+                    "karar_no": "", "daire": "", "karar_tarihi": "",
+                    "ozet": "", "orijinal_link": "",
+                    "hata": "Esas numarası 'YYYY/NNNN' formatında değil.",
+                })
+                await r.hset(f"toplu:{job_id}", "tamamlanan", str(i))
+                continue
+
+            kwargs = {
+                "sorgu": "",
+                "daire": daire or None,
+                "esas_yil": yil,
+                "esas_ilk_sira": ilk,
+                "esas_son_sira": ilk,
+                "sayfa_boyutu": 3,
+                "sikilastirma": False,
+            }
+
+            try:
+                rapor = await loop.run_in_executor(
+                    None, lambda kw=kwargs: emsal_getir(**kw)
+                )
+
+                if rapor.get("ok") and rapor.get("kararlar"):
+                    k = rapor["kararlar"][0]
+                    sonuclar.append({
+                        "esas_no":       k.get("esas_no", esas_no),
+                        "karar_no":      k.get("karar_no", ""),
+                        "daire":         k.get("daire", ""),
+                        "karar_tarihi":  k.get("karar_tarihi", ""),
+                        "ozet":          k.get("ozet", ""),
+                        "orijinal_link": k.get("orijinal_link", ""),
+                        "hata":          "",
+                    })
+                else:
+                    sonuclar.append({
+                        "esas_no": esas_no,
+                        "karar_no": "", "daire": "", "karar_tarihi": "",
+                        "ozet": "", "orijinal_link": "",
+                        "hata": rapor.get("hata") or "Karar bulunamadı.",
+                    })
+            except Exception as exc:
+                sonuclar.append({
+                    "esas_no": esas_no,
+                    "karar_no": "", "daire": "", "karar_tarihi": "",
+                    "ozet": "", "orijinal_link": "",
+                    "hata": f"{type(exc).__name__}: {exc}",
+                })
+
+            await r.hset(f"toplu:{job_id}", "tamamlanan", str(i))
+
+        await r.hset(
+            f"toplu:{job_id}",
+            mapping={
+                "durum": "tamamlandi",
+                "sonuclar": json.dumps(sonuclar, ensure_ascii=False),
+                "bitis": datetime.now(timezone.utc).isoformat(),
+                "hata": "",
+            },
+        )
+        await r.expire(f"toplu:{job_id}", 86400 * 7)
+        await r.expire(f"toplu:{job_id}:adimlar", 86400 * 7)
+
+    except Exception as e:
+        await r.hset(
+            f"toplu:{job_id}",
+            mapping={
+                "durum": "hata",
+                "hata": str(e),
+                "bitis": datetime.now(timezone.utc).isoformat(),
+            },
+        )
+        await r.expire(f"toplu:{job_id}", 86400 * 7)
+        await r.expire(f"toplu:{job_id}:adimlar", 86400 * 7)
+
+
 async def bildirim_kontrol(ctx) -> None:
     """
     ARQ cron job — dakikada bir çalışır.
@@ -187,7 +295,7 @@ async def bildirim_kontrol(ctx) -> None:
 
 
 class WorkerSettings:
-    functions = [process_job]
+    functions = [process_job, process_toplu_sorgu]
     cron_jobs = [
         cron(bildirim_kontrol, minute=set(range(60)))  # her dakika
     ]

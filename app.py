@@ -60,6 +60,7 @@ import dava_kasasi_db as _dkdb
 import politika_db as _pdb
 import uslup_db as _udb
 import db as _db
+import finans_db as _fdb
 
 _UPLOADS = pathlib.Path("uploads")
 
@@ -83,6 +84,7 @@ async def lifespan(app: FastAPI):
     _dkdb.init_db()
     _pdb.init_db()
     _udb.init_db()
+    _fdb.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
@@ -404,6 +406,16 @@ def dava_pdf(job_id: str, request: Request, _: str = Depends(require_auth)):
         _set_font(size=9)
         _yaz(icerik)
         pdf.ln(4)
+
+    # Disclaimer
+    pdf.ln(6)
+    _set_font(size=8)
+    pdf.set_text_color(120, 120, 120)
+    _yaz(
+        "Bu taslak hukuki tavsiye niteliği taşımamaktadır. "
+        "Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur."
+    )
+    pdf.set_text_color(0, 0, 0)
 
     pdf_bytes = bytes(pdf.output())
     return StreamingResponse(
@@ -825,6 +837,159 @@ def asistan_sohbet(girdi: SohbetGirdi, _: str = Depends(require_auth)):
         raise HTTPException(status_code=502, detail=f"LLM hatası: {e}")
 
     return {"cevap": cevap}
+
+
+# ── E38: Toplu UYAP Evrak Sorgulama ───────────────────────────────────────────
+
+class TopluSorguGirdi(BaseModel):
+    esas_numaralari: list[str]   # ["2024/1234", "2023/5678", ...]
+    daire: Optional[str] = None
+
+
+@app.post("/api/ictihat/toplu")
+async def ictihat_toplu_basla(
+    girdi: TopluSorguGirdi,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    """Birden fazla esas numarası için toplu Yargıtay sorgusu başlatır."""
+    if not ICTIHAT_MEVCUT:
+        raise HTTPException(status_code=503, detail="İçtihat modülü yüklü değil.")
+
+    esas_numaralari = [n.strip() for n in girdi.esas_numaralari if n.strip()]
+    if not esas_numaralari:
+        raise HTTPException(status_code=400, detail="En az bir esas numarası gerekli.")
+    if len(esas_numaralari) > 50:
+        raise HTTPException(status_code=400, detail="Tek sorguda en fazla 50 esas numarası girilebilir.")
+
+    job_id = str(uuid.uuid4())
+    r = request.app.state.redis
+    await r.hset(
+        f"toplu:{job_id}",
+        mapping={
+            "durum": "isleniyor",
+            "baslangic": datetime.now(timezone.utc).isoformat(),
+            "bitis": "",
+            "toplam": len(esas_numaralari),
+            "tamamlanan": "0",
+            "sonuclar": "[]",
+            "hata": "",
+        },
+    )
+    await r.expire(f"toplu:{job_id}", 86400 * 7)
+
+    arq_pool = request.app.state.arq
+    await arq_pool.enqueue_job(
+        "process_toplu_sorgu", job_id, esas_numaralari, girdi.daire
+    )
+
+    return {"job_id": job_id, "toplam": len(esas_numaralari), "durum": "isleniyor"}
+
+
+@app.get("/api/ictihat/toplu/{job_id}")
+async def ictihat_toplu_durum(job_id: str, request: Request, _: str = Depends(require_auth)):
+    """Toplu sorgu işinin durumunu ve (tamamlandıysa) sonuçları döner."""
+    r = request.app.state.redis
+    job = await r.hgetall(f"toplu:{job_id}")
+    if not job:
+        raise HTTPException(status_code=404, detail="Sorgu bulunamadı.")
+
+    sonuclar = []
+    try:
+        sonuclar = json.loads(job.get("sonuclar", "[]"))
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    return {
+        "durum":      job.get("durum", "bilinmiyor"),
+        "toplam":     int(job.get("toplam", 0)),
+        "tamamlanan": int(job.get("tamamlanan", 0)),
+        "sonuclar":   sonuclar,
+        "hata":       job.get("hata", ""),
+    }
+
+
+@app.get("/api/ictihat/toplu/{job_id}/events")
+async def ictihat_toplu_events(
+    job_id: str, request: Request, token: Optional[str] = None
+):
+    """SSE — toplu sorgu ilerlemesini gerçek zamanlı aktarır."""
+    raw_token = token
+    if raw_token is None:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            raw_token = auth_header[7:]
+    if raw_token is None:
+        raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
+    verify_token(raw_token)
+
+    r = request.app.state.redis
+
+    async def generator():
+        gonderilen = 0
+        while True:
+            if await request.is_disconnected():
+                return
+
+            adimlar = await r.lrange(f"toplu:{job_id}:adimlar", gonderilen, -1)
+            for adim in adimlar:
+                yield {"event": "adim", "data": adim}
+                gonderilen += 1
+
+            durum = await r.hget(f"toplu:{job_id}", "durum")
+            if durum is None:
+                yield {"event": "hata", "data": "Sorgu bulunamadı"}
+                return
+            if durum != "isleniyor":
+                tamamlanan = await r.hget(f"toplu:{job_id}", "tamamlanan")
+                toplam     = await r.hget(f"toplu:{job_id}", "toplam")
+                yield {"event": "bitti", "data": json.dumps({"durum": durum, "tamamlanan": tamamlanan, "toplam": toplam})}
+                return
+
+            await asyncio.sleep(1)
+
+    return EventSourceResponse(generator())
+
+
+@app.get("/api/ictihat/toplu/{job_id}/csv")
+def ictihat_toplu_csv(job_id: str, request: Request, _: str = Depends(require_auth)):
+    """Toplu sorgu sonuçlarını CSV olarak indirir."""
+    r = request.app.state.redis_sync
+    job = r.hgetall(f"toplu:{job_id}")
+    if not job:
+        raise HTTPException(status_code=404, detail="Sorgu bulunamadı.")
+    if job.get("durum") != "tamamlandi":
+        raise HTTPException(status_code=409, detail="Sorgu henüz tamamlanmadı.")
+
+    try:
+        sonuclar = json.loads(job.get("sonuclar", "[]"))
+    except (json.JSONDecodeError, TypeError):
+        sonuclar = []
+
+    import csv as _csv
+    output = io.StringIO()
+    yazar = _csv.DictWriter(
+        output,
+        fieldnames=["esas_no", "karar_no", "daire", "karar_tarihi", "ozet", "orijinal_link", "hata"],
+    )
+    yazar.writeheader()
+    for satir in sonuclar:
+        yazar.writerow({
+            "esas_no":       satir.get("esas_no", ""),
+            "karar_no":      satir.get("karar_no", ""),
+            "daire":         satir.get("daire", ""),
+            "karar_tarihi":  satir.get("karar_tarihi", ""),
+            "ozet":          satir.get("ozet", "")[:200],
+            "orijinal_link": satir.get("orijinal_link", ""),
+            "hata":          satir.get("hata", ""),
+        })
+
+    csv_bytes = output.getvalue().encode("utf-8-sig")  # BOM — Excel uyumu
+    return StreamingResponse(
+        io.BytesIO(csv_bytes),
+        media_type="text/csv; charset=utf-8-sig",
+        headers={"Content-Disposition": f"attachment; filename=toplu-sorgu-{job_id[:8]}.csv"},
+    )
 
 
 # ── B9: Koleksiyonlar (Klasörleme) + Manuel Not ────────────────────────────────
@@ -2681,6 +2846,154 @@ async def mobil_takvim_sil(
     if not silindi:
         raise HTTPException(status_code=404, detail="Duruşma bulunamadı.")
     return {"durum": "silindi"}
+
+
+# ── E39: Büro Finans & Ön Muhasebe ──────────────────────────────────────────
+
+class MuvekkliGirdi(BaseModel):
+    ad_soyad: str
+    telefon: str = ""
+    email: str = ""
+    notlar: str = ""
+
+
+class GelirGirdi(BaseModel):
+    dava_adi: str
+    toplam_ucret: float
+    muvekkil_id: str = ""
+    dava_turu: str = ""
+    tahsil_edilen: float = 0.0
+    durum: str = "beklemede"
+    notlar: str = ""
+
+
+class GelirGuncelle(BaseModel):
+    dava_adi: Optional[str] = None
+    toplam_ucret: Optional[float] = None
+    muvekkil_id: Optional[str] = None
+    dava_turu: Optional[str] = None
+    tahsil_edilen: Optional[float] = None
+    durum: Optional[str] = None
+    notlar: Optional[str] = None
+
+
+class GiderGirdi(BaseModel):
+    tur: str
+    tutar: float
+    tarih: str
+    muvekkil_id: str = ""
+    aciklama: str = ""
+    fatura_var: bool = False
+
+
+class GiderGuncelle(BaseModel):
+    tur: Optional[str] = None
+    tutar: Optional[float] = None
+    tarih: Optional[str] = None
+    muvekkil_id: Optional[str] = None
+    aciklama: Optional[str] = None
+    fatura_var: Optional[bool] = None
+
+
+@app.get("/api/finans/muvekkiller")
+def finans_muvekkiller_listele(kullanici: str = Depends(require_auth)):
+    return _fdb.muvekkilleri_listele(kullanici)
+
+
+@app.post("/api/finans/muvekkiller", status_code=201)
+def finans_muvekkil_olustur(girdi: MuvekkliGirdi, kullanici: str = Depends(require_auth)):
+    return _fdb.muvekkil_olustur(
+        kullanici, girdi.ad_soyad, girdi.telefon, girdi.email, girdi.notlar
+    )
+
+
+@app.put("/api/finans/muvekkiller/{muvekkil_id}")
+def finans_muvekkil_guncelle(
+    muvekkil_id: str, girdi: MuvekkliGirdi, kullanici: str = Depends(require_auth)
+):
+    guncellendi = _fdb.muvekkil_guncelle(
+        kullanici, muvekkil_id,
+        ad_soyad=girdi.ad_soyad, telefon=girdi.telefon,
+        email=girdi.email, notlar=girdi.notlar,
+    )
+    if not guncellendi:
+        raise HTTPException(status_code=404, detail="Müvekkil bulunamadı.")
+    return {"durum": "guncellendi"}
+
+
+@app.delete("/api/finans/muvekkiller/{muvekkil_id}", status_code=204)
+def finans_muvekkil_sil(muvekkil_id: str, kullanici: str = Depends(require_auth)):
+    if not _fdb.muvekkil_sil(kullanici, muvekkil_id):
+        raise HTTPException(status_code=404, detail="Müvekkil bulunamadı.")
+
+
+@app.get("/api/finans/gelirler")
+def finans_gelirleri_listele(kullanici: str = Depends(require_auth)):
+    return _fdb.gelirleri_listele(kullanici)
+
+
+@app.post("/api/finans/gelirler", status_code=201)
+def finans_gelir_olustur(girdi: GelirGirdi, kullanici: str = Depends(require_auth)):
+    return _fdb.gelir_olustur(
+        kullanici, girdi.dava_adi, girdi.toplam_ucret,
+        girdi.muvekkil_id, girdi.dava_turu,
+        girdi.tahsil_edilen, girdi.durum, girdi.notlar,
+    )
+
+
+@app.put("/api/finans/gelirler/{gelir_id}")
+def finans_gelir_guncelle(
+    gelir_id: str, girdi: GelirGuncelle, kullanici: str = Depends(require_auth)
+):
+    alanlar = {k: v for k, v in girdi.model_dump().items() if v is not None}
+    if not _fdb.gelir_guncelle(kullanici, gelir_id, **alanlar):
+        raise HTTPException(status_code=404, detail="Gelir kaydı bulunamadı.")
+    return {"durum": "guncellendi"}
+
+
+@app.delete("/api/finans/gelirler/{gelir_id}", status_code=204)
+def finans_gelir_sil(gelir_id: str, kullanici: str = Depends(require_auth)):
+    if not _fdb.gelir_sil(kullanici, gelir_id):
+        raise HTTPException(status_code=404, detail="Gelir kaydı bulunamadı.")
+
+
+@app.get("/api/finans/giderler")
+def finans_giderleri_listele(kullanici: str = Depends(require_auth)):
+    return _fdb.giderleri_listele(kullanici)
+
+
+@app.post("/api/finans/giderler", status_code=201)
+def finans_gider_olustur(girdi: GiderGirdi, kullanici: str = Depends(require_auth)):
+    return _fdb.gider_olustur(
+        kullanici, girdi.tur, girdi.tutar, girdi.tarih,
+        girdi.muvekkil_id, girdi.aciklama, girdi.fatura_var,
+    )
+
+
+@app.put("/api/finans/giderler/{gider_id}")
+def finans_gider_guncelle(
+    gider_id: str, girdi: GiderGuncelle, kullanici: str = Depends(require_auth)
+):
+    alanlar = {k: v for k, v in girdi.model_dump().items() if v is not None}
+    if not _fdb.gider_guncelle(kullanici, gider_id, **alanlar):
+        raise HTTPException(status_code=404, detail="Gider kaydı bulunamadı.")
+    return {"durum": "guncellendi"}
+
+
+@app.delete("/api/finans/giderler/{gider_id}", status_code=204)
+def finans_gider_sil(gider_id: str, kullanici: str = Depends(require_auth)):
+    if not _fdb.gider_sil(kullanici, gider_id):
+        raise HTTPException(status_code=404, detail="Gider kaydı bulunamadı.")
+
+
+@app.get("/api/finans/rapor")
+def finans_rapor(kullanici: str = Depends(require_auth)):
+    return _fdb.rapor_ozet(kullanici)
+
+
+@app.get("/api/finans/gider-turleri")
+def finans_gider_turleri():
+    return _fdb.GIDER_TURLERI
 
 
 @app.get("/", response_class=HTMLResponse)

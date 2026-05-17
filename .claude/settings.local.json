@@ -82,7 +82,18 @@
       "Bash(npm run:*)",
       "Bash(git fetch:*)",
       "Bash(git stash:*)",
-      "Bash(git rebase:*)"
+      "Bash(git rebase:*)",
+      "Bash(git pull *)",
+      "Bash(node_modules/.bin/tsc --noEmit)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(curl *)",
+      "Bash(git *)",
+      "Bash(python3 -c \"import finans_db; finans_db.init_db\\(\\); r = finans_db.rapor_ozet\\('test'\\); print\\('OK — muvekkil:', r['muvekkil_sayisi'], 'net_kar:', r['net_kar']\\)\")",
+      "Bash(python3 -m pytest tests/test_toplu_sorgu.py -v)",
+      "Read(//Users/asliozdemir/.venv/**)",
+      "Read(//usr/local/bin/**)",
+      "Read(//opt/**)"
     ]
   }
 }

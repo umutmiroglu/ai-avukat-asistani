@@ -364,11 +364,11 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
 - ⚠ VPS deploy: `docker-compose up -d --build` + admin kullanıcı oluşturma + Paddle Dashboard webhook ayarı YET YAPILMADI (kullanıcı yapacak)
 
 **Aşama 5 — Hukuki Uyum + Lansman** (2–3 hafta)
-- Her çıktıda disclaimer: "Bu taslak hukuki tavsiye değildir, avukat kontrolü zorunludur"
-- KVKK aydınlatma metni + gizlilik politikası
-- Avukatlık Kanunu md. 35 hukuki görüş (zorunlu)
-- Onboarding flow + Windows kod imzalama araştırması (EV sertifika ~$300-500/yıl)
-- İlk 10 kullanıcı (en az 5'i ödeme yapıyor)
+- ✅ Her çıktıda disclaimer: "Bu taslak hukuki tavsiye değildir, avukat kontrolü zorunludur" (PDF/DOCX/frontend)
+- ✅ KVKK aydınlatma metni + Avukatlık Kanunu md.35 uyarısı — `OnboardingModal.tsx` (3 adımlı wizard, localStorage flag)
+- ✅ Onboarding flow — ilk girişte otomatik gösterilir; footer'dan "KVKK Aydınlatma" ve "Hukuki Uyarı" linkleri her zaman erişilebilir
+- ☐ Windows kod imzalama araştırması (EV sertifika ~$300-500/yıl)
+- ☐ İlk 10 kullanıcı (en az 5'i ödeme yapıyor)
 
 ### 5 Modül
 1. **Dilekçe Oluşturucu** — 4 fazlı adversarial pipeline (mevcut) + domain hakimler (6 alan) + İçtihat Agenti (query rewriting + cross-encoder reranking)
@@ -474,8 +474,8 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 | 35 | **UYAP Chrome Extension** | ✅ TAMAMLANDI — `chrome-extension/` dizini, Manifest V3, content.js + background.js + popup, `/api/kasam/uyap-aktar` endpoint, 42 test |
 | 36 | **Mobil Uygulama ve Push Notification** | 🔄 DEVAM EDİYOR (aşağıya bak) |
 | 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ⚪ Başlanmadı — E36 Flutter tamamlandıktan sonra |
-| 38 | **Toplu UYAP Evrak Sorgulama** | ⚪ Başlanmadı |
-| 39 | **Büro Finans ve Ön Muhasebe** | ⚪ Başlanmadı |
+| 38 | **Toplu UYAP Evrak Sorgulama** | ✅ TAMAMLANDI (2026-05-17) — 4 endpoint, ARQ job, SSE ilerleme, CSV export, IctihatSekmesi "Toplu Sorgu" sekmesi, 10 test |
+| 39 | **Büro Finans ve Ön Muhasebe** | ✅ TAMAMLANDI (2026-05-17) — `finans_db.py` SQLite, 13 endpoint, `FinansSekmesi.tsx` 4 alt sekme |
 
 #### E36 — Mobil Uygulama Detayı
 
@@ -498,3 +498,60 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - `FIREBASE_KEY_PATH=/path/to/serviceAccountKey.json` → VPS `.env`'e ekle
 - `docker-compose restart worker` — bildirim cron job worker'da çalışır
 - Tarihler UTC ISO-8601 olarak gönderilmeli: `2026-06-15T09:00:00` (offset yok)
+
+#### E38 — Toplu UYAP Evrak Sorgulama — ✅ TAMAMLANDI (2026-05-17)
+
+**Backend (`app.py`):**
+- `POST /api/ictihat/toplu` — `{"esas_numaralari": [...], "daire": null}`, max 50 numara, ARQ job enqueue eder
+- `GET /api/ictihat/toplu/{job_id}` — job durumu (`isleniyor` / `tamamlandi` / `hata`) + sonuç listesi
+- `GET /api/ictihat/toplu/{job_id}/events` — SSE ilerleme akışı (`adim` / `bitti` eventleri); Bearer header + `?token=` query param destekler
+- `GET /api/ictihat/toplu/{job_id}/csv` — tamamlanmış sorguyu UTF-8 BOM CSV olarak indirir (Excel uyumlu)
+- Redis key prefix: `toplu:{job_id}` (dava job'larından `job:{job_id}` ayrı)
+
+**Worker (`jobs.py`):**
+- `process_toplu_sorgu(ctx, job_id, esas_numaralari, daire)` — her esas no için `emsal_getir()` çağırır
+- Geçersiz format (`YYYY/NNNN` dışı) ve bulunamayan kararlar için `hata` alanı doldurulur, job yine `tamamlandi` biter
+- SSE adım mesajı formatı: `[3/10] Sorgulanıyor: 2024/1234`
+- `WorkerSettings.functions`'a eklendi
+
+**Frontend (`desktop/src/IctihatSekmesi.tsx`):**
+- `type Gorunum` tipine `"toplu"` eklendi
+- Tab barına **Toplu Sorgu** sekmesi eklendi (Arama / Koleksiyonlarım / Toplu Sorgu)
+- Yeni `TopluSorguPanel` bileşeni (dosya sonunda):
+  - Textarea: her satır/virgül/noktalı virgülle ayrılmış esas numaraları
+  - Daire filtresi (opsiyonel, tüm daireler varsayılan)
+  - Geçerli numara sayısı göstergesi (`X geçerli esas no`)
+  - Progress bar + son adım mesajı (SSE tabanlı)
+  - Sonuç tablosu: Esas No / Daire / Karar Tarihi / Özet / Kaynak linki
+  - Bulunamayan kayıtlarda kırmızı hata mesajı
+  - **CSV İndir** butonu (tamamlanınca aktif)
+
+**Testler (`tests/test_toplu_sorgu.py`, 10 test):**
+- `test_toplu_basla_bos_liste` — boş liste 400
+- `test_toplu_basla_limit_asimi` — 51 numara 400
+- `test_toplu_basla_basarili` — job_id döner
+- `test_toplu_basla_auth_olmadan` — 401
+- `test_toplu_durum_404` — olmayan job 404
+- `test_toplu_durum_tamamlandi` — sonuç yapısı doğrulanır
+- `test_toplu_csv_isleniyor` — henüz bitmemiş job 409
+- `test_toplu_csv_tamamlandi` — CSV içeriği + BOM doğrulanır
+- `test_process_toplu_sorgu_gecersiz_format` — geçersiz numaralar hata alanı doldurur
+- `test_process_toplu_sorgu_bulunamadi` — 0 sonuç → hata alanı
+
+#### E39 — Büro Finans & Ön Muhasebe — ✅ TAMAMLANDI (2026-05-17)
+
+**Backend:**
+- `finans_db.py` — SQLite (`finans.db`), 3 tablo: `muvekkiller`, `gelirler`, `giderler`
+- `finans_db.init_db()` — `app.py` lifespan'e eklendi
+- 13 endpoint: `GET/POST/PUT/DELETE /api/finans/muvekkiller/{id}`, `/api/finans/gelirler/{id}`, `/api/finans/giderler/{id}`, `GET /api/finans/rapor`, `GET /api/finans/gider-turleri`
+- `rapor_ozet()` — tahsilat oranı, net kâr, bekleyen alacak, aylık gelir/gider breakdown (12 ay)
+- 8 gider türü: `mahkeme_harci`, `tebligat`, `bilirkisi`, `fotokopi`, `posta`, `tercume`, `yol_konaklama`, `diger`
+- Gelir durumları: `beklemede` / `kismi` / `tahsil_edildi` / `iptal`
+
+**Frontend — `desktop/src/FinansSekmesi.tsx`:**
+- 4 alt sekme: **Rapor** / **Müvekkiller** / **Gelirler** / **Giderler**
+- Rapor: 7 istatistik kartı + aylık özet tablosu (gelir/tahsilat/gider yan yana)
+- Müvekkiller: ekle/düzenle/sil + dava sayısı + tahsilat özeti listesi
+- Gelirler: vekalet ücreti takibi, durum badge (renkli), müvekkil bağlantısı, tablo görünümü
+- Giderler: tür seçici, tarih, fatura var/yok, müvekkil bağlantısı, toplam satırı
+- `Dashboard.tsx`: "Finans" sekmesi eklendi (Kasam–Abonelik arası)
