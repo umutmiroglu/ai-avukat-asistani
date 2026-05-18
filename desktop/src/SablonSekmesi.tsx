@@ -194,7 +194,7 @@ export default function SablonSekmesi() {
                 <p style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: "1.5rem" }}>
                     Şablon seçin, formu doldurun — Jussi belgeyi saniyeler içinde üretir.
                 </p>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.875rem" }}>
+                <div data-tur="sablon-sec" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.875rem" }}>
                     {SABLONLAR.map(s => (
                         <div
                             key={s.tur}
@@ -221,7 +221,7 @@ export default function SablonSekmesi() {
 
     if (!sonuc) {
         return (
-            <div style={{ maxWidth: "680px", margin: "0 auto" }}>
+            <div data-tur="sablon-form" style={{ maxWidth: "680px", margin: "0 auto" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.5rem" }}>
                     <button
                         onClick={geri}
