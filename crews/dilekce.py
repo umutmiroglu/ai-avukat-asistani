@@ -14,6 +14,29 @@ import io
 import json
 import re
 from textwrap import dedent
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Atıf Haritası — Harvey tarzı cümle bazlı kaynak izlenebilirliği
+# ─────────────────────────────────────────────────────────────────────────────
+
+_ATIF_PAT = re.compile(r'([^.!?\n]+[.!?]?)\s*\[([^\]]+)\]')
+
+
+def atif_haritasi_cikar(metin: str) -> dict:
+    """
+    LLM çıktısındaki [Kaynak N, s.X] marker'larını parse eder.
+    Döndürür: {atıf_etiketi: önceki_cümle} eşleşme sözlüğü.
+
+    Örnek girdi: "Tüketici iade hakkına sahiptir. [Kaynak 1, s.47]"
+    Örnek çıktı: {"Kaynak 1, s.47": "Tüketici iade hakkına sahiptir."}
+    """
+    harita: dict = {}
+    for m in _ATIF_PAT.finditer(metin):
+        cumle  = m.group(1).strip()
+        etiket = m.group(2).strip()
+        if cumle:
+            harita[etiket] = cumle
+    return harita
 from crewai import Agent, Crew, Process, Task
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci
@@ -313,6 +336,11 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 **3. Tahmini Kazanma İhtimali**
                 %0-100 arası somut tahmin ver ve tek paragrafta gerekçele.
                 Hem destekleyen hem zayıflatan faktörleri say.
+
+                ATIF KURALI: Her hukuki iddia cümlesinin sonuna
+                MevzuatAramaAraci'nın döndürdüğü kaynak bilgisini ekle:
+                [Kaynak N, s.X] formatında. Araç sonuç döndürmediyse
+                [Kaynak: bellek] yaz. Hiçbir hukuki iddia atsız kalmamalı.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 1 — ANALİZ RAPORU' ile başlayan Türkçe rapor.
@@ -354,6 +382,9 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 SONUÇ VE İSTEM:
                 [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.]
 
+                ATIF KURALI: HUKUKİ DAYANAK bölümündeki her madde için
+                [Kaynak N, s.X] ekle. Araç kullanılmadıysa [Kaynak: bellek] yaz.
+
                 Saygılarımla,
                 [Tarih]
                 [Davacı adı / Avukat adı]
@@ -391,6 +422,8 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 **C. Delil Öncelikleri**
                 En kritik 3 delilin adını yaz ve her birinin hangi
                 argümanı desteklediğini tek cümleyle açıkla.
+
+                ATIF KURALI: Her argüman ve dayanak için [Kaynak N, s.X] ekle.
 
                 KURAL: Analiz raporundaki cümleleri tekrar yazma.
                 Her fikir bu bölümde yalnızca bir kez geçmeli.
