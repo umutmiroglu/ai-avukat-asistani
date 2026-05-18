@@ -327,26 +327,29 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 1 — ANALİZ RAPORU
 
-                Sonra şu üç maddeyi yaz — her madde için 2-4 cümle, kanun metnini
-                kopyalama, kendi yorumunu yaz:
+                ### İnceleme Protokolü (sırayı atlama)
 
-                **1. Güçlü Taraflar**
+                **Adım 1 — Bütünsel Okuma**
+                Dava metnini ve nihai kararı tepeden tırnağa oku.
+                Dava türünü tespit et: tazminat / alacak / is / aile / ticaret / ceza / diger.
+                Dava türünü belirlemeden Adım 2'ye geçme.
+
+                **Adım 2 — Güçlü Taraflar**
                 Davacının elindeki en güçlü 2-3 hukuki argümanı listele.
                 Her argüman için: hangi madde (no ile) + neden güçlü olduğu.
+                Her madde için 2-4 cümle. Emin olmadığın her hukuki çıkarım için [DOGRULA] ekle.
 
-                **2. Zayıf Taraflar ve Riskler**
+                **Adım 3 — Zayıf Taraflar ve Riskler**
                 Davanın zayıf noktalarını ve karşı tarafın kullanabileceği
                 açıkları listele. Spesifik ol — "belirsizlik var" değil,
                 "ispat yükü X nedenle davacıda" gibi.
 
-                **3. Tahmini Kazanma İhtimali**
+                **Adım 4 — Tahmini Kazanma İhtimali**
                 %0-100 arası somut tahmin ver ve tek paragrafta gerekçele.
                 Hem destekleyen hem zayıflatan faktörleri say.
 
-                ATIF KURALI: Her hukuki iddia cümlesinin sonuna
-                MevzuatAramaAraci'nın döndürdüğü kaynak bilgisini ekle:
-                [Kaynak N, s.X] formatında. Araç sonuç döndürmediyse
-                [Kaynak: bellek] yaz. Hiçbir hukuki iddia atsız kalmamalı.
+                **Anti-Tekrar Kuralı**
+                Bu bölümdeki her fikir yalnızca bir kez geçmeli.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 1 — ANALİZ RAPORU' ile başlayan Türkçe rapor.
