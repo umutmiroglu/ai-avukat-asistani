@@ -430,25 +430,32 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 3 — DAVA STRATEJİSİ
 
-                **A. Üç Ana Argüman**
+                ### Strateji Protokolü (sırayı atlama)
+
+                **Adım 1 — Bölüm 1 ve 2'yi Oku**
+                Analiz ve dilekçe bölümlerini oku. Bu bölümlerdeki hiçbir cümleyi
+                buraya kopyalama — strateji bunların üzerine inşa eder, tekrar etmez.
+
+                **Adım 2 — Üç Ana Argüman (A)**
                 Her argüman için şu formatı kullan:
                 → Argüman: [tek cümle — ne iddia ediyoruz]
                    Dayanak: [Kanun no + madde no]
                    Neden güçlü: [1-2 cümle — bu argüman neden kazandırır]
+                Her argüman Bölüm 1'de geçmemiş yeni bir çerçevede sunulmalı.
+                Emin olmadığın kanun maddesi için [DOGRULA] ekle.
 
-                **B. Karşı Tarafın Savunması ve Yanıtlar**
+                **Adım 3 — Karşı Tarafın Savunması ve Yanıtlar (B)**
                 Karşı tarafın öne süreceği 2-3 itiraza karşı somut yanıt ver.
                 Her itiraz için:
                 → İtiraz: [karşı tarafın argümanı]
                    Yanıt: [hukuki çürütme — madde no veya delil ile]
 
-                **C. Delil Öncelikleri**
+                **Adım 4 — Delil Öncelikleri (C)**
                 En kritik 3 delilin adını yaz ve her birinin hangi
                 argümanı desteklediğini tek cümleyle açıkla.
 
-                ATIF KURALI: Her argüman ve dayanak için [Kaynak N, s.X] ekle.
-
-                KURAL: Analiz raporundaki cümleleri tekrar yazma.
+                **Anti-Tekrar Kuralı**
+                Bölüm 1 ve 2'de yazdıklarını buraya kopyalama.
                 Her fikir bu bölümde yalnızca bir kez geçmeli.
             """),
             expected_output=dedent("""\
