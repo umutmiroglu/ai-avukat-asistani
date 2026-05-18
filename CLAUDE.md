@@ -54,11 +54,16 @@ cd desktop && npm run dev
 ## Tests
 
 ```bash
-pytest tests/ -v                      # tüm testler (13 test)
-pytest tests/test_hierarchy.py -v    # YAML doğrulama testleri
-pytest tests/test_router.py -v       # router + iki aşamalı routing testleri
-pytest tests/test_dilekce.py -v      # dilekce crew testleri
-pytest tests/test_app.py -v          # app.py form parsing ve endpoint testleri
+pytest tests/ -v                          # tüm testler (backend)
+pytest tests/test_hierarchy.py -v        # YAML doğrulama testleri
+pytest tests/test_router.py -v           # router + iki aşamalı routing testleri
+pytest tests/test_dilekce.py -v          # dilekce crew testleri
+pytest tests/test_app.py -v              # app.py form parsing ve endpoint testleri
+pytest tests/test_mobil_backend.py -v   # mobil SQLite CRUD testleri
+pytest tests/test_mobil_endpoints.py -v # mobil FastAPI endpoint testleri
+pytest tests/test_mobil_ocr.py -v       # OCR endpoint testleri
+# Flutter testleri:
+cd mobile && flutter test              # 10/10 Flutter birim testleri
 ```
 
 ## Architecture
@@ -510,11 +515,14 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - `mobile/lib/core/`: `constants.dart` (kApiBase), `api_client.dart` (Bearer + timeout)
 - `mobile/lib/auth/`: `auth_service.dart` (JWT + FlutterSecureStorage), `login_screen.dart`
 - `mobile/lib/takvim/`: `takvim_service.dart` (Durusma model + CRUD + sync), `takvim_screen.dart`, `durusma_ekle.dart`
-- `mobile/lib/ictihat/`: `ictihat_service.dart` (IctihatSonuc + ara()), `ictihat_screen.dart` (STT tr-TR), `ictihat_detay.dart`
+- `mobile/lib/ictihat/`: `ictihat_service.dart` (IctihatSonuc + ara()), `ictihat_screen.dart` (STT tr-TR + `baslangicSorgu` param), `ictihat_detay.dart`
 - `mobile/lib/notifications/fcm_service.dart`: `FcmService.init(jwtToken)` — kanal kurulum, foreground bildirim, token kayıt + refresh
+- `mobile/lib/ocr/`: `ocr_service.dart` (multipart POST /api/mobil/ocr), `ocr_screen.dart` (kamera/galeri + önizleme + İçtihat Ara)
 - `mobile/lib/main.dart`: `Firebase.initializeApp()` + `FcmService.init` startup
 - `mobile/lib/auth/login_screen.dart`: başarılı girişte `FcmService.init` çağrısı
-- Testler: 8/8 PASSED (`test/auth_service_test.dart` + `test/takvim_service_test.dart` + `test/ictihat_service_test.dart`)
+- `mobile/pubspec.yaml`: `image_picker: ^1.0.0` eklendi (E37)
+- `mobile/lib/takvim/takvim_screen.dart` AppBar: sync + OCR (document_scanner) + içtihat arama ikonları
+- Testler: 10/10 PASSED (`test/auth_service_test.dart` + `test/takvim_service_test.dart` + `test/ictihat_service_test.dart` + `test/ocr_service_test.dart`)
 - Android: `RECORD_AUDIO`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` izinleri; `google-services` plugin eklendi
 - iOS: `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`; `GoogleService-Info.plist` yerleştirildi
 
@@ -522,6 +530,24 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 - `FIREBASE_KEY_PATH=/path/to/serviceAccountKey.json` → VPS `.env`'e ekle
 - `docker-compose restart worker` — bildirim cron job worker'da çalışır
 - Tarihler UTC ISO-8601 olarak gönderilmeli: `2026-06-15T09:00:00` (offset yok)
+
+#### E37 — Mobil OCR — ✅ TAMAMLANDI (2026-05-17)
+
+**Backend (`app.py`, `requirements.txt`, `Dockerfile`):**
+- `POST /api/mobil/ocr` — `UploadFile` (JPEG/PNG/WebP, max 10MB); 400 diğer formatlar, 413 >10MB
+- Önişlem: Pillow resize (max 1500px) + grayscale + `ImageEnhance.Contrast(x2)`
+- `pytesseract.image_to_string(img, lang="tur+eng")`; yanıt: `{"metin": "..."}`
+- `requirements.txt`: `pytesseract==0.3.13` eklendi
+- `Dockerfile`: `apt-get install tesseract-ocr tesseract-ocr-tur` eklendi
+- Testler (`tests/test_mobil_ocr.py`, 3 test): auth, başarılı (mock), desteksiz format
+
+**Flutter (`mobile/`):**
+- `mobile/lib/ocr/ocr_service.dart`: `OcrService.gorseldenMetinCikar(Uint8List, dosyaAdi, mimeType)` — multipart POST, 30s timeout
+- `mobile/lib/ocr/ocr_screen.dart`: Kamera/Galeri → fotoğraf önizleme → metin alanı → **İçtihat Ara** (baslangicSorgu ile IctihatScreen'e geç) + **Kopyala**
+- `mobile/lib/ictihat/ictihat_screen.dart`: `baslangicSorgu` opsiyonel param — otomatik arama tetikler
+- `mobile/lib/takvim/takvim_screen.dart`: AppBar'a `Icons.document_scanner` ikonu eklendi
+- `mobile/pubspec.yaml`: `image_picker: ^1.0.0`
+- Testler (`test/ocr_service_test.dart`, 2 test): başarılı yanıt + hata → null
 
 #### E38 — Toplu UYAP Evrak Sorgulama — ✅ TAMAMLANDI (2026-05-17)
 
