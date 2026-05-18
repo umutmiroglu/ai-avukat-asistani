@@ -81,19 +81,30 @@ class Router:
 
         # 4. Yargilama + inceleme dongusu (max MAX_RETRY kez)
         ilk_karar = None
+        inceleme_ozeti = ""
         for deneme in range(MAX_RETRY):
             _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
-            ilk_karar = yargilama_calistir(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=secilen_dal)
+            ilk_karar = yargilama_calistir(
+                dava_metni, ilk_derece_hakim_isim, kanunlar,
+                dal=secilen_dal,
+                inceleme_gerekce=inceleme_ozeti,
+            )
             _adim("İnceleme hakimi kararı inceliyor...")
             inceleme = inceleme_calistir(ilk_karar, kanunlar, alt_hakim_isim)
             if inceleme.karar == "ONAYLA":
+                inceleme_ozeti = ""
                 break
+            inceleme_ozeti = "; ".join([
+                *inceleme.yapisal_sorunlar,
+                *inceleme.analiz_eksiklikleri,
+                *inceleme.usul_ihlalleri,
+            ])
             if deneme < MAX_RETRY - 1:
                 _adim("Karar bozuldu, yargılama yenileniyor...")
 
         # 5. Nihai karar
         _adim("Baş Hakim nihai kararı hazırlıyor...")
-        nihai = nihai_calistir(ilk_karar)
+        nihai = nihai_calistir(ilk_karar, inceleme_gerekce=inceleme.gerekce)
 
         # 6. Hukuki Dossier
         _adim("Hukuki dossier oluşturuluyor...")
