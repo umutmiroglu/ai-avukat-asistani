@@ -78,8 +78,8 @@ council.py / app.py (web)
         │     └── [Kullanıcı onayı]
         ├── crews/yargilama.py      → İlk Derece Hakim + 2 Avukat (70B)
         │     └── MevzuatAramaAraci (ChromaDB) + yargi-mcp (Yargıtay/UYAP)
-        ├── crews/inceleme.py       → Alt Hakim (70B): ONAYLA / BOZ
-        │     └── [BOZ → yargilama tekrar, max 2 kez]
+        ├── crews/inceleme.py       → Alt Hakim (70B): ONAYLA / BOZ (yapisal/analiz/usul_ihlalleri)
+        │     └── [BOZ → inceleme_gerekce ile yargilama yenilenir, max 2 kez]
         ├── crews/nihai.py          → Baş Hakim taslak + Anti-Hakim itiraz → kilitli hüküm
         │     └── MevzuatAramaAraci (ChromaDB) + yargi-mcp
         └── crews/dilekce.py        → Hukuki Dossier Uzmanı (70B)
@@ -131,6 +131,8 @@ Yeni PDF eklemek için: `mevzuat/<dal>/` klasörüne koy → `python veri_yukley
 - Sonuç yoksa "emsal uydurma" talimatı verilir
 
 Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnızca ChromaDB kullanılır.
+
+`router.py` MCP bağlantısını **tek seferlik** açar (`_yargi_mcp_baglanti()`); `yargi_araclar` listesi `yargilama`, `nihai` ve `dilekce` crew'larına parametre olarak iletilir — her crew ayrı bağlantı açmaz.
 
 ### Desktop UI — desktop/
 
@@ -223,7 +225,9 @@ Her eşleşme `[LABEL_01]`, `[LABEL_02]` şeklinde numaralandırılır.
 
 ### Boz Döngüsü
 
-`router.py`'de `MAX_RETRY = 2`. İnceleme "BOZ" dönerse yargılama yeniden çalışır; max deneme aşılsa bile nihai aşamaya geçilir.
+`router.py`'de `MAX_RETRY = 2`. `IncelemeOutput` 5 alan: `karar`, `gerekce`, `yapisal_sorunlar: list[str]`, `analiz_eksiklikleri: list[str]`, `usul_ihlalleri: list[str]`.
+
+BOZ dönünce 3 liste `"; "` ile birleştirilir → `inceleme_gerekce` parametresiyle `yargilama.calistir()` yeniden çağrılır. Max deneme aşılsa bile nihai aşamaya geçilir. `inceleme.gerekce` (serbest metin özet) `nihai.calistir(inceleme_gerekce=...)` parametresine aktarılır.
 
 ## Coding Rules
 
@@ -343,6 +347,7 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
 - **Minimal JWT auth** (`auth.py`) — `POST /api/auth/login`, tüm `/api/dava` rotaları korundu, web form login kartı eklendi
 - **Yakında modül kartları** — web UI'da footer öncesi 4 kart: İçtihat Arama / Hukuki Asistan / Dava Ekonomisi / Dilekçe Kontrolü (shimmer + fade-in animasyonları)
 - **Aşama 2 büyük bölümü tamamlandı** (2026-05-16) — 5 sekmeli Dashboard, DilekceSekmesi (form+SSE+sonuç+indirme), system tray, CORS fix; kalan: .msi build
+- **Legal-yazım protokolü** (`crews/inceleme.py` + `crews/dilekce.py`, 2026-05-18) — bütünsel okuma disiplini, `[DOGRULA]` bayrağı, Anti-Tekrar Kuralı; `IncelemeOutput` 5 alana genişledi (`yapisal_sorunlar` / `analiz_eksiklikleri` / `usul_ihlalleri`); BOZ gerekçesi yapılandırılmış 3 liste olarak retry'a aktarılıyor; tek paylaşımlı yargi-mcp bağlantısı `router.py`'den tüm crew'lara geçiliyor
 
 ### 5 Aşamalı Yol Haritası (Master Plan v3)
 
