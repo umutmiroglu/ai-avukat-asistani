@@ -79,7 +79,7 @@ function FaizHesaplayici() {
                 <div><label style={LBL}>BİTİŞ</label><input type="date" value={bitis} onChange={e => setBitis(e.target.value)} style={INP} /></div>
                 <div>
                     <label style={LBL}>FAİZ TÜRÜ</label>
-                    <select value={tur} onChange={e => setTur(e.target.value)} style={{ ...INP, height: "2.3rem" }}>
+                    <select data-tur="ekonomi-tur" value={tur} onChange={e => setTur(e.target.value)} style={{ ...INP, height: "2.3rem" }}>
                         <option value="yasal">Yasal (%9)</option>
                         <option value="ticari">Ticari (~%13.75)</option>
                         <option value="gecikme">Gecikme (~%13.75)</option>
@@ -87,7 +87,7 @@ function FaizHesaplayici() {
                 </div>
             </div>
             {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
-            <button onClick={hesapla} disabled={yukleniyor || !anapara || !baslangic || !bitis} style={{ ...BTN, opacity: yukleniyor || !anapara ? 0.5 : 1, cursor: yukleniyor || !anapara ? "not-allowed" : "pointer", width: "fit-content" }}>
+            <button data-tur="ekonomi-hesapla" onClick={hesapla} disabled={yukleniyor || !anapara || !baslangic || !bitis} style={{ ...BTN, opacity: yukleniyor || !anapara ? 0.5 : 1, cursor: yukleniyor || !anapara ? "not-allowed" : "pointer", width: "fit-content" }}>
                 {yukleniyor ? "Hesaplanıyor…" : "Hesapla"}
             </button>
             {sonuc && (
