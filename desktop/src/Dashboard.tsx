@@ -16,15 +16,15 @@ import AbonelikSekmesi from "./AbonelikSekmesi";
 import FinansSekmesi from "./FinansSekmesi";
 
 const SEKMELER = [
-    { id: "dilekce",  label: "Dilekçe"   },
-    { id: "sablon",   label: "Şablon"    },
-    { id: "kontrol",  label: "Kontrol"   },
-    { id: "asistan",  label: "Asistan"   },
-    { id: "ekonomi",  label: "Ekonomi"   },
-    { id: "ictihat",  label: "İçtihat"   },
-    { id: "kasam",    label: "Kasam"     },
-    { id: "finans",   label: "Finans"    },
-    { id: "abonelik", label: "Abonelik"  },
+    { id: "dilekce",  label: "Dilekçe",  ikon: "📝", aciklama: "Adversarial AI ile 4 fazlı hukuki dossier üretin"              },
+    { id: "sablon",   label: "Şablon",   ikon: "📋", aciklama: "Hazır şablonlardan parametrik belge ve sözleşme üretin"          },
+    { id: "kontrol",  label: "Kontrol",  ikon: "🔍", aciklama: "HMK prosedürel denetim ve Anti-Hakim stratejik analizi"          },
+    { id: "asistan",  label: "Asistan",  ikon: "💬", aciklama: "Mevzuat bazlı RAG sohbet — sorularınızı doğrudan sorun"          },
+    { id: "ekonomi",  label: "Ekonomi",  ikon: "📊", aciklama: "Yasal faiz, kıdem, harç hesaplama ve zamanaşımı takibi"          },
+    { id: "ictihat",  label: "İçtihat",  ikon: "⚖️",  aciklama: "Yargıtay · Danıştay · UYAP Emsal — karar no ile doğrudan arama" },
+    { id: "kasam",    label: "Kasam",    ikon: "🗂️",  aciklama: "Dava dosyalarınızı yönetin, belgelerle soru sorun"               },
+    { id: "finans",   label: "Finans",   ikon: "💰", aciklama: "Müvekkil, gelir ve gider takibi ile büro finansını yönetin"      },
+    { id: "abonelik", label: "Abonelik", ikon: "👤", aciklama: "Plan detayları ve aylık kullanım istatistikleriniz"              },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
