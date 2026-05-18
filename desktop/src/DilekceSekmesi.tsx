@@ -376,7 +376,11 @@ export default function DilekceSekmesi() {
                 </h2>
 
                 {ALANLAR.map(({ key, label, rows }) => (
-                    <div key={key} style={{ marginBottom: "1rem" }}>
+                    <div
+                        key={key}
+                        style={{ marginBottom: "1rem" }}
+                        data-tur={key === "davaci" ? "davaci" : key === "olay_ozeti" ? "olay" : undefined}
+                    >
                         <label style={labelStyle}>{label}</label>
                         <textarea
                             rows={rows}
@@ -423,6 +427,7 @@ export default function DilekceSekmesi() {
                 )}
 
                 <button
+                    data-tur="gonder"
                     onClick={gonder}
                     disabled={!form.davaci.trim() || !form.olay_ozeti.trim()}
                     style={{
