@@ -364,7 +364,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
     )
 
     arq_pool = request.app.state.arq
-    await arq_pool.enqueue_job("process_job", job_id, dava_metni)
+    await arq_pool.enqueue_job("process_job", job_id, dava_metni, kullanici)
 
     # Job geçmişine kaydet (hata fırlatmaz)
     try:

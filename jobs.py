@@ -48,7 +48,7 @@ def _bolumler_ayir(dossier: str) -> dict:
     return bolumler
 
 
-async def process_job(ctx, job_id: str, dava_metni: str) -> None:
+async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") -> None:
     """
     ARQ tarafından çağrılır. Router pipeline'ını sync executor'da çalıştırır;
     her aşamada Redis list'e ilerleme mesajı yazar.
@@ -67,6 +67,13 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
         from crews.inceleme import calistir as _inceleme
         from crews.nihai import calistir as _nihai
         from crews.dilekce import calistir as _dilekce
+
+        # Büro profilini dilekce crew'una aktar
+        try:
+            import crews.dilekce as _dilekce_mod
+            _dilekce_mod.calistir._aktif_kullanici = kullanici
+        except Exception:
+            pass
 
         router = Router()
 
