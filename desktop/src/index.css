@@ -1,16 +1,32 @@
 @import "tailwindcss";
 
-/* Jussi dark theme base */
+/* ── Dark theme (varsayılan) ─────────────────────────────────────────────── */
 :root {
-  --bg: #0f1117;
-  --surface: #1a1d27;
-  --border: #2a2d3a;
-  --gold: #c9a84c;
-  --gold-hover: #e0bf6a;
-  --text: #e8e6e1;
-  --muted: #888;
+  --bg:           #0f1117;
+  --surface:      #1a1d27;
+  --surface-hover:#222536;
+  --border:       #2a2d3a;
+  --gold:         #c9a84c;
+  --gold-hover:   #e0bf6a;
+  --text:         #e8e6e1;
+  --muted:        #888;
+  --shadow:       0 1px 3px rgba(0,0,0,0.4);
 }
 
+/* ── Light theme ─────────────────────────────────────────────────────────── */
+[data-theme="light"] {
+  --bg:           #f5f4f0;
+  --surface:      #ffffff;
+  --surface-hover:#f0efe9;
+  --border:       #e2e0d8;
+  --gold:         #9c7a28;
+  --gold-hover:   #b8912e;
+  --text:         #1a1a1a;
+  --muted:        #6b6b6b;
+  --shadow:       0 1px 3px rgba(0,0,0,0.12);
+}
+
+/* ── Reset ───────────────────────────────────────────────────────────────── */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -24,9 +40,73 @@ body {
   min-height: 100vh;
 }
 
-@keyframes modulBannerSlide {
-  0%   { max-height: 0;    opacity: 0; padding-top: 0;    padding-bottom: 0;    }
-  15%  { max-height: 60px; opacity: 1; padding-top: 8px;  padding-bottom: 8px;  }
-  70%  { max-height: 60px; opacity: 1; }
-  100% { max-height: 0;    opacity: 0; padding-top: 0;    padding-bottom: 0;    }
+/* ── Focus ring ──────────────────────────────────────────────────────────── */
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 2px rgba(201,168,76,0.15);
+  outline: none;
+}
+
+/* ── Buton yardımcı sınıfları ────────────────────────────────────────────── */
+.btn-primary {
+  background: var(--gold);
+  color: #0f1117;
+  border: none;
+  border-radius: 6px;
+  padding: 0.65rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: Georgia, serif;
+  transition: background 0.15s;
+}
+.btn-primary:hover { background: var(--gold-hover); }
+.btn-primary:disabled {
+  background: var(--border);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-ghost:hover {
+  border-color: var(--gold);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: transparent;
+  border: 1px solid #6b2020;
+  color: #f08080;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-danger:hover { background: #3a1515; }
+
+/* ── Kart yardımcı sınıfı ────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+/* ── Modül geçiş animasyonu ──────────────────────────────────────────────── */
+@keyframes modulGecis {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+.modul-gecis {
+  animation: modulGecis 120ms ease forwards;
 }
