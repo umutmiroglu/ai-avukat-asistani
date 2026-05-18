@@ -6,7 +6,8 @@ import 'ictihat_service.dart';
 import 'ictihat_detay.dart';
 
 class IctihatScreen extends StatefulWidget {
-  const IctihatScreen({super.key});
+  final String? baslangicSorgu;
+  const IctihatScreen({super.key, this.baslangicSorgu});
 
   @override
   State<IctihatScreen> createState() => _IctihatScreenState();
@@ -24,6 +25,9 @@ class _IctihatScreenState extends State<IctihatScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.baslangicSorgu != null) {
+      _araCtrl.text = widget.baslangicSorgu!;
+    }
     _init();
   }
 
@@ -31,6 +35,9 @@ class _IctihatScreenState extends State<IctihatScreen> {
     final token = await AuthService().tokenGetir();
     if (token != null) {
       _service = IctihatService(token: token);
+    }
+    if (widget.baslangicSorgu != null && widget.baslangicSorgu!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ara());
     }
     final hazir = await _stt.initialize(
       onError: (_) => setState(() => _dinliyor = false),

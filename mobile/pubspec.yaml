@@ -44,6 +44,9 @@ dependencies:
   # Sesli arama
   speech_to_text: ^7.0.0
 
+  # Görsel seçme (OCR)
+  image_picker: ^1.0.0
+
   # HTTP
   http: ^1.2.0
 
