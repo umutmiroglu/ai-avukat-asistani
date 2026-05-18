@@ -31,6 +31,39 @@ type SekmeId = (typeof SEKMELER)[number]["id"];
 
 type KontrolSekme = "politika" | "uslup";
 
+function ModulBanner({ ikon, ad, aciklama }: { ikon: string; ad: string; aciklama: string }) {
+    return (
+        <div style={{
+            background:    "linear-gradient(90deg, #c9a84c18, #c9a84c06)",
+            borderBottom:  "1px solid #c9a84c44",
+            padding:       "0 1.5rem",
+            display:       "flex",
+            alignItems:    "center",
+            gap:           "0.75rem",
+            overflow:      "hidden",
+            animation:     "modulBannerSlide 3s ease forwards",
+            marginBottom:  "0",
+        }}>
+            <span style={{ fontSize: "1.2rem", flexShrink: 0 }}>{ikon}</span>
+            <div>
+                <div style={{
+                    fontSize:      "0.8125rem",
+                    color:         "var(--gold)",
+                    fontWeight:    600,
+                    letterSpacing: "0.04em",
+                    fontFamily:    "Georgia, serif",
+                }}>{ad}</div>
+                <div style={{
+                    fontSize:   "0.625rem",
+                    color:      "#aaa",
+                    marginTop:  "1px",
+                    lineHeight: 1.4,
+                }}>{aciklama}</div>
+            </div>
+        </div>
+    );
+}
+
 function KontrolHub() {
     const [alt, setAlt] = useState<KontrolSekme>("politika");
     const TAB = (id: KontrolSekme, label: string) => (
