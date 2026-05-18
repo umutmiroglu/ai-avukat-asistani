@@ -1,8 +1,9 @@
 /**
  * Dashboard.tsx — 6 sekmeli ana ekran.
  */
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "./AuthContext";
+import { useTheme } from "./ThemeContext";
 import OnboardingModal, { onboardingDone } from "./OnboardingModal";
 import DilekceSekmesi from "./DilekceSekmesi";
 import IctihatSekmesi from "./IctihatSekmesi";
@@ -96,6 +97,7 @@ function KontrolHub() {
 
 export default function Dashboard() {
     const { username, tier, logout } = useAuth();
+    const { theme, toggleTheme } = useTheme();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
@@ -164,6 +166,24 @@ export default function Dashboard() {
                     }}>
                         {TIER_AD[tier ?? "stajyer"] ?? tier}
                     </span>
+                    <button
+                        onClick={toggleTheme}
+                        title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+                        style={{
+                            background:   "transparent",
+                            border:       "1px solid var(--border)",
+                            borderRadius: "5px",
+                            color:        "var(--muted)",
+                            fontSize:     "1rem",
+                            cursor:       "pointer",
+                            padding:      "0.25rem 0.5rem",
+                            lineHeight:   1,
+                        }}
+                        onMouseEnter={e => (e.currentTarget.style.borderColor = "var(--gold)")}
+                        onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--border)")}
+                    >
+                        {theme === "dark" ? "☀" : "☾"}
+                    </button>
                     <button
                         onClick={logout}
                         style={{
