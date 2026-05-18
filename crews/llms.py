@@ -15,8 +15,9 @@ llm_triage = LLM(
     temperature=0.1,
 )
 
-# Hukuki analiz — serverless 70B
+# Hukuki analiz — Llama 4 Maverick (GPT-4 class, %69 ucuz input vs 70B)
+# Model ID: https://docs.together.ai/docs/serverless-models
 llm_analiz = LLM(
-    model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
     temperature=0.2,
 )
