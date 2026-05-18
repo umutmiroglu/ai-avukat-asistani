@@ -81,6 +81,10 @@ select:focus {
   border-color: var(--gold);
   color: var(--text);
 }
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .btn-danger {
   background: transparent;
@@ -92,6 +96,10 @@ select:focus {
   transition: background 0.15s;
 }
 .btn-danger:hover { background: #3a1515; }
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* ── Kart yardımcı sınıfı ────────────────────────────────────────────── */
 .card {
