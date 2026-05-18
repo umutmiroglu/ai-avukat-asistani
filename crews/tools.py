@@ -117,16 +117,21 @@ def _get_bm25():
     """ChromaDB'deki tüm chunk'ları çekerek BM25 indeksini kurar (lazy, singleton)."""
     global _bm25_indeks, _bm25_belgeler
     if _bm25_indeks is None:
-        from rank_bm25 import BM25Okapi
-        db = _get_db()
-        koleksiyon = db._collection
-        sonuclar = koleksiyon.get(include=["documents", "metadatas"])
-        icerikler = sonuclar.get("documents") or []
-        metalar = sonuclar.get("metadatas") or [{}] * len(icerikler)
-        _bm25_belgeler = list(zip(icerikler, metalar))
-        tokenize_edilmis = [ic.lower().split() for ic in icerikler]
-        _bm25_indeks = BM25Okapi(tokenize_edilmis)
-        print(f"[BM25] {len(icerikler)} chunk indekslendi.")
+        try:
+            from rank_bm25 import BM25Okapi
+            db = _get_db()
+            koleksiyon = db._collection
+            sonuclar = koleksiyon.get(include=["documents", "metadatas"])
+            icerikler = sonuclar.get("documents") or []
+            metalar = sonuclar.get("metadatas") or [{}] * len(icerikler)
+            _bm25_belgeler = list(zip(icerikler, metalar))
+            tokenize_edilmis = [ic.lower().split() for ic in icerikler]
+            _bm25_indeks = BM25Okapi(tokenize_edilmis)
+            print(f"[BM25] {len(icerikler)} chunk indekslendi.")
+        except Exception as hata:
+            print(f"[BM25 HATA] BM25 indeksi kurulamadı: {hata}")
+            _bm25_indeks = None
+            _bm25_belgeler = []
     return _bm25_indeks, _bm25_belgeler
 
 
