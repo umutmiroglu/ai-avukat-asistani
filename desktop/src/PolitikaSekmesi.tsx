@@ -303,6 +303,7 @@ export default function PolitikaSekmesi() {
                 </div>
                 <div style={{ padding: "0.875rem" }}>
                     <textarea
+                        data-tur="kontrol-metin"
                         rows={6}
                         value={denetimMetni}
                         onChange={e => setDenetimMetni(e.target.value)}
@@ -310,6 +311,7 @@ export default function PolitikaSekmesi() {
                         style={{ ...INP, resize: "vertical", marginBottom: "0.5rem" }}
                     />
                     <button
+                        data-tur="kontrol-denetle"
                         onClick={denetle}
                         disabled={denetimYukleniyor || !denetimMetni.trim() || politikalar.length === 0}
                         style={{
