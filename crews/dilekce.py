@@ -361,15 +361,28 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
         )
 
         dilekce_gorevi = Task(
-            description=dedent("""\
-                Analiz raporundaki bilgileri kullanarak
+            description=dedent(f"""\
+                Analiz raporunu ve orijinal dava metnini kullanarak
                 mahkemeye sunulmaya hazır resmi dilekçe taslağı yaz.
-                Taraf adları, tarihler ve tutarlar analiz çıktısından alınmalı.
+
+                DAVA METNİNDEKİ BİLGİLER:
+                {dava_metni}
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 2 — DİLEKÇE TASLAĞI
 
-                Sonra resmi dilekçe formatını kullan:
+                ### Yazım Protokolü (sırayı atlama)
+
+                **Adım 1 — Analiz Raporunu Oku**
+                Bölüm 1'deki tespitleri oku. Aynı argümanları buraya kopyalama —
+                dilekçe argümanları hukuki dil ve resmi format içinde yeniden çerçeveler.
+
+                **Adım 2 — Dava Metninden Gerçek Bilgileri Çek**
+                Davacı adı, davalı adı, tarihler, tutarlar → dava metninden al.
+                Köşeli parantez [] bırakma. Bilgi yoksa "belirtilmemiş" yaz.
+
+                **Adım 3 — Dilekçeyi Yaz**
+                Resmi dilekçe formatını kullan:
 
                 [İlgili mahkeme adı] MAHKEMESİ SAYIN BAŞKANLIĞINA
 
@@ -391,12 +404,13 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 SONUÇ VE İSTEM:
                 [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.]
 
-                ATIF KURALI: HUKUKİ DAYANAK bölümündeki her madde için
-                [Kaynak N, s.X] ekle. Araç kullanılmadıysa [Kaynak: bellek] yaz.
-
                 Saygılarımla,
                 [Tarih]
                 [Davacı adı / Avukat adı]
+
+                Kanun maddesini kopyalama; madde numarasını ver, davaya nasıl
+                uygulandığını 1 cümleyle açıkla.
+                Emin olmadığın madde numarası için [DOGRULA] ekle.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 2 — DİLEKÇE TASLAĞI' ile başlayan resmi Türkçe dilekçe.
