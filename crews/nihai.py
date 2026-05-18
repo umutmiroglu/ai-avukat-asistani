@@ -5,7 +5,6 @@ Bas Anti-Hakim devil's advocate itirazı yapar.
 Bas Hakim itirazı yanitlar ve hukmu kilitler.
 Cikis: Nihai karar belgesi (str)
 """
-import time
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
 from crews.llms import llm_analiz
