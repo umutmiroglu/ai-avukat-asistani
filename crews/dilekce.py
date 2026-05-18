@@ -318,12 +318,10 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
         )
 
         dilekce_gorevi = Task(
-            description=dedent(f"""\
-                Analiz raporunu ve orijinal dava metnini kullanarak
+            description=dedent("""\
+                Analiz raporundaki bilgileri kullanarak
                 mahkemeye sunulmaya hazır resmi dilekçe taslağı yaz.
-
-                DAVA METNİNDEKİ BİLGİLER (bunları doldur, köşeli parantez bırakma):
-                {dava_metni}
+                Taraf adları, tarihler ve tutarlar analiz çıktısından alınmalı.
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 2 — DİLEKÇE TASLAĞI
