@@ -3,16 +3,19 @@
 Jus Digitalis orkestratoru.
 Dort crew'u sirasiyla cagırir; boz dongusunu yonetir.
 """
+import logging
 import yaml
 from pathlib import Path
 
 # Module-level fonksiyon referanslari (mock icin patch noktalari)
 from crews.rotalama_bas import calistir as rotalama_bas_calistir
 from crews.rotalama_alt import calistir as rotalama_alt_calistir
-from crews.yargilama import calistir as yargilama_calistir
+from crews.yargilama import calistir as yargilama_calistir, _yargi_mcp_baglanti
 from crews.inceleme import calistir as inceleme_calistir
 from crews.nihai import calistir as nihai_calistir
 from crews.dilekce import calistir as dilekce_calistir
+
+logger = logging.getLogger(__name__)
 
 MAX_RETRY = 2
 YAML_PATH = Path(__file__).parent / "config" / "hierarchy.yaml"
@@ -79,23 +82,41 @@ class Router:
         alt_hakim_isim = self.hiyerarsi["dallar"][secilen_dal]["alt_hakim"]
         kanunlar = alt_dal_config["ilgili_kanunlar"]
 
-        # 4. Yargilama + inceleme dongusu (max MAX_RETRY kez)
-        ilk_karar = None
-        for deneme in range(MAX_RETRY):
-            _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
-            ilk_karar = yargilama_calistir(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=secilen_dal)
-            _adim("İnceleme hakimi kararı inceliyor...")
-            inceleme = inceleme_calistir(ilk_karar, kanunlar, alt_hakim_isim)
-            if inceleme.karar == "ONAYLA":
-                break
-            if deneme < MAX_RETRY - 1:
-                _adim("Karar bozuldu, yargılama yenileniyor...")
+        # 4. Tek yargi-mcp baglantisi ac — tum crew'lara paylas
+        _mcp = None
+        _yargi_araclar = []
+        try:
+            _mcp, _yargi_araclar = _yargi_mcp_baglanti([
+                "search_bedesten_unified",
+                "search_emsal_detailed_decisions",
+            ])
+        except Exception as e:
+            logger.warning("yargi-mcp baglantisi kurulamadi, ChromaDB fallback: %s", e)
 
-        # 5. Nihai karar
-        _adim("Baş Hakim nihai kararı hazırlıyor...")
-        nihai = nihai_calistir(ilk_karar)
+        try:
+            # 5. Yargilama + inceleme dongusu (max MAX_RETRY kez)
+            ilk_karar = None
+            for deneme in range(MAX_RETRY):
+                _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
+                ilk_karar = yargilama_calistir(
+                    dava_metni, ilk_derece_hakim_isim, kanunlar,
+                    dal=secilen_dal, yargi_araclar=_yargi_araclar,
+                )
+                _adim("İnceleme hakimi kararı inceliyor...")
+                inceleme = inceleme_calistir(ilk_karar, kanunlar, alt_hakim_isim)
+                if inceleme.karar == "ONAYLA":
+                    break
+                if deneme < MAX_RETRY - 1:
+                    _adim("Karar bozuldu, yargılama yenileniyor...")
 
-        # 6. Hukuki Dossier
-        _adim("Hukuki dossier oluşturuluyor...")
-        dossier = dilekce_calistir(dava_metni, nihai)
-        return dossier
+            # 6. Nihai karar
+            _adim("Baş Hakim nihai kararı hazırlıyor...")
+            nihai = nihai_calistir(ilk_karar, yargi_araclar=_yargi_araclar)
+
+            # 7. Hukuki Dossier
+            _adim("Hukuki dossier oluşturuluyor...")
+            dossier = dilekce_calistir(dava_metni, nihai, yargi_araclar=_yargi_araclar)
+            return dossier
+        finally:
+            if _mcp is not None:
+                _mcp.stop()

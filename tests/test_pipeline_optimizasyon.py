@@ -1,5 +1,5 @@
 # tests/test_pipeline_optimizasyon.py
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 def test_yaml_bir_kez_yuklenir():
@@ -37,3 +37,27 @@ def test_alt_yaml_bir_kez_yuklenir():
         assert len(yaml_acimlari) <= 1, (
             f"YAML {len(yaml_acimlari)} kez açıldı, beklenen: 1"
         )
+
+
+def test_yargilama_calistir_dis_yargi_araclar_kabul_eder():
+    """yargilama.calistir() yargi_araclar parametresini kabul etmeli."""
+    import inspect
+    import crews.yargilama as yarg
+    sig = inspect.signature(yarg.calistir)
+    assert "yargi_araclar" in sig.parameters, "yargi_araclar parametresi eksik"
+
+
+def test_nihai_calistir_dis_yargi_araclar_kabul_eder():
+    """nihai.calistir() yargi_araclar parametresini kabul etmeli."""
+    import inspect
+    import crews.nihai as nihai
+    sig = inspect.signature(nihai.calistir)
+    assert "yargi_araclar" in sig.parameters, "yargi_araclar parametresi eksik"
+
+
+def test_dilekce_calistir_dis_yargi_araclar_kabul_eder():
+    """dilekce.calistir() yargi_araclar parametresini kabul etmeli."""
+    import inspect
+    import crews.dilekce as dilekce
+    sig = inspect.signature(dilekce.calistir)
+    assert "yargi_araclar" in sig.parameters, "yargi_araclar parametresi eksik"

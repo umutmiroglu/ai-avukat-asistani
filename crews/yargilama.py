@@ -42,18 +42,27 @@ def calistir(
     ilk_derece_hakim_isim: str,
     kanunlar: list,
     dal: str = "tuketici",  # API uyumlulugu icin korundu
+    yargi_araclar: list | None = None,
 ) -> str:
     """
     Ilk derece yargilama oturumunu calistirir.
+    yargi_araclar verilirse dis MCP baglantisi kullanilir (router.py tarafindan);
+    verilmezse kendi baglantisini kurar (standalone/geriye donuk uyumluluk).
     Dondrulen deger: ilk derece karar belgesi (string).
     """
     kanun_listesi = "\n".join(f"  - {k}" for k in kanunlar)
     mevzuat_araci = MevzuatAramaAraci()
 
-    _mcp, yargi_araclar = _yargi_mcp_baglanti([
-        "search_bedesten_unified",
-        "search_emsal_detailed_decisions",
-    ])
+    if yargi_araclar is None:
+        _mcp, yargi_araclar = _yargi_mcp_baglanti([
+            "search_bedesten_unified",
+            "search_emsal_detailed_decisions",
+        ])
+        _mcp_sahip = True
+    else:
+        _mcp = None
+        _mcp_sahip = False
+
     tum_araclar = [mevzuat_araci] + sanitize_mcp_tools(yargi_araclar)
 
     try:
@@ -209,5 +218,5 @@ def calistir(
         sonuc = crew.kickoff(inputs={})
         return str(sonuc)
     finally:
-        if _mcp is not None:
+        if _mcp_sahip and _mcp is not None:
             _mcp.stop()

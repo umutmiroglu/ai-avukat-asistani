@@ -239,17 +239,23 @@ def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list
     return "\n".join(satirlar)
 
 
-def calistir(dava_metni: str, nihai_karar: str) -> str:
+def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = None) -> str:
     """
     Hukuki Dossier oturumunu calistirir.
+    yargi_araclar verilirse dis MCP baglantisi kullanilir; verilmezse kendi kurar.
     Dondrulen deger: 4 bolumlü dossier belgesi (string).
     """
     mevzuat_araci = MevzuatAramaAraci()
 
-    _mcp, yargi_araclar = _yargi_mcp_baglanti([
-        "search_bedesten_unified",
-        "search_emsal_detailed_decisions",
-    ])
+    if yargi_araclar is None:
+        _mcp, yargi_araclar = _yargi_mcp_baglanti([
+            "search_bedesten_unified",
+            "search_emsal_detailed_decisions",
+        ])
+        _mcp_sahip = True
+    else:
+        _mcp = None
+        _mcp_sahip = False
 
     # BÖLÜM 4 Python tarafından üretilir — LLM'e bırakılmaz
     emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar)
@@ -416,5 +422,5 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
 
         return "\n\n".join(parcalar) if parcalar else ""
     finally:
-        if _mcp is not None:
+        if _mcp_sahip and _mcp is not None:
             _mcp.stop()
