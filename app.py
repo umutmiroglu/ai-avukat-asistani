@@ -16,15 +16,26 @@ Endpoints:
 """
 
 import asyncio
+import collections
 import io
 import json
+import logging
 import os
 import re
 import sys
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+# ── Login rate limit (IP bazlı, bellekte) ────────────────────────────────────
+# Her IP için son istek zamanlarını tut; 60 saniyede MAX_LOGIN_ATTEMPTS'ten fazlasını reddet
+_login_attempts: dict[str, collections.deque] = {}
+MAX_LOGIN_ATTEMPTS = 10
+LOGIN_WINDOW_SECONDS = 60
 
 import redis as sync_redis
 import redis.asyncio as aioredis
@@ -279,8 +290,19 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
 
 
 @app.post("/api/auth/login")
-async def login(girdi: LoginGirdi):
+async def login(girdi: LoginGirdi, request: Request):
     """Kullanıcı adı + şifre ile JWT token üretir."""
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    attempts = _login_attempts.setdefault(ip, collections.deque())
+    # Pencere dışındaki eski denemeleri temizle
+    while attempts and now - attempts[0] > LOGIN_WINDOW_SECONDS:
+        attempts.popleft()
+    if len(attempts) >= MAX_LOGIN_ATTEMPTS:
+        logger.warning("Login rate limit aşıldı: ip=%s", ip)
+        raise HTTPException(status_code=429, detail="Çok fazla giriş denemesi. 1 dakika bekleyin.")
+    attempts.append(now)
+
     tier = check_login(girdi.username, girdi.password)
     if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
@@ -320,8 +342,8 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
                 )
     except HTTPException:
         raise
-    except Exception:
-        pass  # DB erişimi yoksa limit uygulanmaz
+    except Exception as e:
+        logger.warning("Tier limit kontrolü başarısız, limit uygulanmıyor: %s", e)
 
     job_id = str(uuid.uuid4())
     r = request.app.state.redis
@@ -3031,6 +3053,68 @@ def finans_rapor(kullanici: str = Depends(require_auth)):
 @app.get("/api/finans/gider-turleri")
 def finans_gider_turleri():
     return _fdb.GIDER_TURLERI
+
+
+# ── Arabuluculuk ──────────────────────────────────────────────────────────────
+
+class ArabuluculukGirdi(BaseModel):
+    taraf1: str
+    taraf2: str
+    anlasmazlik: str
+    dal: str = "ticaret"
+
+
+@app.post("/api/arabuluculuk", status_code=202)
+async def yeni_arabuluculuk(
+    girdi: ArabuluculukGirdi,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    """Arabuluculuk dossieri başlatır (başvuru + strateji + tutanak)."""
+    if not girdi.taraf1.strip() or not girdi.anlasmazlik.strip():
+        return JSONResponse(
+            status_code=400,
+            content={"hata": "Taraf1 ve anlaşmazlık alanları zorunludur."},
+        )
+
+    job_id = str(uuid.uuid4())
+    r = request.app.state.redis
+    await r.hset(
+        f"arb:{job_id}",
+        mapping={
+            "durum": "isleniyor",
+            "baslangic": datetime.now(timezone.utc).isoformat(),
+            "sonuc": "",
+            "hata": "",
+        },
+    )
+    await r.expire(f"arb:{job_id}", 86400 * 7)
+
+    arq_pool = request.app.state.arq
+    await arq_pool.enqueue_job(
+        "process_arabuluculuk",
+        job_id,
+        girdi.taraf1,
+        girdi.taraf2,
+        girdi.anlasmazlik,
+        girdi.dal,
+    )
+    return {"job_id": job_id}
+
+
+@app.get("/api/arabuluculuk/{job_id}")
+async def arabuluculuk_durum(
+    job_id: str,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    """Arabuluculuk job durumunu döner."""
+    r = request.app.state.redis
+    veri = await r.hgetall(f"arb:{job_id}")
+    if not veri:
+        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+    return {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
+            for k, v in veri.items()}
 
 
 @app.get("/", response_class=HTMLResponse)

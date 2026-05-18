@@ -57,33 +57,43 @@ def test_arabuluculuk_endpoint_bos_alan_400():
     """Boş anlasmazlik alanı 400 döndürmeli."""
     from fastapi.testclient import TestClient
     from app import app
-    import auth as _auth
+    from auth import require_auth
     client = TestClient(app)
 
-    with patch.object(_auth, "require_auth", return_value="testuser"):
+    app.dependency_overrides[require_auth] = lambda: "testuser"
+    try:
         r = client.post("/api/arabuluculuk", json={
             "taraf1": "Ali", "taraf2": "Veli", "anlasmazlik": ""
         })
         assert r.status_code == 400
+    finally:
+        app.dependency_overrides.pop(require_auth, None)
 
 
 def test_arabuluculuk_endpoint_job_id_doner():
     """Geçerli istek job_id döndürmeli."""
     from fastapi.testclient import TestClient
     from app import app
-    import auth as _auth
+    from auth import require_auth
     client = TestClient(app)
 
     mock_arq = MagicMock()
     mock_arq.enqueue_job = AsyncMock(return_value=MagicMock())
 
-    with patch.object(_auth, "require_auth", return_value="testuser"), \
-         patch("app.arq_pool", mock_arq):
-        r = client.post("/api/arabuluculuk", json={
-            "taraf1": "Ali Yılmaz",
-            "taraf2": "Veli Demir A.Ş.",
-            "anlasmazlik": "50.000 TRY mal bedeli alacağı",
-            "dal": "ticaret",
-        })
+    mock_redis = AsyncMock()
+    mock_redis.hset = AsyncMock()
+    mock_redis.expire = AsyncMock()
+
+    app.dependency_overrides[require_auth] = lambda: "testuser"
+    try:
+        with patch("app.app.state", MagicMock(arq=mock_arq, redis=mock_redis)):
+            r = client.post("/api/arabuluculuk", json={
+                "taraf1": "Ali Yılmaz",
+                "taraf2": "Veli Demir A.Ş.",
+                "anlasmazlik": "50.000 TRY mal bedeli alacağı",
+                "dal": "ticaret",
+            })
         assert r.status_code == 202
         assert "job_id" in r.json()
+    finally:
+        app.dependency_overrides.pop(require_auth, None)

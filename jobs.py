@@ -8,9 +8,17 @@ ARQ, Redis'teki kuyruğu dinler; iş gelince process_job() çalıştırır.
 """
 import asyncio
 import json
+import logging
 import os
 import re
 from datetime import datetime, timezone
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%dT%H:%M:%S",
+)
+logger = logging.getLogger(__name__)
 
 from arq import cron
 from arq.connections import RedisSettings
@@ -128,6 +136,7 @@ async def process_job(ctx, job_id: str, dava_metni: str) -> None:
         await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
 
     except Exception as e:
+        logger.exception("process_job basarisiz: job_id=%s hata=%s", job_id, e)
         await r.hset(
             f"job:{job_id}",
             mapping={
@@ -238,6 +247,7 @@ async def process_toplu_sorgu(
         await r.expire(f"toplu:{job_id}:adimlar", 86400 * 7)
 
     except Exception as e:
+        logger.exception("process_toplu_sorgu basarisiz: job_id=%s hata=%s", job_id, e)
         await r.hset(
             f"toplu:{job_id}",
             mapping={
@@ -294,8 +304,56 @@ async def bildirim_kontrol(ctx) -> None:
                 _dkdb.bildirim_flag_guncelle(d["id"], "bildirim_1s")
 
 
+async def process_arabuluculuk(
+    ctx,
+    job_id: str,
+    taraf1: str,
+    taraf2: str,
+    anlasmazlik: str,
+    dal: str,
+) -> None:
+    """ARQ worker: arabuluculuk crew'unu çalıştırır."""
+    import redis as sync_redis
+    r_sync = sync_redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
+    loop = asyncio.get_running_loop()
+
+    try:
+        from crews.arabuluculuk import calistir
+
+        def _adim(mesaj: str):
+            r_sync.rpush(f"arb:{job_id}:adimlar", mesaj)
+
+        sonuc = await loop.run_in_executor(
+            None,
+            lambda: calistir(
+                taraf1=taraf1,
+                taraf2=taraf2,
+                anlasmazlik=anlasmazlik,
+                dal=dal,
+                adim_callback=_adim,
+            ),
+        )
+
+        r_sync.hset(f"arb:{job_id}", mapping={
+            "durum": "tamamlandi",
+            "sonuc": sonuc,
+            "bitis": datetime.now(timezone.utc).isoformat(),
+            "hata": "",
+        })
+        r_sync.expire(f"arb:{job_id}", 86400 * 7)
+
+    except Exception as e:
+        logger.exception("process_arabuluculuk basarisiz: job_id=%s", job_id)
+        r_sync.hset(f"arb:{job_id}", mapping={
+            "durum": "hata",
+            "hata": str(e),
+            "bitis": datetime.now(timezone.utc).isoformat(),
+        })
+        r_sync.expire(f"arb:{job_id}", 86400 * 7)
+
+
 class WorkerSettings:
-    functions = [process_job, process_toplu_sorgu]
+    functions = [process_job, process_toplu_sorgu, process_arabuluculuk]
     cron_jobs = [
         cron(bildirim_kontrol, minute=set(range(60)))  # her dakika
     ]
