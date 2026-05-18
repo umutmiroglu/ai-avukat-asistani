@@ -81,7 +81,7 @@ export default function AbonelikSekmesi() {
         <div style={{ maxWidth: "960px", margin: "0 auto" }}>
             {/* Mevcut kullanım */}
             {yuklendi && bilgi && (
-                <div style={{ ...KART, marginBottom: "2rem", flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <div data-tur="abonelik-plan" style={{ ...KART, marginBottom: "2rem", flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
                         <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Mevcut Plan</p>
                         <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--gold)", fontFamily: "Georgia, serif" }}>
