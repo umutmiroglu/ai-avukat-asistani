@@ -18,6 +18,7 @@ Endpoints:
 import asyncio
 import io
 import json
+import logging
 import os
 import re
 import sys
@@ -70,6 +71,13 @@ except ImportError:
     OCR_MEVCUT = False
 
 _UPLOADS = pathlib.Path("uploads")
+_PDF_MAX_BYTES = 50 * 1024 * 1024   # 50 MB
+_OCR_MAX_BYTES = 10 * 1024 * 1024   # 10 MB
+
+
+def _guvenli_adi(s: str) -> str:
+    """Path traversal'ı önlemek için kullanıcı adı / UUID'yi dizin adına dönüştürür."""
+    return re.sub(r'[^\w\-]', '_', s)
 
 try:
     from moduller.ictihat_motoru.yargi_arama import emsal_getir
@@ -83,8 +91,16 @@ REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
 
 
+_GUVENSIZ_JWT    = "degistir-bunu-production-da"
+_GUVENSIZ_DBPASS = "degistir"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if os.getenv("JWT_SECRET", _GUVENSIZ_JWT) == _GUVENSIZ_JWT:
+        logging.warning("GÜVENLİK UYARISI: JWT_SECRET varsayılan değerde — production'da mutlaka değiştirin!")
+    if os.getenv("POSTGRES_PASSWORD", _GUVENSIZ_DBPASS) == _GUVENSIZ_DBPASS:
+        logging.warning("GÜVENLİK UYARISI: POSTGRES_PASSWORD varsayılan değerde — production'da mutlaka değiştirin!")
     import db as _db_module
     _db_module.init_db()
     _kdb.init_db()
@@ -278,9 +294,22 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
     return job
 
 
+_LOGIN_LIMIT = 10   # dakika başına maksimum deneme
+_LOGIN_WINDOW = 60  # saniye
+
+
 @app.post("/api/auth/login")
-async def login(girdi: LoginGirdi):
+async def login(girdi: LoginGirdi, request: Request):
     """Kullanıcı adı + şifre ile JWT token üretir."""
+    client_ip = (request.client.host if request.client else "unknown")
+    rl_key = f"login_attempt:{client_ip}"
+    r = request.app.state.redis
+    count = await r.incr(rl_key)
+    if count == 1:
+        await r.expire(rl_key, _LOGIN_WINDOW)
+    if count > _LOGIN_LIMIT:
+        ttl = await r.ttl(rl_key)
+        raise HTTPException(status_code=429, detail=f"Çok fazla giriş denemesi. {ttl} saniye bekleyin.")
     tier = check_login(girdi.username, girdi.password)
     if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
@@ -548,7 +577,11 @@ async def dava_durumu(job_id: str, request: Request, _: str = Depends(require_au
 
 # ── Admin: Kullanıcı Yönetimi ─────────────────────────────────────────────────
 
-ADMIN_USER = "jussi"
+def _admin_gerektir(mevcut: str) -> None:
+    """Çağıran kullanıcının DB'de is_admin=True olup olmadığını kontrol eder."""
+    user = _db.get_user(mevcut)
+    if not user or not user.get("is_admin"):
+        raise HTTPException(403, "Yetkisiz.")
 
 
 class KullaniciOlusturGirdi(BaseModel):
@@ -556,6 +589,7 @@ class KullaniciOlusturGirdi(BaseModel):
     password: str
     email: str = ""
     tier: str = "stajyer"
+    is_admin: bool = False
 
 
 class TierGuncelleGirdi(BaseModel):
@@ -565,12 +599,11 @@ class TierGuncelleGirdi(BaseModel):
 @app.post("/api/admin/kullanici", status_code=201)
 def admin_kullanici_olustur(girdi: KullaniciOlusturGirdi, mevcut: str = Depends(require_auth)):
     """Yeni kullanıcı oluşturur. Yalnızca admin."""
-    if mevcut != ADMIN_USER:
-        raise HTTPException(403, "Yetkisiz.")
+    _admin_gerektir(mevcut)
     if girdi.tier not in _db.TIERS:
         raise HTTPException(400, f"Geçersiz tier. Geçerli değerler: {_db.TIERS}")
     try:
-        u = _db.create_user(girdi.username, girdi.password, girdi.email, girdi.tier)
+        u = _db.create_user(girdi.username, girdi.password, girdi.email, girdi.tier, girdi.is_admin)
     except ValueError as e:
         raise HTTPException(409, str(e))
     return u
@@ -579,8 +612,7 @@ def admin_kullanici_olustur(girdi: KullaniciOlusturGirdi, mevcut: str = Depends(
 @app.patch("/api/admin/kullanici/{username}/tier")
 def admin_tier_guncelle(username: str, girdi: TierGuncelleGirdi, mevcut: str = Depends(require_auth)):
     """Kullanıcı tier'ını günceller. Yalnızca admin."""
-    if mevcut != ADMIN_USER:
-        raise HTTPException(403, "Yetkisiz.")
+    _admin_gerektir(mevcut)
     if girdi.tier not in _db.TIERS:
         raise HTTPException(400, f"Geçersiz tier: {girdi.tier}")
     _db.update_user_tier(username, girdi.tier)
@@ -1136,13 +1168,15 @@ async def kasam_belge_yukle(
     if not dosya_adi.lower().endswith(".pdf"):
         raise HTTPException(400, "Yalnızca PDF dosyaları kabul edilir.")
 
-    dava_dir = _UPLOADS / kullanici / dava_id
+    dava_dir = _UPLOADS / _guvenli_adi(kullanici) / _guvenli_adi(dava_id)
     dava_dir.mkdir(parents=True, exist_ok=True)
 
     belge_uuid = str(uuid.uuid4())
     dosya_yolu = str(dava_dir / f"{belge_uuid}.pdf")
 
     icerik = await dosya.read()
+    if len(icerik) > _PDF_MAX_BYTES:
+        raise HTTPException(413, "PDF dosyası 50MB sınırını aşıyor.")
     with open(dosya_yolu, "wb") as f:
         f.write(icerik)
 
@@ -1216,7 +1250,7 @@ async def uyap_aktar(
     kasa = _dkdb.dava_olustur(kullanici, kasa_adi, aciklama)
     dava_id = kasa["id"]
 
-    dava_dir = _UPLOADS / kullanici / dava_id
+    dava_dir = _UPLOADS / _guvenli_adi(kullanici) / _guvenli_adi(dava_id)
     dava_dir.mkdir(parents=True, exist_ok=True)
 
     belge_sayisi = 0
@@ -1230,6 +1264,8 @@ async def uyap_aktar(
         belge_uuid = str(uuid.uuid4())
         dosya_yolu = str(dava_dir / f"{belge_uuid}.pdf")
         icerik = await dosya.read()
+        if len(icerik) > _PDF_MAX_BYTES:
+            continue  # tek bir aşırı büyük dosyayı atla, diğerlerine devam et
         with open(dosya_yolu, "wb") as f:
             f.write(icerik)
 
@@ -2862,16 +2898,25 @@ _IZINLI_MIME = {"image/jpeg", "image/png", "image/webp"}
 
 @app.post("/api/mobil/ocr")
 async def mobil_ocr(
+    request: Request,
     dosya: UploadFile = File(...),
     kullanici: str = Depends(require_auth),
 ):
     if dosya.content_type not in _IZINLI_MIME:
         raise HTTPException(status_code=400, detail="Desteklenmeyen format. JPEG, PNG veya WebP gönderin.")
-    icerik = await dosya.read()
-    if len(icerik) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Dosya 10MB sınırını aşıyor.")
     if not OCR_MEVCUT:
         raise HTTPException(status_code=503, detail="OCR modülü yüklü değil.")
+    # Content-Length ön kontrolü: büyük dosyayı RAM'e almadan reddet
+    cl = request.headers.get("content-length")
+    if cl:
+        try:
+            if int(cl) > _OCR_MAX_BYTES + 1024:  # 1KB multipart overhead toleransı
+                raise HTTPException(status_code=413, detail="Dosya 10MB sınırını aşıyor.")
+        except ValueError:
+            pass
+    icerik = await dosya.read()
+    if len(icerik) > _OCR_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Dosya 10MB sınırını aşıyor.")
     try:
         img = PilImage.open(io.BytesIO(icerik)).convert("RGB")
         maks = 1500
@@ -2882,7 +2927,8 @@ async def mobil_ocr(
         metin = pytesseract.image_to_string(img, lang="tur+eng")
         return {"metin": metin.strip()}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"OCR hatası: {e}")
+        logging.error("OCR hatası — kullanici=%s: %s", kullanici, e)
+        raise HTTPException(status_code=500, detail="Görüntü işlenemedi. Lütfen tekrar deneyin.")
 
 
 # ── E39: Büro Finans & Ön Muhasebe ──────────────────────────────────────────
