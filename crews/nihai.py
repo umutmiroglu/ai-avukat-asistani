@@ -38,10 +38,19 @@ def _yargi_mcp_baglanti(tool_names: list[str]):
         return None, []
 
 
-def calistir(ilk_karar: str) -> str:
+def calistir(ilk_karar: str, inceleme_gerekce: str = "") -> str:
     """
     Nihai oturumu calistirir. Nihai karar belgesini string olarak doner.
     """
+    inceleme_notu = ""
+    if inceleme_gerekce:
+        inceleme_notu = dedent(f"""\
+
+            ## Alt Hakim Inceleme Bulgulari
+            {inceleme_gerekce}
+
+            Nihai kararda bu bulgulara yanit ver.
+        """)
     mevzuat_araci = MevzuatAramaAraci()
 
     _mcp, yargi_araclar = _yargi_mcp_baglanti([
@@ -107,7 +116,7 @@ def calistir(ilk_karar: str) -> str:
                 2. Hukuki gerekce (kanun maddesi + emsal karar numarasiyla)
                 3. HUKUM: Tek cumlelik, kesin karar
                 4. Uygulama talimatlari (sureler dahil)
-            """),
+            {inceleme_notu}"""),
             expected_output="Turkce, mahkeme karari formatinda nihai hukum taslagi.",
             agent=bas_hakim,
             callback=_bekle,
