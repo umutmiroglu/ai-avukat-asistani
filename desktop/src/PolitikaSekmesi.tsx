@@ -68,6 +68,28 @@ export default function PolitikaSekmesi() {
     const [denetimSonuclari,  setDenetimSonuclari]  = useState<DenetimSonuc[] | null>(null);
     const [denetimIhlal,      setDenetimIhlal]      = useState(0);
 
+    // ── Büro Profil State ─────────────────────────────────────────────────────
+    type BuroProfil = {
+        buro_adi:         string;
+        uzmanlik_dallari: string;
+        yargi_bolgesi:    string;
+        kirmizi_cizgiler: string;
+        uslup_tercihi:    string;
+    };
+
+    const BURO_BOSH: BuroProfil = {
+        buro_adi:         "",
+        uzmanlik_dallari: "",
+        yargi_bolgesi:    "",
+        kirmizi_cizgiler: "",
+        uslup_tercihi:    "",
+    };
+
+    const [buroProfil, setBuroProfil] = useState<BuroProfil>(BURO_BOSH);
+    const [buroYukleniyor, setBuroYukleniyor] = useState(false);
+    const [buroBasarili, setBuroBasarili] = useState(false);
+    const [altSekme, setAltSekme] = useState<"politika" | "buro">("politika");
+
     useEffect(() => { politikaYukle(); }, []);
 
     async function politikaYukle() {
@@ -139,11 +161,70 @@ export default function PolitikaSekmesi() {
         }
     }
 
+    // Büro profili yükle
+    useEffect(() => {
+        if (!token) return;
+        fetch(`${API_BASE}/api/buro/profil`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+            .then((r) => (r.ok ? r.json() : {}))
+            .then((data) => {
+                if (data && Object.keys(data).length > 0) {
+                    setBuroProfil({ ...BURO_BOSH, ...data });
+                }
+            })
+            .catch(() => {});
+    }, [token]);
+
+    async function buroProfilKaydet() {
+        if (!token) return;
+        setBuroYukleniyor(true);
+        setBuroBasarili(false);
+        try {
+            const r = await fetch(`${API_BASE}/api/buro/profil`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(buroProfil),
+            });
+            if (r.ok) setBuroBasarili(true);
+        } finally {
+            setBuroYukleniyor(false);
+        }
+    }
+
     // ── Render ──────────────────────────────────────────────────────────────
 
     return (
         <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
 
+            {/* Alt Sekme Tab Bar */}
+            <div className="flex gap-2 mb-4 border-b pb-2">
+                <button
+                    onClick={() => setAltSekme("politika")}
+                    className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
+                        altSekme === "politika"
+                            ? "bg-blue-600 text-white"
+                            : "text-gray-500 hover:text-gray-700"
+                    }`}
+                >
+                    Büro Politikaları
+                </button>
+                <button
+                    onClick={() => setAltSekme("buro")}
+                    className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
+                        altSekme === "buro"
+                            ? "bg-blue-600 text-white"
+                            : "text-gray-500 hover:text-gray-700"
+                    }`}
+                >
+                    Büro Kimliği
+                </button>
+            </div>
+
+            {altSekme === "politika" && (<>
             {/* Başlık */}
             <div>
                 <h2 style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.25rem" }}>
@@ -382,6 +463,52 @@ export default function PolitikaSekmesi() {
                     </div>
                 )}
             </div>
+            </>)}
+
+            {/* Büro Kimliği Sekmesi */}
+            {altSekme === "buro" && (
+                <div className="space-y-4 max-w-lg">
+                    <p className="text-xs text-gray-500 mb-3">
+                        Büro profiliniz tüm AI analizlerine otomatik olarak enjekte edilir.
+                        Harvey AI'ın "Practice Profile" özelliğinin Türkçe hukuk portu.
+                    </p>
+                    {(
+                        [
+                            { key: "buro_adi" as const,         label: "Büro Adı",           rows: 1 },
+                            { key: "yargi_bolgesi" as const,    label: "Yargı Bölgesi",      rows: 1 },
+                            { key: "uzmanlik_dallari" as const, label: "Uzmanlık Dalları",   rows: 2 },
+                            { key: "kirmizi_cizgiler" as const, label: "Kırmızı Çizgiler",   rows: 3 },
+                            { key: "uslup_tercihi" as const,    label: "Üslup Tercihi",      rows: 2 },
+                        ]
+                    ).map(({ key, label, rows }) => (
+                        <div key={key}>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                {label}
+                            </label>
+                            <textarea
+                                rows={rows}
+                                value={buroProfil[key]}
+                                onChange={(e) =>
+                                    setBuroProfil((p) => ({ ...p, [key]: e.target.value }))
+                                }
+                                className="w-full border border-gray-300 rounded px-2 py-1 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            />
+                        </div>
+                    ))}
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={buroProfilKaydet}
+                            disabled={buroYukleniyor}
+                            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                        >
+                            {buroYukleniyor ? "Kaydediliyor..." : "Profili Kaydet"}
+                        </button>
+                        {buroBasarili && (
+                            <span className="text-green-600 text-sm">✓ Profil kaydedildi.</span>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
