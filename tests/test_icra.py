@@ -1,5 +1,6 @@
 # tests/test_icra.py
 from datetime import date
+from unittest.mock import MagicMock, patch
 import pytest
 
 
@@ -47,3 +48,38 @@ def test_gun_sayisi_dogru():
 
     assert gun_sayisi_hesapla(date(2025, 1, 1), date(2025, 1, 31)) == 30
     assert gun_sayisi_hesapla(date(2025, 1, 1), date(2026, 1, 1)) == 365
+
+
+def test_icra_modulu_yuklenebilir():
+    """crews/icra.py import edilebilmeli."""
+    with patch("crews.icra.Agent", MagicMock()), \
+         patch("crews.icra.Task", MagicMock()), \
+         patch("crews.icra.Crew", MagicMock()), \
+         patch("crews.icra.llm_analiz", MagicMock()):
+        import crews.icra
+        assert hasattr(crews.icra, "calistir")
+
+
+def test_icra_calistir_string_doner():
+    """calistir() fonksiyonu string dönmeli."""
+    mock_crew = MagicMock()
+    mock_task1 = MagicMock()
+    mock_task1.output.raw = "## İCRA TAKİP TALEBİ\nTest talep metni"
+    mock_task2 = MagicMock()
+    mock_task2.output.raw = "## HACİZ TALEPNAMESİ\nTest haciz metni"
+    mock_crew.tasks = [mock_task1, mock_task2]
+
+    with patch("crews.icra.Agent", MagicMock()), \
+         patch("crews.icra.Task", MagicMock()), \
+         patch("crews.icra.Crew", return_value=mock_crew), \
+         patch("crews.icra.llm_analiz", MagicMock()):
+        import crews.icra as icra_mod
+        sonuc = icra_mod.calistir(
+            alacakli="Ali Yılmaz",
+            borçlu="Veli Demir",
+            anapara=50000,
+            faiz_baslangic=date(2024, 1, 1),
+            takip_turu="ilamsiz",
+        )
+        assert isinstance(sonuc, str)
+        assert len(sonuc) > 10
