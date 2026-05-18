@@ -23,6 +23,9 @@ def _mock_inceleme(karar="ONAYLA"):
     i = MagicMock(spec=IncelemeOutput)
     i.karar = karar
     i.gerekce = "test"
+    i.yapisal_sorunlar = []
+    i.analiz_eksiklikleri = []
+    i.usul_ihlalleri = []
     return i
 
 
@@ -95,3 +98,33 @@ def test_ticaret_dali_dogru_yonlendirilir(
     # alt_calistir ticaret daliyla cagirilmali
     mock_alt.assert_called_once_with("test ticaret dava", dal="ticaret")
     assert mock_yarg.call_count == 1
+
+
+@patch("router.dilekce_calistir", return_value="dossier")
+@patch("router.nihai_calistir", return_value="nihai karar")
+@patch("router.inceleme_calistir")
+@patch("router.yargilama_calistir", return_value="ilk karar")
+@patch("router.rotalama_alt_calistir", return_value=_mock_alt())
+@patch("router.rotalama_bas_calistir", return_value=_mock_bas())
+def test_boz_sonrasi_retry_inceleme_gerekce_ile_cagirilir(
+    mock_bas, mock_alt, mock_yarg, mock_inc, mock_nihai, mock_dilekce
+):
+    boz_mock = _mock_inceleme("BOZ")
+    boz_mock.yapisal_sorunlar = ["Hükum bölümü eksik"]
+    boz_mock.analiz_eksiklikleri = ["m.4/1 uygulaması [DOGRULA]"]
+    boz_mock.usul_ihlalleri = []
+
+    mock_inc.side_effect = [boz_mock, _mock_inceleme("ONAYLA")]
+
+    from router import Router
+    r = Router()
+    r.kickoff("test dava", kullanici_onayi=True)
+
+    # İlk çağrı inceleme_gerekce="" ile
+    first_call_kwargs = mock_yarg.call_args_list[0][1]
+    assert first_call_kwargs.get("inceleme_gerekce", "") == ""
+
+    # İkinci çağrı boz özetini içermeli
+    second_call_kwargs = mock_yarg.call_args_list[1][1]
+    assert "Hükum bölümü eksik" in second_call_kwargs.get("inceleme_gerekce", "")
+    assert "m.4/1 uygulaması [DOGRULA]" in second_call_kwargs.get("inceleme_gerekce", "")
