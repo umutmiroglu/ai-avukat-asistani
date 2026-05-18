@@ -76,14 +76,22 @@ council.py / app.py (web)
         ├── crews/rotalama_bas.py   → Baş Hakim (70B): dal tespiti
         ├── crews/rotalama_alt.py   → Alt Hakim (70B): alt_dal tespiti
         │     └── [Kullanıcı onayı]
-        ├── crews/yargilama.py      → İlk Derece Hakim + 2 Avukat (70B)
+        ├── crews/yargilama.py      → İlk Derece Hakim + 2 Avukat (Maverick)
         │     └── MevzuatAramaAraci (ChromaDB) + yargi-mcp (Yargıtay/UYAP)
-        ├── crews/inceleme.py       → Alt Hakim (70B): ONAYLA / BOZ (yapisal/analiz/usul_ihlalleri)
+        ├── crews/inceleme.py       → Alt Hakim (Maverick): ONAYLA / BOZ (yapisal/analiz/usul_ihlalleri)
         │     └── [BOZ → inceleme_gerekce ile yargilama yenilenir, max 2 kez]
         ├── crews/nihai.py          → Baş Hakim taslak + Anti-Hakim itiraz → kilitli hüküm
         │     └── MevzuatAramaAraci (ChromaDB) + yargi-mcp
-        └── crews/dilekce.py        → Hukuki Dossier Uzmanı (70B)
+        └── crews/dilekce.py        → Hukuki Dossier Uzmanı (Maverick)
               → 4 bölümlü Hukuki Dossier (Analiz / Dilekçe / Strateji / Emsal)
+              └── atif_haritasi_cikar() — Harvey tarzı [Kaynak N, s.X] cümle eşleme
+              └── _sorgular_olustur() — 3 aşamalı Bedesten sorgu üretimi (talep → özet → madde)
+
+Bağımsız crewlar (Router dışı, doğrudan endpoint'ten tetiklenir):
+  ├── crews/arabuluculuk.py  → 3 task: basvuru_gorevi / strateji_gorevi / tutanak_gorevi
+  │     Arabuluculuk K. md.18/A uyumlu başvuru + BATNA analizi + anlaşma tutanağı
+  └── crews/icra.py          → 2 task: takip_gorevi / haciz_gorevi
+        İİK md.58 uyumlu icra takip talebi + haciz talepnamesi; icra_hesap.py'den faiz/tutar alır
 ```
 
 ### İki Aşamalı Routing
@@ -101,11 +109,12 @@ Her iki dosyada da `_normalize_anahtar()` fonksiyonu var: modelin `"anahtar: aç
 
 ```python
 llm_triage = LLM(model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo", temperature=0.1)
-llm_analiz = LLM(model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo", temperature=0.2)
+llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", temperature=0.2)
 ```
 
-- Tüm crewlar Together AI Llama-3.3-70B kullanır.
-- Together AI'da yalnızca **2 serverless model** var: `Qwen/Qwen2.5-7B-Instruct-Turbo` ve `meta-llama/Llama-3.3-70B-Instruct-Turbo`. Diğerleri dedicated endpoint gerektirir → hata verir.
+- `llm_triage` — routing/sınıflandırma; kısa bağlam, derin analiz gerekmez.
+- `llm_analiz` — Llama 4 Maverick (GPT-4 sınıfı, Llama-3.3-70B'ye kıyasla %69 daha ucuz input); tüm hukuki analiz crewları kullanır.
+- Together AI'da serverless olarak ikisi de mevcut. Diğer modeller dedicated endpoint gerektirir → hata verir.
 - Qwen-7B birden fazla tool call dönebiliyor → Instructor hatası. Triage için de 70B kullan.
 - LiteLLM prefix: `together_ai/` (alt çizgiyle, tire değil).
 - `_bekle()` fonksiyonları tüm crewlarda `pass` — Together AI'da rate limit yok.
@@ -133,6 +142,48 @@ Yeni PDF eklemek için: `mevzuat/<dal>/` klasörüne koy → `python veri_yukley
 Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnızca ChromaDB kullanılır.
 
 `router.py` MCP bağlantısını **tek seferlik** açar (`_yargi_mcp_baglanti()`); `yargi_araclar` listesi `yargilama`, `nihai` ve `dilekce` crew'larına parametre olarak iletilir — her crew ayrı bağlantı açmaz.
+
+### Modüler Yapı — moduller/
+
+4 bağımsız modül, her biri kendi `api.py` endpoint dosyasıyla:
+
+```
+moduller/
+  ictihat_motoru/    → yargi_arama.py (emsal_getir()), notion_yazici.py, varlik_cikarici.py, jussi_mutalaa.py
+  dava_ekonomisi/    → veri_getirici.py (Yahoo/CoinGecko), rapor_uretici.py, api_ekonomi.py
+  dilekce_kontrolu/  → katman1_prosedur.py (HMK), katman2_strateji.py (Anti-Hakim), api_kontrol.py
+  hukuki_asistan/    → rag_arama.py, sohbet_motoru.py, mevzuat_yukleyici.py, api_asistan.py
+```
+
+Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `app.py`'e `include_router()` ile eklenir.
+
+### Büro Profili — buro_profil.py
+
+`buro_profil.py` — Practice Profile kişiselleştirme katmanı. Her kullanıcı/büro için `buro_profil.db` SQLite'a profil saklar:
+- Tablo: `buro_profiller` (kullanici PK, buro_adi, uzmanlik_dallari, yargi_bolgesi, kirmizi_cizgiler, uslup_tercihi, guncellendi)
+- `dilekce.calistir()` çalışmadan önce aktif kullanıcı profili çekilir; agent sistem prompt'larına prefix olarak enjekte edilir
+- `jobs.py`'de `_dilekce_mod.calistir._aktif_kullanici = kullanici` atması ile kullanıcı aktarılır
+
+### Mevzuat Değişiklik Radar — radar.py
+
+`radar.py` + `radar_db.py` — Resmi Gazete RSS tarayıcısı:
+- `radar_calistir()` — günlük ARQ cron job (`jobs.py`'de `radar_kontrol`, her sabah 08:00) tarafından çağrılır
+- `madde_esle(baslik, madde)` — regex ile Resmi Gazete başlığını kullanıcının takip listesiyle eşleştirir
+- Eşleşme bulunca AI özet üretir, FCM push notification gönderir, `radar_db`'ye kaydeder
+
+### Belge RAG — belge_rag.py
+
+`belge_rag.py` — Dava Kasası sohbet motoru için ChromaDB-tabanlı belge RAG katmanı. Yüklenen PDF'leri kullanıcı + dava bazında namespace'e indeksler; `BelgeSohbetPanel` (B11) sorgu isteklerini karşılar.
+
+### Diğer Yardımcı DB Modülleri
+
+| Dosya | İçerik |
+|-------|--------|
+| `koleksiyonlar_db.py` | İçtihat koleksiyonları (klasörler + karar kayıtları) |
+| `politika_db.py` | Büro politikaları CRUD (C25 PolitikaSekmesi backend) |
+| `uslup_db.py` | Üslup profili örnekleri + çıkarılan profil metni (C22 UslupSekmesi) |
+| `icra_hesap.py` | İcra hesaplama yardımcıları — `toplam_alacak_hesapla()`, `YASAL_FAIZ_ORANLARI` dict |
+| `notifications.py` | Firebase Admin SDK FCM sarmalayıcı — `bildirim_gonder(token, baslik, govde)` |
 
 ### Desktop UI — desktop/
 
@@ -166,6 +217,17 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 - `PolitikaSekmesi.tsx` — C25: büro politikaları CRUD + denetleme
 - `UslupSekmesi.tsx` — C22: örnek dilekçe yükle → üslup profili → uygula
 
+**CSS Design System — `index.css` (Midnight Counsel):**
+- Tipografi: `Source Serif 4` (display/başlık) + `Plus Jakarta Sans` (body) — Google Fonts import
+- Renk paleti: **lacivert × gümüş × krem × altın** — `color-scheme: dark` varsayılan, `[data-theme="light"]`'ta `color-scheme: light`
+- Token grupları: `--bg/--bg-1/--bg-2/--surface*` (admiral lacivert), `--gold*` (antik şampanya), `--silver*` (çelik mavi-gri), `--blue*` (interaktif aksent — odak/buton), `--text` (fildişi krem `#EDE8DF`), `--border-gold/--border-silver/--border-blue`
+- **Açık mod input düzeltmesi:** `[data-theme="light"]`'ta `color-scheme: light` zorunlu; yoksa tarayıcı input'ları dark render eder. `input/textarea/select`'te `color-scheme: inherit` + `background-color: var(--surface)` + `color: var(--text)` açıkça set edilmeli. Webkit autofill: `-webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important`
+- İlerleme çubuğu: altın→gümüş fill (`--gold-dim → --gold → --silver`) — mavi değil
+- Sidebar aktif öge: altın vurgu çubuğu (`::before`) + altın/gümüş gradient arka plan
+- Sidebar sağ kenar: `::after` gold→silver→gold gradient çizgi
+- Header alt çizgisi: `::after` gold→silver gradient
+- Login pills: altın çerçeve/nokta; login köşe braketleri: üst=altın, alt=gümüş
+
 **Rust / Tauri:**
 - `src-tauri/src/lib.rs` — store/notification/opener plugin'leri + system tray (sol tık=göster, X=gizle, Çıkış menüsü); `tray-icon` feature Cargo.toml'da
 - Tauri webview origin: dev modda `http://localhost:1420`, production'da `http://tauri.localhost` (Windows) / `tauri://localhost` (macOS) — **tüm bu originler** `app.py` CORS listesinde
@@ -190,8 +252,11 @@ FastAPI + **ARQ + Redis** async job queue (threading kaldırıldı).
 - `jobs.py::process_job()` — worker process'te çalışır, pipeline'ı executor'da koşturur
 - `router.py::kickoff(adim_callback=)` — 7 noktada callback çağırır, her adım `job:{job_id}:adimlar` listesine push edilir
 - `app.state.redis` (async) — API endpoint'leri; `app.state.redis_sync` (sync) — PDF/DOCX endpoint'leri
+- `WorkerSettings.functions`: `[process_job, process_toplu_sorgu, process_arabuluculuk, process_icra]`
+- `WorkerSettings.cron_jobs`: `bildirim_kontrol` (dakikada bir) + `radar_kontrol` (her sabah 08:00)
 - `WorkerSettings`: `max_jobs=2`, `job_timeout=1200`, `max_tries=1`
 - Job TTL: 7 gün (`expire 86400 * 7`)
+- Redis key prefix'leri: `job:{id}` (dava), `toplu:{id}` (toplu sorgu), `arb:{id}` (arabuluculuk), `icra:{id}` (icra takip)
 
 #### Auth — auth.py
 
