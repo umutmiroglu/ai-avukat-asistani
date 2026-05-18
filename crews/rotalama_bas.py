@@ -3,6 +3,7 @@
 Baş Hakim birinci aşama: yalnızca hangi ana hukuk dalına girdiğini belirler.
 Çıkış: RotalamaBasOutput (pydantic model)
 """
+import functools
 import json
 import re
 import yaml
@@ -18,10 +19,15 @@ class RotalamaBasOutput(BaseModel):
     gerekce: str  # neden bu dal seçildi
 
 
-def _dal_listesi() -> str:
+@functools.lru_cache(maxsize=1)
+def _yaml_yukle() -> dict:
     yaml_path = Path(__file__).parent.parent / "config" / "hierarchy.yaml"
     with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+        return yaml.safe_load(f)
+
+
+def _dal_listesi() -> str:
+    data = _yaml_yukle()
     satirlar = []
     for dal_key, dal in data["dallar"].items():
         satirlar.append(f'  ANAHTAR="{dal_key}"  aciklama="{dal["isim"]}"')
@@ -29,9 +35,7 @@ def _dal_listesi() -> str:
 
 
 def _gecerli_dallar() -> list:
-    yaml_path = Path(__file__).parent.parent / "config" / "hierarchy.yaml"
-    with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+    data = _yaml_yukle()
     return list(data["dallar"].keys())
 
 
