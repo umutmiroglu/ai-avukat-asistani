@@ -548,7 +548,7 @@ export default function IctihatSekmesi() {
                         {mod === "metin" ? (
                             <div style={FIELD}>
                                 <label style={LABEL}>Arama</label>
-                                <input style={INP} value={sorgu} onChange={e => setSorgu(e.target.value)} onKeyDown={handleKeyDown} placeholder='Örn: "kıdem tazminatı zamanaşımı"' />
+                                <input data-tur="ictihat-ara" style={INP} value={sorgu} onChange={e => setSorgu(e.target.value)} onKeyDown={handleKeyDown} placeholder='Örn: "kıdem tazminatı zamanaşımı"' />
                             </div>
                         ) : (
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
