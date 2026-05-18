@@ -352,8 +352,62 @@ async def process_arabuluculuk(
         r_sync.expire(f"arb:{job_id}", 86400 * 7)
 
 
+async def process_icra(
+    ctx,
+    job_id: str,
+    alacakli: str,
+    borclu: str,
+    anapara: float,
+    faiz_baslangic_str: str,
+    takip_turu: str,
+    faiz_turu: str,
+) -> None:
+    """ARQ worker: icra takip crew'unu çalıştırır."""
+    import redis as sync_redis
+    from datetime import date as _date
+    r_sync = sync_redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
+    loop = asyncio.get_running_loop()
+
+    try:
+        from crews.icra import calistir
+        faiz_baslangic = _date.fromisoformat(faiz_baslangic_str)
+
+        def _adim(mesaj: str):
+            r_sync.rpush(f"icra:{job_id}:adimlar", mesaj)
+
+        sonuc = await loop.run_in_executor(
+            None,
+            lambda: calistir(
+                alacakli=alacakli,
+                borçlu=borclu,
+                anapara=anapara,
+                faiz_baslangic=faiz_baslangic,
+                takip_turu=takip_turu,
+                faiz_turu=faiz_turu,
+                adim_callback=_adim,
+            ),
+        )
+
+        r_sync.hset(f"icra:{job_id}", mapping={
+            "durum": "tamamlandi",
+            "sonuc": sonuc,
+            "bitis": datetime.now(timezone.utc).isoformat(),
+            "hata": "",
+        })
+        r_sync.expire(f"icra:{job_id}", 86400 * 7)
+
+    except Exception as e:
+        logger.exception("process_icra basarisiz: job_id=%s", job_id)
+        r_sync.hset(f"icra:{job_id}", mapping={
+            "durum": "hata",
+            "hata": str(e),
+            "bitis": datetime.now(timezone.utc).isoformat(),
+        })
+        r_sync.expire(f"icra:{job_id}", 86400 * 7)
+
+
 class WorkerSettings:
-    functions = [process_job, process_toplu_sorgu, process_arabuluculuk]
+    functions = [process_job, process_toplu_sorgu, process_arabuluculuk, process_icra]
     cron_jobs = [
         cron(bildirim_kontrol, minute=set(range(60)))  # her dakika
     ]

@@ -1,6 +1,6 @@
 # tests/test_icra.py
 from datetime import date
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 
@@ -83,3 +83,46 @@ def test_icra_calistir_string_doner():
         )
         assert isinstance(sonuc, str)
         assert len(sonuc) > 10
+
+
+def test_icra_endpoint_auth_zorunlu():
+    """Auth olmadan 401 döndürmeli."""
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    r = client.post("/api/icra", json={
+        "alacakli": "Ali", "borclu": "Veli",
+        "anapara": 50000, "faiz_baslangic": "2024-01-01",
+    })
+    assert r.status_code == 401
+
+
+def test_icra_endpoint_job_id_doner():
+    """Geçerli istek job_id döndürmeli."""
+    from fastapi.testclient import TestClient
+    from app import app
+    from auth import require_auth
+    client = TestClient(app)
+
+    mock_arq = MagicMock()
+    mock_arq.enqueue_job = AsyncMock(return_value=MagicMock())
+
+    mock_redis = AsyncMock()
+    mock_redis.hset = AsyncMock()
+    mock_redis.expire = AsyncMock()
+
+    app.dependency_overrides[require_auth] = lambda: "testuser"
+    try:
+        with patch("app.app.state", MagicMock(arq=mock_arq, redis=mock_redis)):
+            r = client.post("/api/icra", json={
+                "alacakli": "Ali Yılmaz",
+                "borclu": "Veli Demir A.Ş.",
+                "anapara": 50000,
+                "faiz_baslangic": "2024-01-01",
+                "takip_turu": "ilamsiz",
+                "faiz_turu": "yasal_faiz",
+            })
+        assert r.status_code == 202
+        assert "job_id" in r.json()
+    finally:
+        app.dependency_overrides.pop(require_auth, None)

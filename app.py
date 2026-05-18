@@ -3117,6 +3117,54 @@ async def arabuluculuk_durum(
             for k, v in veri.items()}
 
 
+class IcraGirdi(BaseModel):
+    alacakli: str
+    borclu: str
+    anapara: float
+    faiz_baslangic: str  # "YYYY-MM-DD"
+    takip_turu: str = "ilamsiz"
+    faiz_turu: str = "yasal_faiz"
+
+
+@app.post("/api/icra", status_code=202)
+async def yeni_icra(
+    girdi: IcraGirdi,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    if not girdi.alacakli.strip() or girdi.anapara <= 0:
+        return JSONResponse(status_code=400, content={"hata": "Alacaklı ve anapara zorunludur."})
+
+    job_id = str(uuid.uuid4())
+    r = request.app.state.redis
+    await r.hset(f"icra:{job_id}", mapping={
+        "durum": "isleniyor",
+        "baslangic": datetime.now(timezone.utc).isoformat(),
+        "sonuc": "", "hata": "",
+    })
+    await r.expire(f"icra:{job_id}", 86400 * 7)
+    await request.app.state.arq.enqueue_job(
+        "process_icra", job_id,
+        girdi.alacakli, girdi.borclu, girdi.anapara,
+        girdi.faiz_baslangic, girdi.takip_turu, girdi.faiz_turu,
+    )
+    return {"job_id": job_id}
+
+
+@app.get("/api/icra/{job_id}")
+async def icra_durum(
+    job_id: str,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    r = request.app.state.redis
+    veri = await r.hgetall(f"icra:{job_id}")
+    if not veri:
+        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+    return {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
+            for k, v in veri.items()}
+
+
 @app.get("/", response_class=HTMLResponse)
 def anasayfa():
     return HTML_FORM
