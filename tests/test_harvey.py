@@ -192,3 +192,54 @@ def test_risk_cikar_bulunamadi():
     sonuc = _risk_tieri_cikar(metin)
     assert sonuc["tier"] is None
     assert sonuc["yuzde"] is None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Task 6: Büro Profil
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_buro_profil_olustur(tmp_path, monkeypatch):
+    """Profil oluşturma ve okuma çalışmalı."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    bp.profil_kaydet(
+        kullanici="avukat",
+        buro_adi="Yılmaz Hukuk Bürosu",
+        uzmanlik_dallari="İş Hukuku, Tüketici Hukuku",
+        yargi_bolgesi="İstanbul",
+        kirmizi_cizgiler="Cezai davalar kabul edilmez.",
+        uslup_tercihi="Resmi, akademik üslup.",
+    )
+    profil = bp.profil_getir("avukat")
+    assert profil["buro_adi"] == "Yılmaz Hukuk Bürosu"
+    assert "İş Hukuku" in profil["uzmanlik_dallari"]
+
+
+def test_buro_profil_sistem_prompt(tmp_path, monkeypatch):
+    """profil_sistem_prompt() büro bilgilerini içermeli."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    bp.profil_kaydet("avukat", buro_adi="Test Bürosu", yargi_bolgesi="Ankara")
+    prompt = bp.profil_sistem_prompt("avukat")
+    assert "Test Bürosu" in prompt
+    assert "Ankara" in prompt
+
+
+def test_buro_profil_yok(tmp_path, monkeypatch):
+    """Profil yoksa profil_getir() None dönmeli."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    assert bp.profil_getir("olmayan") is None
+
+
+def test_buro_profil_guncelle(tmp_path, monkeypatch):
+    """profil_kaydet tekrar çağrılınca güncellenmeli (upsert)."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    bp.profil_kaydet("avukat", buro_adi="Eski Ad")
+    bp.profil_kaydet("avukat", buro_adi="Yeni Ad")
+    assert bp.profil_getir("avukat")["buro_adi"] == "Yeni Ad"
