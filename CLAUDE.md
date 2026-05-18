@@ -489,7 +489,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 |---|---------|-------|
 | 35 | **UYAP Chrome Extension** | ✅ TAMAMLANDI — `chrome-extension/` dizini, Manifest V3, content.js + background.js + popup, `/api/kasam/uyap-aktar` endpoint, 42 test |
 | 36 | **Mobil Uygulama ve Push Notification** | ✅ TAMAMLANDI (2026-05-17) — `mobile/` Flutter app, 8/8 test, FCM dahil |
-| 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ⚪ Başlanmadı — E36 Flutter tamamlandıktan sonra |
+| 37 | **Mobil OCR (Cepte Metin Çıkarma)** | ✅ TAMAMLANDI (2026-05-17) — `POST /api/mobil/ocr` (pytesseract tur+eng), Flutter `ocr_screen.dart` + `image_picker`, İçtihat Ara entegrasyonu, 5 test |
 | 38 | **Toplu UYAP Evrak Sorgulama** | ✅ TAMAMLANDI (2026-05-17) — 4 endpoint, ARQ job, SSE ilerleme, CSV export, IctihatSekmesi "Toplu Sorgu" sekmesi, 10 test |
 | 39 | **Büro Finans ve Ön Muhasebe** | ✅ TAMAMLANDI (2026-05-17) — `finans_db.py` SQLite, 13 endpoint, `FinansSekmesi.tsx` 4 alt sekme |
 
