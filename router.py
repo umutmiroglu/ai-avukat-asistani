@@ -127,6 +127,12 @@ class Router:
                 yargi_araclar=_yargi_araclar,
             )
 
+            # Risk tieri nihai karardan çıkar ve job adımına ekle
+            from crews.nihai import _risk_tieri_cikar as _risk_cikar
+            _risk = _risk_cikar(nihai)
+            if _risk["tier"]:
+                _adim(f"Risk Tieri: {_risk['tier']} (%{_risk['yuzde']})")
+
             # 7. Hukuki Dossier
             _adim("Hukuki dossier oluşturuluyor...")
             dossier = dilekce_calistir(dava_metni, nihai, yargi_araclar=_yargi_araclar)

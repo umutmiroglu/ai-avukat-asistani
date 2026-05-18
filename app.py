@@ -65,6 +65,7 @@ import uslup_db as _udb
 import db as _db
 import finans_db as _fdb
 import radar_db as _radar_db
+import buro_profil as _bpdb
 
 try:
     import pytesseract
@@ -111,6 +112,7 @@ async def lifespan(app: FastAPI):
     _pdb.init_db()
     _udb.init_db()
     _fdb.init_db()
+    _bpdb.init_db()
     _radar_db.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     app.state.redis = aioredis.from_url(
@@ -371,7 +373,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
     )
 
     arq_pool = request.app.state.arq
-    await arq_pool.enqueue_job("process_job", job_id, dava_metni)
+    await arq_pool.enqueue_job("process_job", job_id, dava_metni, kullanici)
 
     # Job geçmişine kaydet (hata fırlatmaz)
     try:
@@ -3096,6 +3098,47 @@ def finans_rapor(kullanici: str = Depends(require_auth)):
 @app.get("/api/finans/gider-turleri")
 def finans_gider_turleri():
     return _fdb.GIDER_TURLERI
+
+
+# ── Büro Profil Endpoint'leri ─────────────────────────────────────────────────
+
+class BuroProfilGirdi(BaseModel):
+    buro_adi:          str = ""
+    uzmanlik_dallari:  str = ""
+    yargi_bolgesi:     str = ""
+    kirmizi_cizgiler:  str = ""
+    uslup_tercihi:     str = ""
+
+
+@app.get("/api/buro/profil")
+async def buro_profil_getir(kullanici: str = Depends(require_auth)):
+    """Kullanıcının büro profilini döndürür."""
+    profil = _bpdb.profil_getir(kullanici)
+    if profil is None:
+        return {}
+    return profil
+
+
+@app.post("/api/buro/profil")
+async def buro_profil_olustur(
+    girdi: BuroProfilGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    """Büro profilini oluşturur veya tamamen değiştirir."""
+    return _bpdb.profil_kaydet(kullanici, **girdi.model_dump())
+
+
+@app.patch("/api/buro/profil")
+async def buro_profil_guncelle(
+    girdi: BuroProfilGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    """Büro profilini kısmen günceller."""
+    mevcut = _bpdb.profil_getir(kullanici) or {}
+    guncellenmis = {**mevcut, **{k: v for k, v in girdi.model_dump().items() if v}}
+    guncellenmis.pop("kullanici", None)
+    guncellenmis.pop("guncellendi", None)
+    return _bpdb.profil_kaydet(kullanici, **guncellenmis)
 
 
 # ── Arabuluculuk ──────────────────────────────────────────────────────────────

@@ -152,3 +152,94 @@ def test_atif_endpoint_marker_var():
     data = r.json()
     assert "Kaynak 1, s.47" in data
     assert "Kaynak 2, s.12" in data
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Task 4: Risk Tiering
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_risk_cikar_yesil():
+    """GREEN tier doğru parse edilmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "Tüm unsurlar sağlandı. RİSK TİERİ: GREEN (%85 kazanma ihtimali)"
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] == "GREEN"
+    assert sonuc["yuzde"] == 85
+
+
+def test_risk_cikar_sari():
+    """YELLOW tier ve yüzde doğru parse edilmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "İspat yükü tartışmalı. RİSK TİERİ: YELLOW (%55 kazanma ihtimali)"
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] == "YELLOW"
+    assert sonuc["yuzde"] == 55
+
+
+def test_risk_cikar_kirmizi():
+    """RED tier ve yüzde doğru parse edilmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "Delil yetersiz. RİSK TİERİ: RED (%20 kazanma ihtimali)"
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] == "RED"
+    assert sonuc["yuzde"] == 20
+
+
+def test_risk_cikar_bulunamadi():
+    """Marker yoksa None tier dönmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "Herhangi bir değerlendirme metni, risk marker yok."
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] is None
+    assert sonuc["yuzde"] is None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Task 6: Büro Profil
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_buro_profil_olustur(tmp_path, monkeypatch):
+    """Profil oluşturma ve okuma çalışmalı."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    bp.profil_kaydet(
+        kullanici="avukat",
+        buro_adi="Yılmaz Hukuk Bürosu",
+        uzmanlik_dallari="İş Hukuku, Tüketici Hukuku",
+        yargi_bolgesi="İstanbul",
+        kirmizi_cizgiler="Cezai davalar kabul edilmez.",
+        uslup_tercihi="Resmi, akademik üslup.",
+    )
+    profil = bp.profil_getir("avukat")
+    assert profil["buro_adi"] == "Yılmaz Hukuk Bürosu"
+    assert "İş Hukuku" in profil["uzmanlik_dallari"]
+
+
+def test_buro_profil_sistem_prompt(tmp_path, monkeypatch):
+    """profil_sistem_prompt() büro bilgilerini içermeli."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    bp.profil_kaydet("avukat", buro_adi="Test Bürosu", yargi_bolgesi="Ankara")
+    prompt = bp.profil_sistem_prompt("avukat")
+    assert "Test Bürosu" in prompt
+    assert "Ankara" in prompt
+
+
+def test_buro_profil_yok(tmp_path, monkeypatch):
+    """Profil yoksa profil_getir() None dönmeli."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    assert bp.profil_getir("olmayan") is None
+
+
+def test_buro_profil_guncelle(tmp_path, monkeypatch):
+    """profil_kaydet tekrar çağrılınca güncellenmeli (upsert)."""
+    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    import buro_profil as bp
+    bp.init_db()
+    bp.profil_kaydet("avukat", buro_adi="Eski Ad")
+    bp.profil_kaydet("avukat", buro_adi="Yeni Ad")
+    assert bp.profil_getir("avukat")["buro_adi"] == "Yeni Ad"

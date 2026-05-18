@@ -268,6 +268,15 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
     yargi_araclar verilirse dis MCP baglantisi kullanilir; verilmezse kendi kurar.
     Dondrulen deger: 4 bolumlü dossier belgesi (string).
     """
+    # Büro profili — varsa uzman agent backstory'sine prefix olarak eklenir
+    try:
+        import buro_profil as _bp
+        _profil_prompt = _bp.profil_sistem_prompt(
+            getattr(calistir, "_aktif_kullanici", "")
+        )
+    except Exception:
+        _profil_prompt = ""
+
     mevzuat_araci = MevzuatAramaAraci()
 
     if yargi_araclar is None:
@@ -298,7 +307,8 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 - Her bölümü verilen başlıkla başlat, başka başlık ekleme.
                 - Emin olmadığın her hukuki çıkarıma [DOGRULA] ekle.
             """),
-            backstory=dedent("""\
+            backstory=dedent(f"""\
+                {_profil_prompt}
                 İstanbul Barosu'na kayıtlı, tüketici ve sözleşme hukukunda
                 uzmanlaşmış 20 yıllık kıdemli avukatsın. Mahkeme dilini
                 yerinde kullanır, gereksiz tekrardan kaçınırsın.

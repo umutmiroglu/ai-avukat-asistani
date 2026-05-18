@@ -36,10 +36,11 @@ const SONUC_SEKMELER: { key: keyof Bolumler; label: string }[] = [
 // ── Tipler ───────────────────────────────────────────────────────────────────
 
 interface Bolumler {
-    analiz:   string;
-    dilekce:  string;
-    strateji: string;
-    emsal:    string;
+    analiz:      string;
+    dilekce:     string;
+    strateji:    string;
+    emsal:       string;
+    risk_tieri?: { tier: string; yuzde: number } | null;
 }
 
 type Durum = "bos" | "isleniyor" | "tamamlandi" | "hata";
@@ -55,6 +56,28 @@ interface PolitikaDenetim { sonuclar: PolitikaSonuc[]; politika_sayisi: number; 
 // C22
 interface UslupSonuc      { yeni_metin: string; profil_ozet: string; }
 type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup";
+
+// ── Risk Badge — Harvey tarzı GREEN/YELLOW/RED risk göstergesi ─────────────
+
+function RiskBadge({ risk }: { risk?: { tier: string; yuzde: number } | null }) {
+    if (!risk?.tier) return null;
+    const renk: Record<string, string> = {
+        GREEN:  "bg-green-100 text-green-800 border border-green-300",
+        YELLOW: "bg-yellow-100 text-yellow-800 border border-yellow-300",
+        RED:    "bg-red-100 text-red-800 border border-red-300",
+    };
+    const etiket: Record<string, string> = {
+        GREEN:  "Güçlü Dava",
+        YELLOW: "Orta Riskli",
+        RED:    "Zayıf Dava",
+    };
+    const stil = renk[risk.tier] ?? "bg-gray-100 text-gray-700 border border-gray-300";
+    return (
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${stil}`}>
+            {etiket[risk.tier] ?? risk.tier} — %{risk.yuzde} kazanma ihtimali
+        </span>
+    );
+}
 
 // ── Yardımcı stiller ─────────────────────────────────────────────────────────
 
@@ -285,7 +308,7 @@ export default function DilekceSekmesi() {
 
     // C16: aktif sekmenin gösterilecek metni (düzenlenmiş varsa o, yoksa orijinal)
     function aktifMetin(): string {
-        const key = aktifSonuc;
+        const key = aktifSonuc as "analiz" | "dilekce" | "strateji" | "emsal";
         return duzenlemeler[key] ?? bolumler?.[key] ?? "";
     }
 
@@ -615,6 +638,13 @@ export default function DilekceSekmesi() {
                     </button>
                 </div>
             </div>
+
+            {/* Risk Badge — analiz sekmesinde kazanma ihtimali */}
+            {aktifSonuc === "analiz" && bolumler?.risk_tieri && (
+                <div style={{ marginBottom: "0.75rem" }}>
+                    <RiskBadge risk={bolumler.risk_tieri} />
+                </div>
+            )}
 
             {/* Sonuç içerik — önizleme veya editör */}
             <div style={{

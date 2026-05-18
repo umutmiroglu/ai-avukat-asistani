@@ -5,10 +5,28 @@ Bas Anti-Hakim devil's advocate itirazı yapar.
 Bas Hakim itirazı yanitlar ve hukmu kilitler.
 Cikis: Nihai karar belgesi (str)
 """
+import time
+import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
+
+_RISK_PAT = _re.compile(
+    r'R[İI]SK\s+T[İI]ER[İI]\s*:\s*(GREEN|YELLOW|RED)\s*\(%?(\d+)',
+    _re.IGNORECASE,
+)
+
+
+def _risk_tieri_cikar(metin: str) -> dict:
+    """
+    LLM ciktisindan 'RİSK TİERİ: GREEN/YELLOW/RED (%NN)' kalibini parse eder.
+    Dondurur: {"tier": "GREEN"|"YELLOW"|"RED"|None, "yuzde": int|None}
+    """
+    m = _RISK_PAT.search(metin)
+    if not m:
+        return {"tier": None, "yuzde": None}
+    return {"tier": m.group(1).upper(), "yuzde": int(m.group(2))}
 
 
 def _bekle(_):
@@ -157,6 +175,8 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
                 1. Itirazin kabul edilen yonleri (varsa) ve revizyon
                 2. Itirazin reddedilen yonleri ve gerekçesi
                 3. KILITLENMIS NIHAI HUKUM: Tek cumlelik kesin karar
+                4. RİSK TİERİ: Ilk derece degerlendirmesini gozden gecirerek guncelle:
+                   "RİSK TİERİ: GREEN/YELLOW/RED (%XX kazanma ihtimali)"
 
                 Bu karar tartismaya kapalidir.
             """),
