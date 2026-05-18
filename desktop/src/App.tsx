@@ -1,5 +1,6 @@
 import { MemoryRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { ThemeProvider } from "./ThemeContext";
 import LoginPage  from "./LoginPage";
 import Dashboard  from "./Dashboard";
 import type { ReactNode } from "react";
@@ -32,10 +33,12 @@ function AppRoutes() {
 
 export default function App() {
     return (
-        <AuthProvider>
-            <MemoryRouter initialEntries={["/"]}>
-                <AppRoutes />
-            </MemoryRouter>
-        </AuthProvider>
+        <ThemeProvider>
+            <AuthProvider>
+                <MemoryRouter initialEntries={["/"]}>
+                    <AppRoutes />
+                </MemoryRouter>
+            </AuthProvider>
+        </ThemeProvider>
     );
 }
