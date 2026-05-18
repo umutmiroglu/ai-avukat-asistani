@@ -5,12 +5,44 @@
  * Uygulama açıldığında otomatik yüklenir; logout'ta silinir.
  */
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { load } from "@tauri-apps/plugin-store";
 
 const STORE_FILE = "auth.bin";
 const TOKEN_KEY  = "token";
 const USER_KEY   = "username";
 const TIER_KEY   = "jussi_tier";
+
+const isTauri = typeof window !== "undefined" && !!(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+
+async function storeGet(key: string): Promise<string | null> {
+    if (isTauri) {
+        const { load } = await import("@tauri-apps/plugin-store");
+        const store = await load(STORE_FILE);
+        return (await store.get<string>(key)) ?? null;
+    }
+    return localStorage.getItem(key);
+}
+
+async function storeSet(key: string, value: string): Promise<void> {
+    if (isTauri) {
+        const { load } = await import("@tauri-apps/plugin-store");
+        const store = await load(STORE_FILE);
+        await store.set(key, value);
+        await store.save();
+    } else {
+        localStorage.setItem(key, value);
+    }
+}
+
+async function storeDel(key: string): Promise<void> {
+    if (isTauri) {
+        const { load } = await import("@tauri-apps/plugin-store");
+        const store = await load(STORE_FILE);
+        await store.delete(key);
+        await store.save();
+    } else {
+        localStorage.removeItem(key);
+    }
+}
 
 export const API_BASE = "https://api.jussi.tr";
 
@@ -31,21 +63,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [tier,     setTier]     = useState<string | null>(null);
     const [ready,    setReady]    = useState(false);
 
-    // Tauri Store'dan kayıtlı token'ı yükle
+    // Store'dan kayıtlı token'ı yükle
     useEffect(() => {
         (async () => {
             try {
-                const store = await load(STORE_FILE);
-                const savedToken    = await store.get<string>(TOKEN_KEY);
-                const savedUsername = await store.get<string>(USER_KEY);
-                const savedTier = await store.get<string>(TIER_KEY);
+                const savedToken    = await storeGet(TOKEN_KEY);
+                const savedUsername = await storeGet(USER_KEY);
+                const savedTier     = await storeGet(TIER_KEY);
                 if (savedToken) {
                     setToken(savedToken);
-                    setUsername(savedUsername ?? null);
-                    setTier(savedTier ?? null);
+                    setUsername(savedUsername);
+                    setTier(savedTier);
                 }
             } catch {
-                // Henüz store dosyası yok — normal ilk açılış
+                // normal ilk açılış
             } finally {
                 setReady(true);
             }
@@ -66,11 +97,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const data = (await res.json()) as { token: string; username: string; tier?: string };
         const tierValue = data.tier ?? "stajyer";
-        const store = await load(STORE_FILE);
-        await store.set(TOKEN_KEY, data.token);
-        await store.set(USER_KEY, data.username);
-        await store.set(TIER_KEY, tierValue);
-        await store.save();
+        await storeSet(TOKEN_KEY, data.token);
+        await storeSet(USER_KEY, data.username);
+        await storeSet(TIER_KEY, tierValue);
 
         setToken(data.token);
         setUsername(data.username);
@@ -78,11 +107,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function logout(): Promise<void> {
-        const store = await load(STORE_FILE);
-        await store.delete(TOKEN_KEY);
-        await store.delete(USER_KEY);
-        await store.delete(TIER_KEY);
-        await store.save();
+        await storeDel(TOKEN_KEY);
+        await storeDel(USER_KEY);
+        await storeDel(TIER_KEY);
 
         setToken(null);
         setUsername(null);

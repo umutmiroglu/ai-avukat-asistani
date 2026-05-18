@@ -15,6 +15,7 @@ import UslupSekmesi from "./UslupSekmesi";
 import EkonomiSekmesi from "./EkonomiSekmesi";
 import AbonelikSekmesi from "./AbonelikSekmesi";
 import FinansSekmesi from "./FinansSekmesi";
+import TourOverlay from "./TourOverlay";
 
 const SEKMELER = [
     { id: "dilekce",  label: "Dilekçe",  ikon: "📝", aciklama: "Adversarial AI ile 4 fazlı hukuki dossier üretin"              },
@@ -256,6 +257,8 @@ export default function Dashboard() {
                         }}>{aktifSekmeObj.aciklama}</div>
                     </div>
                 </div>
+
+                <TourOverlay sekme={aktifSekme} />
 
                 {/* Modül içeriği — key değişince animasyon tetiklenir */}
                 <div

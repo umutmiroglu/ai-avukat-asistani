@@ -106,7 +106,23 @@
       "Bash(/Users/asliozdemir/Library/Python/3.9/bin/pytest tests/test_finans.py -v)",
       "Bash(/Users/asliozdemir/Jussi/.venv/bin/pip list *)",
       "WebFetch(domain:higgsfield.ai)",
-      "WebFetch(domain:techsy.io)"
+      "WebFetch(domain:techsy.io)",
+      "Bash(pip3 --version)",
+      "Bash(gh repo *)",
+      "Bash(gh api *)",
+      "WebFetch(domain:api.github.com)",
+      "Read(//Users/asliozdemir/.claude/**)",
+      "Read(//Users/asliozdemir/.claude/plugins/**)",
+      "Bash(npx @anthropic-ai/claude-code --help)",
+      "Bash(claude plugin *)",
+      "Bash(bash *)",
+      "Skill(superpowers:writing-plans)",
+      "Skill(superpowers:subagent-driven-development)",
+      "Bash(echo \"EXIT: $?\")",
+      "Skill(superpowers:finishing-a-development-branch)",
+      "Bash(export PATH=\"$HOME/.cargo/bin:$PATH\")",
+      "Bash(jobs)",
+      "Skill(superpowers:brainstorming)"
     ]
   }
 }
