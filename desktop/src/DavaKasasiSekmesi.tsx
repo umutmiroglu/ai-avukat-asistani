@@ -241,6 +241,7 @@ export default function DavaKasasiSekmesi() {
                     Dava Kasası
                 </h2>
                 <button
+                    data-tur="kasam-koleksiyon"
                     onClick={() => setFormAcik(f => !f)}
                     style={{
                         padding: "0.4rem 1rem", background: formAcik ? "transparent" : "var(--gold)",
@@ -428,6 +429,7 @@ export default function DavaKasasiSekmesi() {
 
                                 {/* PDF yükleme alanı */}
                                 <div
+                                    data-tur="kasam-belge"
                                     style={{
                                         border: "2px dashed var(--border)", borderRadius: "8px",
                                         padding: "1.25rem", textAlign: "center",
@@ -642,11 +644,13 @@ export default function DavaKasasiSekmesi() {
 
                                             {/* B11: Sohbet paneli */}
                                             {aktifSohbet === b.id && (
-                                                <BelgeSohbetPanel
-                                                    davaId={dava.id}
-                                                    belge={b}
-                                                    onKapat={() => setAktifSohbet(null)}
-                                                />
+                                                <div data-tur="kasam-sohbet">
+                                                    <BelgeSohbetPanel
+                                                        davaId={dava.id}
+                                                        belge={b}
+                                                        onKapat={() => setAktifSohbet(null)}
+                                                    />
+                                                </div>
                                             )}
 
                                             {/* B12: Risk tablosu */}

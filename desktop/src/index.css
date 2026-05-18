@@ -120,3 +120,16 @@ select:focus {
 .modul-gecis {
   animation: modulGecis 120ms ease forwards;
 }
+
+/* ── Modül bilgi bandı — sekme başına 3.5 sn gösterilir ─────────────────── */
+@keyframes modulBannerSlide {
+  0%   { max-height: 0;    opacity: 0; }
+  12%  { max-height: 60px; opacity: 1; }
+  75%  { max-height: 60px; opacity: 1; }
+  100% { max-height: 0;    opacity: 0; }
+}
+
+.modul-bilgi {
+  overflow: hidden;
+  animation: modulBannerSlide 3.5s ease forwards;
+}
