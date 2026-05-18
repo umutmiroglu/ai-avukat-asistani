@@ -152,3 +152,43 @@ def test_atif_endpoint_marker_var():
     data = r.json()
     assert "Kaynak 1, s.47" in data
     assert "Kaynak 2, s.12" in data
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Task 4: Risk Tiering
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_risk_cikar_yesil():
+    """GREEN tier doğru parse edilmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "Tüm unsurlar sağlandı. RİSK TİERİ: GREEN (%85 kazanma ihtimali)"
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] == "GREEN"
+    assert sonuc["yuzde"] == 85
+
+
+def test_risk_cikar_sari():
+    """YELLOW tier ve yüzde doğru parse edilmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "İspat yükü tartışmalı. RİSK TİERİ: YELLOW (%55 kazanma ihtimali)"
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] == "YELLOW"
+    assert sonuc["yuzde"] == 55
+
+
+def test_risk_cikar_kirmizi():
+    """RED tier ve yüzde doğru parse edilmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "Delil yetersiz. RİSK TİERİ: RED (%20 kazanma ihtimali)"
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] == "RED"
+    assert sonuc["yuzde"] == 20
+
+
+def test_risk_cikar_bulunamadi():
+    """Marker yoksa None tier dönmeli."""
+    from crews.yargilama import _risk_tieri_cikar
+    metin = "Herhangi bir değerlendirme metni, risk marker yok."
+    sonuc = _risk_tieri_cikar(metin)
+    assert sonuc["tier"] is None
+    assert sonuc["yuzde"] is None

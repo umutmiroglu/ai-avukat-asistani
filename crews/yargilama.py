@@ -5,10 +5,27 @@ Akis: Hakim on degerlendirme -> iki avukat arguman -> Hakim ilk karar.
 Cikis: Ilk derece karar metni (str)
 """
 import time
+import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
+
+_RISK_PAT = _re.compile(
+    r'R[İI]SK\s+T[İI]ER[İI]\s*:\s*(GREEN|YELLOW|RED)\s*\(%?(\d+)',
+    _re.IGNORECASE,
+)
+
+
+def _risk_tieri_cikar(metin: str) -> dict:
+    """
+    LLM ciktisindan 'RİSK TİERİ: GREEN/YELLOW/RED (%NN)' kalibini parse eder.
+    Dondurur: {"tier": "GREEN"|"YELLOW"|"RED"|None, "yuzde": int|None}
+    """
+    m = _RISK_PAT.search(metin)
+    if not m:
+        return {"tier": None, "yuzde": None}
+    return {"tier": m.group(1).upper(), "yuzde": int(m.group(2))}
 
 
 def _bekle(_):
@@ -200,6 +217,10 @@ def calistir(
                 4. Hukuki gerekce (kanun maddesi + emsal karar numaralarıyla)
                 5. HUKÜM: Tek cumlelik net karar
                 6. Uygulama talimatlari
+                7. RİSK TİERİ: Sonuca gore tek satir ekle:
+                   - Guclu dava (>%70): "RİSK TİERİ: GREEN (%XX kazanma ihtimali)"
+                   - Orta dava (%40-%70): "RİSK TİERİ: YELLOW (%XX kazanma ihtimali)"
+                   - Zayif dava (<%40): "RİSK TİERİ: RED (%XX kazanma ihtimali)"
             """),
             expected_output=dedent("""\
                 Turkce, mahkeme karari formatinda ilk derece karar belgesi.
