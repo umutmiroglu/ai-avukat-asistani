@@ -81,6 +81,7 @@ class Router:
 
         # 4. Yargilama + inceleme dongusu (max MAX_RETRY kez)
         ilk_karar = None
+        inceleme = None
         inceleme_ozeti = ""
         for deneme in range(MAX_RETRY):
             _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
@@ -104,7 +105,7 @@ class Router:
 
         # 5. Nihai karar
         _adim("Baş Hakim nihai kararı hazırlıyor...")
-        nihai = nihai_calistir(ilk_karar, inceleme_gerekce=inceleme.gerekce)
+        nihai = nihai_calistir(ilk_karar, inceleme_gerekce=inceleme.gerekce if inceleme else "")
 
         # 6. Hukuki Dossier
         _adim("Hukuki dossier oluşturuluyor...")
