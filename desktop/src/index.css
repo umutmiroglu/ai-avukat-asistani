@@ -11,6 +11,7 @@
   --text:         #e8e6e1;
   --muted:        #888;
   --shadow:       0 1px 3px rgba(0,0,0,0.4);
+  --gold-shadow:  rgba(201,168,76,0.15);
 }
 
 /* ── Light theme ─────────────────────────────────────────────────────────── */
@@ -19,11 +20,12 @@
   --surface:      #ffffff;
   --surface-hover:#f0efe9;
   --border:       #e2e0d8;
-  --gold:         #9c7a28;
-  --gold-hover:   #b8912e;
+  --gold:         #7a5c1e;
+  --gold-hover:   #9c7a28;
   --text:         #1a1a1a;
   --muted:        #6b6b6b;
   --shadow:       0 1px 3px rgba(0,0,0,0.12);
+  --gold-shadow:  rgba(122,92,30,0.2);
 }
 
 /* ── Reset ───────────────────────────────────────────────────────────────── */
@@ -45,7 +47,7 @@ input:focus,
 textarea:focus,
 select:focus {
   border-color: var(--gold) !important;
-  box-shadow: 0 0 0 2px rgba(201,168,76,0.15);
+  box-shadow: 0 0 0 2px var(--gold-shadow);
   outline: none;
 }
 

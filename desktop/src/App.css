@@ -1,6 +1,1 @@
 /* App.css — boilerplate temizlendi, Jussi tema index.css'te */
-
-input:focus {
-    border-color: var(--gold) !important;
-    box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.15);
-}
