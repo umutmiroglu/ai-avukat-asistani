@@ -100,6 +100,14 @@ export default function Dashboard() {
     const { theme, toggleTheme } = useTheme();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
+    const tabRefs    = useRef<(HTMLButtonElement | null)[]>([]);
+    const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+
+    useEffect(() => {
+        const idx = SEKMELER.findIndex(s => s.id === aktifSekme);
+        const el  = tabRefs.current[idx];
+        if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+    }, [aktifSekme]);
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
     const aktifSekmeObj = SEKMELER.find(s => s.id === aktifSekme)!;
 
@@ -209,29 +217,46 @@ export default function Dashboard() {
                 borderBottom: "1px solid var(--border)",
                 display:      "flex",
                 padding:      "0 1.5rem",
+                position:     "relative",
+                overflowX:    "auto",
             }}>
-                {SEKMELER.map(({ id, label }) => (
+                {SEKMELER.map(({ id, label, ikon }, i) => (
                     <button
                         key={id}
+                        ref={el => { tabRefs.current[i] = el; }}
                         onClick={() => setAktifSekme(id)}
                         style={{
-                            padding:      "0.75rem 1.25rem",
-                            background:   "transparent",
-                            border:       "none",
-                            borderBottom: aktifSekme === id
-                                ? "2px solid var(--gold)"
-                                : "2px solid transparent",
-                            color:        aktifSekme === id ? "var(--gold)" : "var(--muted)",
-                            fontSize:     "0.875rem",
-                            fontWeight:   aktifSekme === id ? 600 : 400,
-                            cursor:       "pointer",
-                            fontFamily:   "Georgia, serif",
-                            transition:   "color 0.15s",
+                            padding:    "0.75rem 1.1rem",
+                            background: "transparent",
+                            border:     "none",
+                            display:    "flex",
+                            alignItems: "center",
+                            gap:        "0.375rem",
+                            color:      aktifSekme === id ? "var(--gold)" : "var(--muted)",
+                            fontSize:   "0.875rem",
+                            fontWeight: aktifSekme === id ? 600 : 400,
+                            cursor:     "pointer",
+                            fontFamily: "Georgia, serif",
+                            transition: "color 0.15s",
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
                         }}
                     >
-                        {label}
+                        <span style={{ fontSize: "0.95rem" }}>{ikon}</span>
+                        <span>{label}</span>
                     </button>
                 ))}
+                {/* Kayıyan gösterge */}
+                <div style={{
+                    position:      "absolute",
+                    bottom:        0,
+                    left:          indicator.left,
+                    width:         indicator.width,
+                    height:        "2px",
+                    background:    "var(--gold)",
+                    transition:    "left 200ms ease, width 200ms ease",
+                    pointerEvents: "none",
+                }} />
             </nav>
 
             {/* İçerik */}
