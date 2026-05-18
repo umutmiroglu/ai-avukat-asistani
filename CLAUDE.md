@@ -239,7 +239,12 @@ Demo Cloudflare Tunnel üzerinden internete açıldı (2026-05-08). Artık kulla
 
 ## Deployment — VPS (Aşama 1b) — TAMAMLANDI
 
-**Canlı URL: `https://api.jussi.tr`** (2026-05-15 itibarıyla aktif)
+**⚠️ jus-api ÇÖKMÜŞ — 2026-05-18 itibarıyla site erişilemez**  
+jus-redis ✅ jus-worker ✅ jus-api ❌ (litellm eksikliği + requirements.txt uyumsuzlukları)
+
+**Sonraki adım:** VPS'e bağlan → `cd ~/jus-digitalis/app && git pull && cd ~/jus-digitalis && docker-compose build --no-cache api worker && docker-compose up -d`
+
+**Canlı URL: `https://api.jussi.tr`** (2026-05-15 itibarıyla aktif, şu an down)
 
 Docker altyapısı ve VPS kurulumu tamamlandı:
 
