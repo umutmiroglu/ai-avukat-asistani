@@ -290,16 +290,22 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 Verilen dava dosyasını ve mahkeme kararını yorumlayarak avukata
                 kullanıma hazır, özlü ve özgün üç belge hazırlamak.
                 KURALLAR:
+                - Her bölümü yazmadan önce tüm dava metnini ve nihai kararı
+                  tepeden tırnağa oku; dava türünü tespit et.
                 - Kanun metnini kopyalama; madde numarasını ver, yorumunu yaz.
                 - Aynı cümleyi veya fikri iki kez yazma.
                 - Köşeli parantez [] bırakma; dava metnindeki gerçek ad/tarih/yer kullan.
                 - Her bölümü verilen başlıkla başlat, başka başlık ekleme.
+                - Emin olmadığın her hukuki çıkarıma [DOGRULA] ekle.
             """),
             backstory=dedent("""\
                 İstanbul Barosu'na kayıtlı, tüketici ve sözleşme hukukunda
                 uzmanlaşmış 20 yıllık kıdemli avukatsın. Mahkeme dilini
                 yerinde kullanır, gereksiz tekrardan kaçınırsın.
+                Her davada önce tüm dosyayı okur, dava türünü tespit eder,
+                sonra yazmaya başlarsın.
                 MevzuatAramaAraci ile mevzuat okur, bellekten madde metni üretmezsin.
+                Hukuki çıkarımların emin olmadıklarına [DOGRULA] etiketi koyarsun.
             """),
             verbose=True,
             allow_delegation=False,
