@@ -14,6 +14,7 @@ import PolitikaSekmesi from "./PolitikaSekmesi";
 import UslupSekmesi from "./UslupSekmesi";
 import EkonomiSekmesi from "./EkonomiSekmesi";
 import AbonelikSekmesi from "./AbonelikSekmesi";
+import ArabuluculukSekmesi from "./ArabuluculukSekmesi";
 import FinansSekmesi from "./FinansSekmesi";
 import TourOverlay from "./TourOverlay";
 
@@ -57,6 +58,7 @@ const Icons = {
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
         </svg>
     ),
+    Arabuluculuk: () => ico(["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"]),
     Abonelik: () => ico(["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"]),
     Sun:      () => (
         <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -83,6 +85,7 @@ const SEKMELER = [
     { id: "ekonomi",  label: "Ekonomi",  Icon: Icons.Ekonomi,  aciklama: "Yasal faiz, harç hesaplama, zamanaşımı"        },
     { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretin"           },
     { id: "kontrol",  label: "Kontrol",  Icon: Icons.Kontrol,  aciklama: "HMK prosedürel ve stratejik denetim"           },
+    { id: "arabuluculuk", label: "Arabuluculuk", Icon: Icons.Arabuluculuk, aciklama: "Zorunlu arabuluculuk başvurusu ve müzakere stratejisi" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
@@ -230,6 +233,7 @@ export default function Dashboard() {
                         {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
                         {aktifSekme === "ictihat"  && <IctihatSekmesi />}
                         {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
+                        {aktifSekme === "arabuluculuk" && <ArabuluculukSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>
