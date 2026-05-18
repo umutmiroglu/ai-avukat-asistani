@@ -5,7 +5,6 @@ Cikis: IncelemeOutput (pydantic model)
 """
 import json
 import re
-import time
 from textwrap import dedent
 from pydantic import BaseModel
 from crewai import Agent, Crew, Process, Task
@@ -86,13 +85,13 @@ def calistir(ilk_karar: str, kanunlar: list, alt_hakim_isim: str) -> IncelemeOut
         """),
         expected_output=dedent("""\
             JSON formatinda:
-            {{
+            {
               "karar": "ONAYLA" veya "BOZ",
               "gerekce": "<tek cumlelik ozet>",
               "yapisal_sorunlar": ["<sorun 1>", ...],
               "analiz_eksiklikleri": ["<eksiklik 1 [DOGRULA]>", ...],
               "usul_ihlalleri": ["<ihlal 1>", ...]
-            }}
+            }
             Liste bossa bos dizi [] kullan, null degil.
         """),
         agent=alt_hakim,
@@ -111,7 +110,7 @@ def calistir(ilk_karar: str, kanunlar: list, alt_hakim_isim: str) -> IncelemeOut
         return sonuc.pydantic
     if sonuc.json_dict is not None:
         return IncelemeOutput(**sonuc.json_dict)
-    match = re.search(r'\{.*?\}', sonuc.raw, re.DOTALL)
+    match = re.search(r'\{.*\}', sonuc.raw, re.DOTALL)
     if match:
         return IncelemeOutput(**json.loads(match.group()))
     raise ValueError(f"Inceleme ciktisi ayristirilamadi: {sonuc.raw}")
