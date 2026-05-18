@@ -45,3 +45,26 @@ def test_takip_sil(tmp_path, monkeypatch):
     radar_db.takip_sil("testuser", "TBK md.125")
     liste = radar_db.takip_listele("testuser")
     assert len(liste) == 0
+
+
+def test_rss_parse_entry():
+    """RSS entry'den başlık ve link çıkarılmalı."""
+    from radar import _rss_tarama_mock
+
+    class MockEntry:
+        title = "İş Kanunu'nda Değişiklik — 7521 Sayılı Kanun"
+        link = "https://resmigazete.gov.tr/eskiler/2025/05/test.htm"
+        summary = "Kıdem tazminatı tavanı güncellendi"
+
+    sonuc = _rss_tarama_mock(MockEntry())
+    assert sonuc["baslik"] == MockEntry.title
+    assert "resmigazete" in sonuc["link"]
+
+
+def test_madde_esleme():
+    """Başlık içinde madde referansı doğru eşleşmeli."""
+    from radar import madde_esle
+
+    assert madde_esle("İş Kanunu md.14 değişikliği", "İş Kanunu md.14")
+    assert madde_esle("4857 Sayılı İş Kanunu tazminat düzenlemesi", "İş Kanunu")
+    assert not madde_esle("Vergi Usul Kanunu değişikliği", "İş Kanunu md.14")
