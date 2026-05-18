@@ -406,10 +406,22 @@ async def process_icra(
         r_sync.expire(f"icra:{job_id}", 86400 * 7)
 
 
+async def radar_kontrol(ctx) -> None:
+    """Günlük mevzuat değişiklik taraması — her sabah 08:00."""
+    try:
+        from radar import radar_calistir
+        loop = asyncio.get_running_loop()
+        sayi = await loop.run_in_executor(None, radar_calistir)
+        logger.info("radar_kontrol tamamlandi: %d bildirim", sayi)
+    except Exception as e:
+        logger.exception("radar_kontrol basarisiz: %s", e)
+
+
 class WorkerSettings:
     functions = [process_job, process_toplu_sorgu, process_arabuluculuk, process_icra]
     cron_jobs = [
-        cron(bildirim_kontrol, minute=set(range(60)))  # her dakika
+        cron(bildirim_kontrol, minute=set(range(60))),  # her dakika
+        cron(radar_kontrol, hour=8, minute=0),          # her sabah 08:00
     ]
     redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT)
     max_jobs = 2

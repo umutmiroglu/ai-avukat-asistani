@@ -72,6 +72,7 @@ import politika_db as _pdb
 import uslup_db as _udb
 import db as _db
 import finans_db as _fdb
+import radar_db as _radar_db
 
 try:
     import pytesseract
@@ -103,6 +104,7 @@ async def lifespan(app: FastAPI):
     _pdb.init_db()
     _udb.init_db()
     _fdb.init_db()
+    _radar_db.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
