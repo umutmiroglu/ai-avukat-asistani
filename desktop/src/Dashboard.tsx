@@ -99,6 +99,7 @@ export default function Dashboard() {
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
+    const aktifSekmeObj = SEKMELER.find(s => s.id === aktifSekme)!;
 
     const TIER_RENK: Record<string, string> = {
         stajyer:       "#6b7280",
@@ -214,16 +215,24 @@ export default function Dashboard() {
             </nav>
 
             {/* İçerik */}
-            <main style={{ flex: 1, overflow: "auto", padding: "1.5rem" }}>
-                {aktifSekme === "dilekce"  && <DilekceSekmesi />}
-                {aktifSekme === "sablon"   && <SablonSekmesi />}
-                {aktifSekme === "kontrol"  && <KontrolHub />}
-                {aktifSekme === "asistan"  && <AsistanSekmesi />}
-                {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
-                {aktifSekme === "ictihat"  && <IctihatSekmesi />}
-                {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
-                {aktifSekme === "finans"   && <FinansSekmesi />}
-                {aktifSekme === "abonelik" && <AbonelikSekmesi />}
+            <main style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
+                <ModulBanner
+                    key={aktifSekme}
+                    ikon={aktifSekmeObj.ikon}
+                    ad={aktifSekmeObj.label}
+                    aciklama={aktifSekmeObj.aciklama}
+                />
+                <div style={{ flex: 1, padding: "1.5rem", overflow: "auto" }}>
+                    {aktifSekme === "dilekce"  && <DilekceSekmesi />}
+                    {aktifSekme === "sablon"   && <SablonSekmesi />}
+                    {aktifSekme === "kontrol"  && <KontrolHub />}
+                    {aktifSekme === "asistan"  && <AsistanSekmesi />}
+                    {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
+                    {aktifSekme === "ictihat"  && <IctihatSekmesi />}
+                    {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
+                    {aktifSekme === "finans"   && <FinansSekmesi />}
+                    {aktifSekme === "abonelik" && <AbonelikSekmesi />}
+                </div>
             </main>
 
             {/* Footer */}
