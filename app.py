@@ -473,6 +473,21 @@ def dava_docx(job_id: str, request: Request, _: str = Depends(require_auth)):
     )
 
 
+@app.get("/api/dava/{job_id}/atiflar")
+async def dava_atiflar(job_id: str, kullanici: str = Depends(require_auth)):
+    """
+    Tamamlanmış dossier'deki [Kaynak N, s.X] marker'larını parse eder.
+    Döndürür: {atıf_etiketi: cümle} JSON haritası.
+    Harvey AI'ın sentence-level citations özelliğinin Jussi portu.
+    """
+    ham = await app.state.redis.hget(f"job:{job_id}", "dossier")
+    if ham is None:
+        raise HTTPException(status_code=404, detail="Dava bulunamadı")
+    dossier = ham if isinstance(ham, str) else ham.decode()
+    from crews.dilekce import atif_haritasi_cikar
+    return atif_haritasi_cikar(dossier)
+
+
 @app.get("/api/dava/{job_id}/udf")
 def dava_udf(job_id: str, request: Request, _: str = Depends(require_auth)):
     """C17: Dossier'i UYAP uyumlu UDF (XML) formatında indirir."""

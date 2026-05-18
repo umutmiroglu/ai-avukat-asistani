@@ -4,6 +4,7 @@ auth.py — JWT kimlik doğrulama + DB tabanlı kullanıcı kontrolü.
 Ortam değişkenleri:
   JWT_SECRET  — token imzalama anahtarı
 """
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -13,7 +14,15 @@ from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
-JWT_SECRET = os.getenv("JWT_SECRET", "degistir-bunu-production-da")
+logger = logging.getLogger(__name__)
+
+_DEFAULT_SECRET = "degistir-bunu-production-da"
+JWT_SECRET = os.getenv("JWT_SECRET", _DEFAULT_SECRET)
+if JWT_SECRET == _DEFAULT_SECRET:
+    logger.warning(
+        "JWT_SECRET ortam değişkeni ayarlanmamış! "
+        "Production'da güçlü bir secret kullanın: JWT_SECRET=<random-256-bit>"
+    )
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_DAYS = 7
 

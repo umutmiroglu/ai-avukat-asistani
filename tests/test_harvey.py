@@ -69,3 +69,86 @@ def test_atif_haritasi_marker_olmayan_cumle():
     sonuc = atif_haritasi_cikar(metin)
     assert "Bu cümleye marker yok" not in str(sonuc)
     assert "Kaynak 3, s.8" in sonuc
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Task 3: Atıf Endpoint
+# ─────────────────────────────────────────────────────────────────────────────
+
+from fastapi.testclient import TestClient
+from unittest.mock import patch, AsyncMock, MagicMock
+import json as _json
+
+
+def _make_client():
+    from app import app
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def _token():
+    from auth import create_token
+    return create_token("test_avukat", tier="solo_pro")
+
+
+def test_atif_endpoint_auth_olmadan():
+    """Auth olmadan 401 dönmeli."""
+    client = _make_client()
+    r = client.get("/api/dava/olmayan-job/atiflar")
+    assert r.status_code == 401
+
+
+def test_atif_endpoint_job_yok():
+    """Olmayan job için 404 dönmeli."""
+    client = _make_client()
+    token = _token()
+
+    async def mock_hget(key, field):
+        return None
+
+    with patch.object(client.app.state, "redis", create=True) as mock_redis:
+        mock_redis.hget = mock_hget
+        r = client.get(
+            "/api/dava/olmayan-job-id/atiflar",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert r.status_code == 404
+
+
+def test_atif_endpoint_bos_dossier():
+    """Marker olmayan dossier için boş dict dönmeli."""
+    client = _make_client()
+    token = _token()
+    dossier = "Herhangi bir metin. Atıf yok."
+
+    async def mock_hget(key, field):
+        return dossier
+
+    with patch.object(client.app.state, "redis", create=True) as mock_redis:
+        mock_redis.hget = mock_hget
+        r = client.get(
+            "/api/dava/test-job/atiflar",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert r.status_code == 200
+    assert r.json() == {}
+
+
+def test_atif_endpoint_marker_var():
+    """Marker olan dossier için dolu dict dönmeli."""
+    client = _make_client()
+    token = _token()
+    dossier = "Tüketici iade hakkına sahiptir. [Kaynak 1, s.47] Ayıp bildirimi zorunludur. [Kaynak 2, s.12]"
+
+    async def mock_hget(key, field):
+        return dossier
+
+    with patch.object(client.app.state, "redis", create=True) as mock_redis:
+        mock_redis.hget = mock_hget
+        r = client.get(
+            "/api/dava/test-job/atiflar",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert r.status_code == 200
+    data = r.json()
+    assert "Kaynak 1, s.47" in data
+    assert "Kaynak 2, s.12" in data
