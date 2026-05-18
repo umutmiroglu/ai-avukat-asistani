@@ -3,6 +3,7 @@
 Alt Hakim ikinci aşama: verilen dal içinde hangi alt dala girdiğini belirler.
 Çıkış: RotalamaAltOutput (pydantic model)
 """
+import functools
 import json
 import re
 import yaml
@@ -18,10 +19,15 @@ class RotalamaAltOutput(BaseModel):
     gerekce: str  # neden bu alt dal seçildi
 
 
-def _alt_dal_listesi(dal: str) -> str:
+@functools.lru_cache(maxsize=1)
+def _yaml_yukle() -> dict:
     yaml_path = Path(__file__).parent.parent / "config" / "hierarchy.yaml"
     with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+        return yaml.safe_load(f)
+
+
+def _alt_dal_listesi(dal: str) -> str:
+    data = _yaml_yukle()
     alt_dallar = data["dallar"][dal]["alt_dallar"]
     satirlar = []
     for alt_key, alt in alt_dallar.items():
@@ -30,9 +36,7 @@ def _alt_dal_listesi(dal: str) -> str:
 
 
 def _gecerli_alt_dallar(dal: str) -> list:
-    yaml_path = Path(__file__).parent.parent / "config" / "hierarchy.yaml"
-    with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+    data = _yaml_yukle()
     return list(data["dallar"][dal]["alt_dallar"].keys())
 
 
@@ -54,9 +58,7 @@ def _normalize_anahtar(ham: str, gecerli: list) -> str:
 
 
 def _alt_hakim_isim(dal: str) -> str:
-    yaml_path = Path(__file__).parent.parent / "config" / "hierarchy.yaml"
-    with open(yaml_path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+    data = _yaml_yukle()
     return data["dallar"][dal]["alt_hakim"]
 
 

@@ -14,6 +14,29 @@ import io
 import json
 import re
 from textwrap import dedent
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Atıf Haritası — Harvey tarzı cümle bazlı kaynak izlenebilirliği
+# ─────────────────────────────────────────────────────────────────────────────
+
+_ATIF_PAT = re.compile(r'([^.!?\n]+[.!?]?)\s*\[([^\]]+)\]')
+
+
+def atif_haritasi_cikar(metin: str) -> dict:
+    """
+    LLM çıktısındaki [Kaynak N, s.X] marker'larını parse eder.
+    Döndürür: {atıf_etiketi: önceki_cümle} eşleşme sözlüğü.
+
+    Örnek girdi: "Tüketici iade hakkına sahiptir. [Kaynak 1, s.47]"
+    Örnek çıktı: {"Kaynak 1, s.47": "Tüketici iade hakkına sahiptir."}
+    """
+    harita: dict = {}
+    for m in _ATIF_PAT.finditer(metin):
+        cumle  = m.group(1).strip()
+        etiket = m.group(2).strip()
+        if cumle:
+            harita[etiket] = cumle
+    return harita
 from crewai import Agent, Crew, Process, Task
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci
@@ -239,17 +262,23 @@ def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list
     return "\n".join(satirlar)
 
 
-def calistir(dava_metni: str, nihai_karar: str) -> str:
+def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = None) -> str:
     """
     Hukuki Dossier oturumunu calistirir.
+    yargi_araclar verilirse dis MCP baglantisi kullanilir; verilmezse kendi kurar.
     Dondrulen deger: 4 bolumlü dossier belgesi (string).
     """
     mevzuat_araci = MevzuatAramaAraci()
 
-    _mcp, yargi_araclar = _yargi_mcp_baglanti([
-        "search_bedesten_unified",
-        "search_emsal_detailed_decisions",
-    ])
+    if yargi_araclar is None:
+        _mcp, yargi_araclar = _yargi_mcp_baglanti([
+            "search_bedesten_unified",
+            "search_emsal_detailed_decisions",
+        ])
+        _mcp_sahip = True
+    else:
+        _mcp = None
+        _mcp_sahip = False
 
     # BÖLÜM 4 Python tarafından üretilir — LLM'e bırakılmaz
     emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar)
@@ -307,6 +336,11 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
                 **3. Tahmini Kazanma İhtimali**
                 %0-100 arası somut tahmin ver ve tek paragrafta gerekçele.
                 Hem destekleyen hem zayıflatan faktörleri say.
+
+                ATIF KURALI: Her hukuki iddia cümlesinin sonuna
+                MevzuatAramaAraci'nın döndürdüğü kaynak bilgisini ekle:
+                [Kaynak N, s.X] formatında. Araç sonuç döndürmediyse
+                [Kaynak: bellek] yaz. Hiçbir hukuki iddia atsız kalmamalı.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 1 — ANALİZ RAPORU' ile başlayan Türkçe rapor.
@@ -318,12 +352,10 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
         )
 
         dilekce_gorevi = Task(
-            description=dedent(f"""\
-                Analiz raporunu ve orijinal dava metnini kullanarak
+            description=dedent("""\
+                Analiz raporundaki bilgileri kullanarak
                 mahkemeye sunulmaya hazır resmi dilekçe taslağı yaz.
-
-                DAVA METNİNDEKİ BİLGİLER (bunları doldur, köşeli parantez bırakma):
-                {dava_metni}
+                Taraf adları, tarihler ve tutarlar analiz çıktısından alınmalı.
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 2 — DİLEKÇE TASLAĞI
@@ -349,6 +381,9 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
 
                 SONUÇ VE İSTEM:
                 [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.]
+
+                ATIF KURALI: HUKUKİ DAYANAK bölümündeki her madde için
+                [Kaynak N, s.X] ekle. Araç kullanılmadıysa [Kaynak: bellek] yaz.
 
                 Saygılarımla,
                 [Tarih]
@@ -388,6 +423,8 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
                 En kritik 3 delilin adını yaz ve her birinin hangi
                 argümanı desteklediğini tek cümleyle açıkla.
 
+                ATIF KURALI: Her argüman ve dayanak için [Kaynak N, s.X] ekle.
+
                 KURAL: Analiz raporundaki cümleleri tekrar yazma.
                 Her fikir bu bölümde yalnızca bir kez geçmeli.
             """),
@@ -418,5 +455,5 @@ def calistir(dava_metni: str, nihai_karar: str) -> str:
 
         return "\n\n".join(parcalar) if parcalar else ""
     finally:
-        if _mcp is not None:
+        if _mcp_sahip and _mcp is not None:
             _mcp.stop()

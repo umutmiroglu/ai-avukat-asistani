@@ -14,15 +14,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import os
 from typing import Optional
 
-# Paddle price_id → tier eşleşmesi
+logger = logging.getLogger(__name__)
+
+# Paddle price_id → tier eşleşmesi (boş env var'ları atla)
 PRICE_TO_TIER: dict[str, str] = {
-    os.getenv("PADDLE_PRICE_STAJYER",        ""):  "stajyer",
-    os.getenv("PADDLE_PRICE_SOLO_PRO",       ""):  "solo_pro",
-    os.getenv("PADDLE_PRICE_BURO_STANDARD",  ""):  "buro_standard",
-    os.getenv("PADDLE_PRICE_BURO_PRO",       ""):  "buro_pro",
+    price_id: tier
+    for price_id, tier in [
+        (os.getenv("PADDLE_PRICE_STAJYER",        ""), "stajyer"),
+        (os.getenv("PADDLE_PRICE_SOLO_PRO",       ""), "solo_pro"),
+        (os.getenv("PADDLE_PRICE_BURO_STANDARD",  ""), "buro_standard"),
+        (os.getenv("PADDLE_PRICE_BURO_PRO",       ""), "buro_pro"),
+    ]
+    if price_id  # boş key'leri haritadan dışla
 }
 
 
@@ -30,7 +37,11 @@ def verify_signature(raw_body: bytes, paddle_signature: str) -> bool:
     """Paddle-Signature header'ını doğrular."""
     secret = os.getenv("PADDLE_WEBHOOK_SECRET", "")
     if not secret:
-        return False  # secret yoksa tüm webhook'ları reddet
+        logger.error(
+            "PADDLE_WEBHOOK_SECRET ayarlanmamış! "
+            "Tüm Paddle webhook'ları reddediliyor."
+        )
+        return False
 
     parts = {}
     for part in paddle_signature.split(";"):
@@ -72,12 +83,16 @@ def handle_event(body: dict) -> Optional[str]:
     username = custom_data.get("username", "")
 
     if not username:
+        logger.warning("Paddle webhook %s: custom_data'da username yok, atlandı. data=%s", event_type, str(data)[:200])
         return f"Webhook {event_type}: username yok, atlandı."
 
     if event_type in ("subscription.activated", "subscription.updated"):
         items = data.get("items", [])
         price_id = items[0].get("price", {}).get("id", "") if items else ""
-        tier = _price_to_tier(price_id) or "stajyer"
+        tier = _price_to_tier(price_id)
+        if tier is None:
+            logger.warning("Paddle webhook: bilinmeyen price_id=%s, stajyer'e düşürülüyor.", price_id)
+            tier = "stajyer"
 
         sub_id     = data.get("id", "")
         cust_id    = data.get("customer_id", "")

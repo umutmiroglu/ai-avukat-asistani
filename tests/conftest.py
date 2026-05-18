@@ -1,9 +1,127 @@
 # tests/conftest.py
+"""
+Session-scoped stubs for heavyweight dependencies.
+Must run before any test module's top-level imports fire.
+"""
+import importlib.machinery
 import os
-from dotenv import load_dotenv
+import sys
+import types
+from unittest.mock import AsyncMock, MagicMock
 
-# CrewAI LiteLLM başlangıç validasyonunu geçmek için
+# ── 1. LiteLLM startup validation bypass ─────────────────────────────────────
 os.environ.setdefault("OPENAI_API_KEY", "NA")
+os.environ.setdefault("TOGETHERAI_API_KEY", "test_key")
+os.environ.setdefault("JWT_SECRET", "ci-test-secret-32-bytes-minimum!!")
 
-# .env dosyasından GROQ_API_KEY yükle
+from dotenv import load_dotenv
 load_dotenv()
+
+
+# ── 2. crewai stub ────────────────────────────────────────────────────────────
+def _stub_crewai():
+    real = sys.modules.get("crewai")
+    if real is not None and getattr(real, "__spec__", None) is not None:
+        return  # gercek crewai kurulu, dokunma
+
+    stub = sys.modules.get("crewai") or types.ModuleType("crewai")
+    for attr in ("Agent", "Crew", "Task", "LLM", "BaseTool"):
+        if not hasattr(stub, attr):
+            setattr(stub, attr, MagicMock)
+    # Process needs .sequential attribute
+    if not hasattr(stub, "Process"):
+        process_mock = MagicMock()
+        process_mock.sequential = "sequential"
+        stub.Process = process_mock
+    stub.__spec__ = importlib.machinery.ModuleSpec("crewai", None)
+    sys.modules["crewai"] = stub
+    for sub in ("crewai.agents", "crewai.tasks", "crewai.crews"):
+        s = sys.modules.setdefault(sub, types.ModuleType(sub))
+        s.__spec__ = importlib.machinery.ModuleSpec(sub, None)
+    # crewai.tools — BaseTool must be importable from here
+    tools_sub = sys.modules.get("crewai.tools") or types.ModuleType("crewai.tools")
+    if not hasattr(tools_sub, "BaseTool"):
+        tools_sub.BaseTool = MagicMock
+    tools_sub.__spec__ = importlib.machinery.ModuleSpec("crewai.tools", None)
+    sys.modules["crewai.tools"] = tools_sub
+
+
+_stub_crewai()
+
+
+# ── 3. arq stub ───────────────────────────────────────────────────────────────
+def _stub_arq():
+    if "arq" in sys.modules and hasattr(sys.modules["arq"], "create_pool"):
+        return
+    stub = types.ModuleType("arq")
+    stub.create_pool = AsyncMock(return_value=AsyncMock())
+    stub.cron = lambda *a, **kw: None
+    stub.__spec__ = importlib.machinery.ModuleSpec("arq", None)
+    sys.modules["arq"] = stub
+    conn_stub = types.ModuleType("arq.connections")
+
+    class _RedisSettings:
+        def __init__(self, **kw):
+            pass
+
+    conn_stub.RedisSettings = _RedisSettings
+    sys.modules["arq.connections"] = conn_stub
+
+
+_stub_arq()
+
+
+# ── 4. redis stub ─────────────────────────────────────────────────────────────
+def _stub_redis():
+    if "redis" in sys.modules and hasattr(sys.modules["redis"], "asyncio"):
+        return
+    stub = types.ModuleType("redis")
+    stub.Redis = MagicMock
+    stub.asyncio = types.ModuleType("redis.asyncio")
+    # from_url is called WITHOUT await in app.py — return a MagicMock with aclose
+    _async_redis_mock = MagicMock()
+    _async_redis_mock.aclose = AsyncMock()
+    stub.asyncio.from_url = MagicMock(return_value=_async_redis_mock)
+    stub.__spec__ = importlib.machinery.ModuleSpec("redis", None)
+    sys.modules["redis"] = stub
+    sys.modules["redis.asyncio"] = stub.asyncio
+
+
+_stub_redis()
+
+
+# ── 5. sse_starlette stub ─────────────────────────────────────────────────────
+if "sse_starlette" not in sys.modules:
+    sys.modules["sse_starlette"] = MagicMock()
+    sys.modules["sse_starlette.sse"] = MagicMock()
+
+
+# ── 6. PostgreSQL mock — lifespan'de gercek socket acilmasini engeller ────────
+import pytest
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _mock_postgres_pool():
+    import db as _db_module
+
+    original_init = _db_module.init_db
+    original_pool = _db_module._pool
+
+    mock_conn = MagicMock()
+    mock_conn.cursor.return_value.__enter__ = lambda s: mock_conn.cursor.return_value
+    mock_conn.cursor.return_value.__exit__ = MagicMock(return_value=False)
+    mock_conn.cursor.return_value.fetchone = MagicMock(return_value=None)
+    mock_conn.cursor.return_value.fetchall = MagicMock(return_value=[])
+    mock_conn.cursor.return_value.execute = MagicMock()
+
+    mock_pool = MagicMock()
+    mock_pool.getconn.return_value = mock_conn
+    mock_pool.putconn = MagicMock()
+
+    _db_module._pool = mock_pool
+    _db_module.init_db = MagicMock()
+
+    yield
+
+    _db_module.init_db = original_init
+    _db_module._pool = original_pool

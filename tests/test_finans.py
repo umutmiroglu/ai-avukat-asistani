@@ -253,10 +253,15 @@ def test_rapor_baska_kullanici_izole():
 # ── Endpoint testleri ─────────────────────────────────────────────────────────
 # Endpoint testleri crewai + redis + arq gerektiren tam ortamda çalışır.
 import importlib.util
-_tam_ortam = (
-    importlib.util.find_spec("crewai") is not None
-    and importlib.util.find_spec("redis") is not None
-)
+def _check_tam_ortam():
+    try:
+        crewai_ok = importlib.util.find_spec("crewai") is not None
+        redis_ok = importlib.util.find_spec("redis") is not None
+        return crewai_ok and redis_ok
+    except (ValueError, ModuleNotFoundError):
+        return False
+
+_tam_ortam = _check_tam_ortam()
 tam_ortam_gerekli = pytest.mark.skipif(
     not _tam_ortam, reason="crewai/redis kurulu değil — tam ortam gerekli"
 )

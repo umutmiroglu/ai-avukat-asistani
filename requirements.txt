@@ -242,6 +242,7 @@ pywin32-ctypes==0.2.3
 PyYAML==6.0.3
 pyzmq==27.1.0
 questionary==2.1.1
+rank-bm25==0.2.2
 readchar==4.2.2
 referencing==0.37.0
 regex==2026.1.15
@@ -356,4 +357,4 @@ spacy==3.8.14
 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85
 firebase-admin>=6.0.0,<8.0.0
 psycopg2-binary==2.9.9
-bcrypt==4.2.0
+feedparser==6.0.12

@@ -102,3 +102,123 @@ def sanitize_mcp_tools(araclar: list) -> list:
         wrapper._ic_arac = arac
         sarili.append(wrapper)
     return sarili
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Hybrid RAG — Dense (ChromaDB) + Sparse (BM25) + RRF Fusion
+# Harvey AI'ın "hybrid retrieval: dense + sparse" özelliğinin Jussi portu.
+# ─────────────────────────────────────────────────────────────────────────────
+
+_bm25_indeks = None
+_bm25_belgeler = None
+
+
+def _get_bm25():
+    """ChromaDB'deki tüm chunk'ları çekerek BM25 indeksini kurar (lazy, singleton)."""
+    global _bm25_indeks, _bm25_belgeler
+    if _bm25_indeks is None:
+        try:
+            from rank_bm25 import BM25Okapi
+            db = _get_db()
+            koleksiyon = db._collection
+            sonuclar = koleksiyon.get(include=["documents", "metadatas"])
+            icerikler = sonuclar.get("documents") or []
+            metalar = sonuclar.get("metadatas") or [{}] * len(icerikler)
+            _bm25_belgeler = list(zip(icerikler, metalar))
+            tokenize_edilmis = [ic.lower().split() for ic in icerikler]
+            _bm25_indeks = BM25Okapi(tokenize_edilmis)
+            print(f"[BM25] {len(icerikler)} chunk indekslendi.")
+        except Exception as hata:
+            print(f"[BM25 HATA] BM25 indeksi kurulamadı: {hata}")
+            _bm25_indeks = None
+            _bm25_belgeler = []
+    return _bm25_indeks, _bm25_belgeler
+
+
+def _rrf_fusion(dense_ids: list, sparse_ids: list, k: int = 60) -> list:
+    """
+    Reciprocal Rank Fusion: iki sıralı listeyi birleştirir.
+    Döndürür: birleşik id listesi, skordan yüksek→düşük sıralı.
+    """
+    skorlar: dict[str, float] = {}
+    for sira, doc_id in enumerate(dense_ids):
+        skorlar[doc_id] = skorlar.get(doc_id, 0.0) + 1.0 / (k + sira + 1)
+    for sira, doc_id in enumerate(sparse_ids):
+        skorlar[doc_id] = skorlar.get(doc_id, 0.0) + 1.0 / (k + sira + 1)
+    return sorted(skorlar, key=lambda x: skorlar[x], reverse=True)
+
+
+class HybridAramaGirdi(BaseModel):
+    sorgu: str = Field(..., description="Aranacak hukuki konu, madde veya soru")
+
+
+class HybridMevzuatAramaAraci(BaseTool):
+    """
+    Dense (ChromaDB semantic) + Sparse (BM25 keyword) hybrid arama.
+    Harvey AI'ın hybrid retrieval mimarisinin Jussi portu.
+    """
+    name: str = "HybridMevzuatAramaAraci"
+    description: str = (
+        "Türk hukuku veritabanında hibrit arama yapar (anlam + anahtar kelime). "
+        "Kanun maddesi numarası veya hukuki kavram ile arama yaparken "
+        "daha isabetli sonuç verir. Argüman veya karar üretmeden önce kullan."
+    )
+    args_schema: Type[BaseModel] = HybridAramaGirdi
+
+    def _run(self, sorgu: str) -> str:
+        try:
+            db = _get_db()
+            dense_docs = db.similarity_search(sorgu, k=SONUC_SAYISI * 2)
+            dense_ids = [str(i) for i in range(len(dense_docs))]
+            dense_map = {str(i): doc for i, doc in enumerate(dense_docs)}
+
+            bm25, belgeler = _get_bm25()
+            tokenize_sorgu = sorgu.lower().split()
+            bm25_skorlar = bm25.get_scores(tokenize_sorgu)
+            sparse_sirali = sorted(
+                range(len(bm25_skorlar)),
+                key=lambda i: bm25_skorlar[i],
+                reverse=True,
+            )[: SONUC_SAYISI * 2]
+            sparse_ids = [f"bm25_{i}" for i in sparse_sirali]
+            sparse_map = {f"bm25_{i}": belgeler[i] for i in sparse_sirali}
+
+            birlesik = _rrf_fusion(dense_ids, sparse_ids, k=60)
+
+            parcalar = []
+            eklendi = set()
+            for doc_id in birlesik:
+                if len(parcalar) >= SONUC_SAYISI:
+                    break
+                if doc_id in dense_map:
+                    doc = dense_map[doc_id]
+                    anahtar = doc.page_content[:80]
+                    if anahtar not in eklendi:
+                        sayfa = doc.metadata.get("page", "?")
+                        parcalar.append(
+                            f"[Kaynak {len(parcalar)+1} — Sayfa {sayfa}]\n"
+                            f"{doc.page_content}"
+                        )
+                        eklendi.add(anahtar)
+                elif doc_id in sparse_map:
+                    icerik, meta = sparse_map[doc_id]
+                    anahtar = icerik[:80]
+                    if anahtar not in eklendi:
+                        sayfa = meta.get("page", "?")
+                        parcalar.append(
+                            f"[Kaynak {len(parcalar)+1} — Sayfa {sayfa}]\n"
+                            f"{icerik}"
+                        )
+                        eklendi.add(anahtar)
+
+            if not parcalar:
+                return "Veritabanında ilgili içerik bulunamadı."
+
+            return "\n\n---\n\n".join(parcalar)
+
+        except Exception as hata:
+            print(f"[HybridMevzuatAramaAraci HATA] {hata}")
+            return (
+                "Hibrit mevzuat araması şu an kullanılamıyor. "
+                "Bildiğin kanun maddelerini kullanarak devam et."
+            )

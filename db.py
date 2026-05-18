@@ -10,6 +10,7 @@ Ortam değişkenleri:
 """
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import contextmanager
 from typing import Optional
@@ -18,18 +19,26 @@ import bcrypt
 import psycopg2
 import psycopg2.pool
 
+logger = logging.getLogger(__name__)
+
 # ── Bağlantı havuzu ───────────────────────────────────────────────────────────
 
 _pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 
 
 def _dsn() -> str:
+    password = os.getenv("POSTGRES_PASSWORD", "degistir")
+    if password == "degistir":
+        logger.warning(
+            "POSTGRES_PASSWORD varsayılan 'degistir' değerinde! "
+            "Production'da güçlü bir şifre kullanın."
+        )
     return (
         f"host={os.getenv('POSTGRES_HOST', 'localhost')} "
         f"port={os.getenv('POSTGRES_PORT', '5432')} "
         f"dbname={os.getenv('POSTGRES_DB', 'jussi')} "
         f"user={os.getenv('POSTGRES_USER', 'jussi')} "
-        f"password={os.getenv('POSTGRES_PASSWORD', 'degistir')}"
+        f"password={password}"
     )
 
 

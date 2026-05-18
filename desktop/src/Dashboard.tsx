@@ -14,7 +14,10 @@ import PolitikaSekmesi from "./PolitikaSekmesi";
 import UslupSekmesi from "./UslupSekmesi";
 import EkonomiSekmesi from "./EkonomiSekmesi";
 import AbonelikSekmesi from "./AbonelikSekmesi";
+import ArabuluculukSekmesi from "./ArabuluculukSekmesi";
 import FinansSekmesi from "./FinansSekmesi";
+import IcraSekmesi from "./IcraSekmesi";
+import RadarSekmesi from "./RadarSekmesi";
 import TourOverlay from "./TourOverlay";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
@@ -57,6 +60,13 @@ const Icons = {
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
         </svg>
     ),
+    Arabuluculuk: () => ico(["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"]),
+    Radar:    () => ico(["M1 6l11 6 11-6", "M1 12l11 6 11-6"]),
+    Icra:     () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/>
+        </svg>
+    ),
     Abonelik: () => ico(["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"]),
     Sun:      () => (
         <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -83,6 +93,9 @@ const SEKMELER = [
     { id: "ekonomi",  label: "Ekonomi",  Icon: Icons.Ekonomi,  aciklama: "Yasal faiz, harç hesaplama, zamanaşımı"        },
     { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretin"           },
     { id: "kontrol",  label: "Kontrol",  Icon: Icons.Kontrol,  aciklama: "HMK prosedürel ve stratejik denetim"           },
+    { id: "arabuluculuk", label: "Arabuluculuk", Icon: Icons.Arabuluculuk, aciklama: "Zorunlu arabuluculuk başvurusu ve müzakere stratejisi" },
+    { id: "icra",     label: "İcra Takip", Icon: Icons.Icra,  aciklama: "İİK md.58 uyumlu icra takip talebi ve haciz talepnamesi" },
+    { id: "radar",    label: "Mevzuat Radar", Icon: Icons.Radar, aciklama: "Kanun değişikliklerini takip et, etki analizi al" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
@@ -230,6 +243,9 @@ export default function Dashboard() {
                         {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
                         {aktifSekme === "ictihat"  && <IctihatSekmesi />}
                         {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
+                        {aktifSekme === "arabuluculuk" && <ArabuluculukSekmesi />}
+                        {aktifSekme === "icra"      && <IcraSekmesi />}
+                        {aktifSekme === "radar"     && <RadarSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>

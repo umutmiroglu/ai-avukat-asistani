@@ -37,9 +37,10 @@ def _yargi_mcp_baglanti(tool_names: list[str]):
         return None, []
 
 
-def calistir(ilk_karar: str, inceleme_gerekce: str = "") -> str:
+def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | None = None) -> str:
     """
     Nihai oturumu calistirir. Nihai karar belgesini string olarak doner.
+    yargi_araclar verilirse dis MCP baglantisi kullanilir; verilmezse kendi kurar.
     """
     inceleme_notu = ""
     if inceleme_gerekce:
@@ -52,10 +53,16 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "") -> str:
         """)
     mevzuat_araci = MevzuatAramaAraci()
 
-    _mcp, yargi_araclar = _yargi_mcp_baglanti([
-        "search_bedesten_unified",
-        "search_emsal_detailed_decisions",
-    ])
+    if yargi_araclar is None:
+        _mcp, yargi_araclar = _yargi_mcp_baglanti([
+            "search_bedesten_unified",
+            "search_emsal_detailed_decisions",
+        ])
+        _mcp_sahip = True
+    else:
+        _mcp = None
+        _mcp_sahip = False
+
     tum_araclar = [mevzuat_araci] + sanitize_mcp_tools(yargi_araclar)
 
     try:
@@ -170,5 +177,5 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "") -> str:
         sonuc = crew.kickoff(inputs={})
         return str(sonuc)
     finally:
-        if _mcp is not None:
+        if _mcp_sahip and _mcp is not None:
             _mcp.stop()

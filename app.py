@@ -27,6 +27,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
 
+logger = logging.getLogger(__name__)
+
 import redis as sync_redis
 import redis.asyncio as aioredis
 from arq import create_pool
@@ -62,6 +64,7 @@ import politika_db as _pdb
 import uslup_db as _udb
 import db as _db
 import finans_db as _fdb
+import radar_db as _radar_db
 
 try:
     import pytesseract
@@ -108,6 +111,7 @@ async def lifespan(app: FastAPI):
     _pdb.init_db()
     _udb.init_db()
     _fdb.init_db()
+    _radar_db.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     app.state.redis = aioredis.from_url(
         f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
@@ -349,8 +353,8 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
                 )
     except HTTPException:
         raise
-    except Exception:
-        pass  # DB erişimi yoksa limit uygulanmaz
+    except Exception as e:
+        logger.warning("Tier limit kontrolü başarısız, limit uygulanmıyor: %s", e)
 
     job_id = str(uuid.uuid4())
     r = request.app.state.redis
@@ -476,6 +480,21 @@ def dava_docx(job_id: str, request: Request, _: str = Depends(require_auth)):
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": f"attachment; filename=hukuki_dossier_{job_id[:8]}.docx"},
     )
+
+
+@app.get("/api/dava/{job_id}/atiflar")
+async def dava_atiflar(job_id: str, kullanici: str = Depends(require_auth)):
+    """
+    Tamamlanmış dossier'deki [Kaynak N, s.X] marker'larını parse eder.
+    Döndürür: {atıf_etiketi: cümle} JSON haritası.
+    Harvey AI'ın sentence-level citations özelliğinin Jussi portu.
+    """
+    ham = await app.state.redis.hget(f"job:{job_id}", "dossier")
+    if ham is None:
+        raise HTTPException(status_code=404, detail="Dava bulunamadı")
+    dossier = ham if isinstance(ham, str) else ham.decode()
+    from crews.dilekce import atif_haritasi_cikar
+    return atif_haritasi_cikar(dossier)
 
 
 @app.get("/api/dava/{job_id}/udf")
@@ -3077,6 +3096,148 @@ def finans_rapor(kullanici: str = Depends(require_auth)):
 @app.get("/api/finans/gider-turleri")
 def finans_gider_turleri():
     return _fdb.GIDER_TURLERI
+
+
+# ── Arabuluculuk ──────────────────────────────────────────────────────────────
+
+class ArabuluculukGirdi(BaseModel):
+    taraf1: str
+    taraf2: str
+    anlasmazlik: str
+    dal: str = "ticaret"
+
+
+@app.post("/api/arabuluculuk", status_code=202)
+async def yeni_arabuluculuk(
+    girdi: ArabuluculukGirdi,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    """Arabuluculuk dossieri başlatır (başvuru + strateji + tutanak)."""
+    if not girdi.taraf1.strip() or not girdi.anlasmazlik.strip():
+        return JSONResponse(
+            status_code=400,
+            content={"hata": "Taraf1 ve anlaşmazlık alanları zorunludur."},
+        )
+
+    job_id = str(uuid.uuid4())
+    r = request.app.state.redis
+    await r.hset(
+        f"arb:{job_id}",
+        mapping={
+            "durum": "isleniyor",
+            "baslangic": datetime.now(timezone.utc).isoformat(),
+            "sonuc": "",
+            "hata": "",
+        },
+    )
+    await r.expire(f"arb:{job_id}", 86400 * 7)
+
+    arq_pool = request.app.state.arq
+    await arq_pool.enqueue_job(
+        "process_arabuluculuk",
+        job_id,
+        girdi.taraf1,
+        girdi.taraf2,
+        girdi.anlasmazlik,
+        girdi.dal,
+    )
+    return {"job_id": job_id}
+
+
+@app.get("/api/arabuluculuk/{job_id}")
+async def arabuluculuk_durum(
+    job_id: str,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    """Arabuluculuk job durumunu döner."""
+    r = request.app.state.redis
+    veri = await r.hgetall(f"arb:{job_id}")
+    if not veri:
+        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+    return {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
+            for k, v in veri.items()}
+
+
+class IcraGirdi(BaseModel):
+    alacakli: str
+    borclu: str
+    anapara: float
+    faiz_baslangic: str  # "YYYY-MM-DD"
+    takip_turu: str = "ilamsiz"
+    faiz_turu: str = "yasal_faiz"
+
+
+@app.post("/api/icra", status_code=202)
+async def yeni_icra(
+    girdi: IcraGirdi,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    if not girdi.alacakli.strip() or girdi.anapara <= 0:
+        return JSONResponse(status_code=400, content={"hata": "Alacaklı ve anapara zorunludur."})
+
+    job_id = str(uuid.uuid4())
+    r = request.app.state.redis
+    await r.hset(f"icra:{job_id}", mapping={
+        "durum": "isleniyor",
+        "baslangic": datetime.now(timezone.utc).isoformat(),
+        "sonuc": "", "hata": "",
+    })
+    await r.expire(f"icra:{job_id}", 86400 * 7)
+    await request.app.state.arq.enqueue_job(
+        "process_icra", job_id,
+        girdi.alacakli, girdi.borclu, girdi.anapara,
+        girdi.faiz_baslangic, girdi.takip_turu, girdi.faiz_turu,
+    )
+    return {"job_id": job_id}
+
+
+@app.get("/api/icra/{job_id}")
+async def icra_durum(
+    job_id: str,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    r = request.app.state.redis
+    veri = await r.hgetall(f"icra:{job_id}")
+    if not veri:
+        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+    return {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
+            for k, v in veri.items()}
+
+
+class RadarTakipGirdi(BaseModel):
+    madde: str
+    url: str = ""
+
+
+@app.post("/api/radar/takip", status_code=201)
+async def radar_takip_ekle(
+    girdi: RadarTakipGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    if not girdi.madde.strip():
+        return JSONResponse(status_code=400, content={"hata": "Madde zorunludur."})
+    _radar_db.takip_ekle(kullanici, girdi.madde.strip(), girdi.url)
+    return {"mesaj": f"'{girdi.madde}' takibe alındı."}
+
+
+@app.get("/api/radar/takip")
+async def radar_takip_listele(kullanici: str = Depends(require_auth)):
+    return _radar_db.takip_listele(kullanici)
+
+
+@app.delete("/api/radar/takip/{madde:path}")
+async def radar_takip_sil(madde: str, kullanici: str = Depends(require_auth)):
+    _radar_db.takip_sil(kullanici, madde)
+    return {"mesaj": f"'{madde}' takipten çıkarıldı."}
+
+
+@app.get("/api/radar/gecmis")
+async def radar_gecmis(kullanici: str = Depends(require_auth)):
+    return _radar_db.degisiklik_gecmisi(limit=50)
 
 
 @app.get("/", response_class=HTMLResponse)
