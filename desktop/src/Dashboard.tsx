@@ -1,7 +1,7 @@
 /**
- * Dashboard.tsx — 6 sekmeli ana ekran.
+ * Dashboard.tsx — Labeled sidebar shell (lexchat × emsaldava × Obsidian Aurum).
  */
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
 import OnboardingModal, { onboardingDone } from "./OnboardingModal";
@@ -17,46 +17,98 @@ import AbonelikSekmesi from "./AbonelikSekmesi";
 import FinansSekmesi from "./FinansSekmesi";
 import TourOverlay from "./TourOverlay";
 
+/* ── Icons ───────────────────────────────────────────────────────────────── */
+const W = 17;
+const ico = (d: string | string[], extra?: string) => (
+    <svg width={W} height={W} viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"
+        className={extra}>
+        {(Array.isArray(d) ? d : [d]).map((p, i) => <path key={i} d={p} />)}
+    </svg>
+);
+
+const Icons = {
+    Dilekce:  () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>
+        </svg>
+    ),
+    Sablon:   () => ico(["M4 6h16M4 10h16M4 14h10"]),
+    Kontrol:  () => ico("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4"),
+    Asistan:  () => ico("M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"),
+    Ekonomi:  () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+    ),
+    Ictihat:  () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="12" y1="4" x2="12" y2="20"/>
+            <path d="M5 9h4l3-5 3 5h4"/><path d="M5 15h4l3 5 3-5h4"/>
+        </svg>
+    ),
+    Kasam:    () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+        </svg>
+    ),
+    Finans:   () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+        </svg>
+    ),
+    Abonelik: () => ico(["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"]),
+    Sun:      () => (
+        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+    ),
+    Moon:     () => ico("M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"),
+    Logout:   () => (
+        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+    ),
+};
+
+/* ── Navigation config ───────────────────────────────────────────────────── */
 const SEKMELER = [
-    { id: "dilekce",  label: "Dilekçe",  ikon: "📝", aciklama: "Adversarial AI ile 4 fazlı hukuki dossier üretin"              },
-    { id: "sablon",   label: "Şablon",   ikon: "📋", aciklama: "Hazır şablonlardan parametrik belge ve sözleşme üretin"          },
-    { id: "kontrol",  label: "Kontrol",  ikon: "🔍", aciklama: "HMK prosedürel denetim ve Anti-Hakim stratejik analizi"          },
-    { id: "asistan",  label: "Asistan",  ikon: "💬", aciklama: "Mevzuat bazlı RAG sohbet — sorularınızı doğrudan sorun"          },
-    { id: "ekonomi",  label: "Ekonomi",  ikon: "📊", aciklama: "Yasal faiz, kıdem, harç hesaplama ve zamanaşımı takibi"          },
-    { id: "ictihat",  label: "İçtihat",  ikon: "⚖️",  aciklama: "Yargıtay · Danıştay · UYAP Emsal — karar no ile doğrudan arama" },
-    { id: "kasam",    label: "Kasam",    ikon: "🗂️",  aciklama: "Dava dosyalarınızı yönetin, belgelerle soru sorun"               },
-    { id: "finans",   label: "Finans",   ikon: "💰", aciklama: "Müvekkil, gelir ve gider takibi ile büro finansını yönetin"      },
-    { id: "abonelik", label: "Abonelik", ikon: "👤", aciklama: "Plan detayları ve aylık kullanım istatistikleriniz"              },
+    { id: "dilekce",  label: "Dilekçe",  Icon: Icons.Dilekce,  aciklama: "Adversarial AI ile 4 fazlı hukuki dossier"    },
+    { id: "ictihat",  label: "İçtihat",  Icon: Icons.Ictihat,  aciklama: "Yargıtay · Danıştay · UYAP Emsal"             },
+    { id: "kasam",    label: "Kasam",    Icon: Icons.Kasam,    aciklama: "Dava dosyaları ve belge yönetimi"              },
+    { id: "asistan",  label: "Asistan",  Icon: Icons.Asistan,  aciklama: "Mevzuat bazlı RAG sohbet"                      },
+    { id: "ekonomi",  label: "Ekonomi",  Icon: Icons.Ekonomi,  aciklama: "Yasal faiz, harç hesaplama, zamanaşımı"        },
+    { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretin"           },
+    { id: "kontrol",  label: "Kontrol",  Icon: Icons.Kontrol,  aciklama: "HMK prosedürel ve stratejik denetim"           },
+    { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
+    { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
-
 type KontrolSekme = "politika" | "uslup";
-
 
 function KontrolHub() {
     const [alt, setAlt] = useState<KontrolSekme>("politika");
-    const TAB = (id: KontrolSekme, label: string) => (
-        <button
-            onClick={() => setAlt(id)}
-            style={{
-                padding:      "0.55rem 1.1rem",
-                background:   "transparent",
-                border:       "none",
-                borderBottom: alt === id ? "2px solid var(--gold)" : "2px solid transparent",
-                color:        alt === id ? "var(--gold)" : "var(--muted)",
-                fontSize:     "0.85rem",
-                fontWeight:   alt === id ? 600 : 400,
-                cursor:       "pointer",
-                fontFamily:   "Georgia, serif",
-            }}
-        >{label}</button>
-    );
+    const tabStyle = (id: KontrolSekme): React.CSSProperties => ({
+        padding:      "0.52rem 1.1rem",
+        background:   "transparent",
+        border:       "none",
+        borderBottom: alt === id ? "2px solid var(--blue)" : "2px solid transparent",
+        color:        alt === id ? "var(--blue)" : "var(--muted)",
+        fontSize:     "0.82rem",
+        fontWeight:   alt === id ? 500 : 400,
+        cursor:       "pointer",
+        fontFamily:   "var(--font-body)",
+        transition:   "color 0.15s, border-color 0.15s",
+    });
     return (
         <div>
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: "1.25rem" }}>
-                {TAB("politika", "🏛 Büro Politikaları")}
-                {TAB("uslup",   "🎭 Üslup Profili")}
+                <button style={tabStyle("politika")} onClick={() => setAlt("politika")}>Büro Politikaları</button>
+                <button style={tabStyle("uslup")}    onClick={() => setAlt("uslup")}>Üslup Profili</button>
             </div>
             {alt === "politika" && <PolitikaSekmesi />}
             {alt === "uslup"   && <UslupSekmesi />}
@@ -64,34 +116,29 @@ function KontrolHub() {
     );
 }
 
+const TIER_CLASS: Record<string, string> = {
+    stajyer:       "tier-stajyer",
+    solo_pro:      "tier-solo_pro",
+    buro_standard: "tier-buro_standard",
+    buro_pro:      "tier-buro_pro",
+};
+const TIER_AD: Record<string, string> = {
+    stajyer:       "Stajyer",
+    solo_pro:      "Solo Pro",
+    buro_standard: "Büro Standard",
+    buro_pro:      "Büro Pro",
+};
+
+/* ── Dashboard ───────────────────────────────────────────────────────────── */
 export default function Dashboard() {
     const { username, tier, logout } = useAuth();
-    const { theme, toggleTheme } = useTheme();
+    const { theme, toggleTheme }     = useTheme();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
-    const tabRefs    = useRef<(HTMLButtonElement | null)[]>([]);
-    const [indicator, setIndicator] = useState({ left: 0, width: 0 });
-
-    useEffect(() => {
-        const idx = SEKMELER.findIndex(s => s.id === aktifSekme);
-        const el  = tabRefs.current[idx];
-        if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
-    }, [aktifSekme]);
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
-    const aktifSekmeObj = SEKMELER.find(s => s.id === aktifSekme)!;
 
-    const TIER_RENK: Record<string, string> = {
-        stajyer:       "#6b7280",
-        solo_pro:      "#c9a84c",
-        buro_standard: "#60a5fa",
-        buro_pro:      "#a78bfa",
-    };
-    const TIER_AD: Record<string, string> = {
-        stajyer:       "Stajyer",
-        solo_pro:      "Solo Pro",
-        buro_standard: "Büro Standard",
-        buro_pro:      "Büro Pro",
-    };
+    const aktifObj = SEKMELER.find(s => s.id === aktifSekme)!;
+    const tierKey  = tier ?? "stajyer";
 
     function openOnboard(step: 1 | 2 | 3) {
         setOnboardStep(step);
@@ -99,12 +146,7 @@ export default function Dashboard() {
     }
 
     return (
-        <div style={{
-            minHeight:     "100vh",
-            background:    "var(--bg)",
-            display:       "flex",
-            flexDirection: "column",
-        }}>
+        <div className="app-shell">
             {showOnboard && (
                 <OnboardingModal
                     initialStep={onboardStep}
@@ -112,203 +154,96 @@ export default function Dashboard() {
                 />
             )}
 
-            {/* Üst başlık */}
-            <header style={{
-                display:        "flex",
-                alignItems:     "center",
-                justifyContent: "space-between",
-                padding:        "0.875rem 1.5rem",
-                background:     "var(--surface)",
-                borderBottom:   "1px solid var(--border)",
-            }}>
-                <span style={{
-                    fontSize:      "1.25rem",
-                    fontWeight:    700,
-                    color:         "var(--gold)",
-                    fontFamily:    "Georgia, serif",
-                    letterSpacing: "0.05em",
-                }}>
-                    Jussi
-                </span>
-                <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                    <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>{username}</span>
-                    <span style={{
-                        fontSize:     "0.7rem",
-                        background:   TIER_RENK[tier ?? "stajyer"] + "22",
-                        border:       `1px solid ${TIER_RENK[tier ?? "stajyer"]}`,
-                        color:        TIER_RENK[tier ?? "stajyer"],
-                        borderRadius: "4px",
-                        padding:      "0.15rem 0.5rem",
-                        fontFamily:   "Georgia, serif",
-                    }}>
-                        {TIER_AD[tier ?? "stajyer"] ?? tier}
-                    </span>
+            {/* ── Sidebar ─────────────────────────────────────────────── */}
+            <aside className="sidebar">
+                {/* Wordmark */}
+                <div className="sidebar-logo">
+                    <span className="sidebar-wordmark">JUSSI</span>
+                    <span className="sidebar-tagline">Hukuk AI</span>
+                </div>
+
+                {/* Navigation — icon + label (lexchat style) */}
+                <nav className="sidebar-nav">
+                    {SEKMELER.map((sekme, i) => (
+                        <>
+                            {/* divider before Finans & Plan */}
+                            {i === SEKMELER.length - 2 && (
+                                <div key={`div-${i}`} className="sidebar-nav-divider" />
+                            )}
+                            <button
+                                key={sekme.id}
+                                className={`sidebar-nav-item${aktifSekme === sekme.id ? " active" : ""}`}
+                                onClick={() => setAktifSekme(sekme.id)}
+                                aria-label={sekme.label}
+                                title={sekme.aciklama}
+                            >
+                                <span className="nav-icon"><sekme.Icon /></span>
+                                <span className="nav-label">{sekme.label}</span>
+                            </button>
+                        </>
+                    ))}
+                </nav>
+
+                {/* Footer controls */}
+                <div className="sidebar-footer">
                     <button
+                        className="sidebar-icon-btn"
                         onClick={toggleTheme}
-                        title={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
-                        style={{
-                            background:   "transparent",
-                            border:       "1px solid var(--border)",
-                            borderRadius: "5px",
-                            color:        "var(--muted)",
-                            fontSize:     "1rem",
-                            cursor:       "pointer",
-                            padding:      "0.25rem 0.5rem",
-                            lineHeight:   1,
-                        }}
-                        onMouseEnter={e => (e.currentTarget.style.borderColor = "var(--gold)")}
-                        onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--border)")}
+                        title={theme === "dark" ? "Açık tema" : "Koyu tema"}
                     >
-                        {theme === "dark" ? "☀" : "☾"}
+                        {theme === "dark" ? <Icons.Sun /> : <Icons.Moon />}
                     </button>
                     <button
+                        className="sidebar-icon-btn"
                         onClick={logout}
-                        style={{
-                            padding:      "0.35rem 0.875rem",
-                            background:   "transparent",
-                            border:       "1px solid var(--border)",
-                            borderRadius: "5px",
-                            color:        "var(--muted)",
-                            fontSize:     "0.8rem",
-                            cursor:       "pointer",
-                        }}
-                        onMouseEnter={e => (e.currentTarget.style.borderColor = "var(--gold)")}
-                        onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--border)")}
+                        title="Çıkış yap"
                     >
-                        Çıkış
+                        <Icons.Logout />
                     </button>
                 </div>
-            </header>
+            </aside>
 
-            {/* Sekme barı */}
-            <nav style={{
-                background:   "var(--surface)",
-                borderBottom: "1px solid var(--border)",
-                display:      "flex",
-                padding:      "0 1.5rem",
-                position:     "relative",
-                overflowX:    "auto",
-            }}>
-                {SEKMELER.map(({ id, label, ikon }, i) => (
-                    <button
-                        key={id}
-                        ref={el => { tabRefs.current[i] = el; }}
-                        onClick={() => setAktifSekme(id)}
-                        style={{
-                            padding:    "0.75rem 1.1rem",
-                            background: "transparent",
-                            border:     "none",
-                            display:    "flex",
-                            alignItems: "center",
-                            gap:        "0.375rem",
-                            color:      aktifSekme === id ? "var(--gold)" : "var(--muted)",
-                            fontSize:   "0.875rem",
-                            fontWeight: aktifSekme === id ? 600 : 400,
-                            cursor:     "pointer",
-                            fontFamily: "Georgia, serif",
-                            transition: "color 0.15s",
-                            whiteSpace: "nowrap",
-                            flexShrink: 0,
-                        }}
-                    >
-                        <span style={{ fontSize: "0.95rem" }}>{ikon}</span>
-                        <span>{label}</span>
-                    </button>
-                ))}
-                {/* Kayıyan gösterge */}
-                <div style={{
-                    position:      "absolute",
-                    bottom:        0,
-                    left:          indicator.left,
-                    width:         indicator.width,
-                    height:        "2px",
-                    background:    "var(--gold)",
-                    transition:    "left 200ms ease, width 200ms ease",
-                    pointerEvents: "none",
-                }} />
-            </nav>
+            {/* ── Main ────────────────────────────────────────────────── */}
+            <div className="app-main">
+                {/* Header */}
+                <header className="app-header">
+                    <div className="app-header-module">
+                        <div className="app-header-module-name">{aktifObj.label}</div>
+                        <div className="app-header-module-desc">{aktifObj.aciklama}</div>
+                    </div>
+                    <div className="app-header-actions">
+                        <span className="username-chip">{username}</span>
+                        <span className={`tier-badge ${TIER_CLASS[tierKey] ?? "tier-stajyer"}`}>
+                            {TIER_AD[tierKey] ?? tierKey}
+                        </span>
+                    </div>
+                </header>
 
-            {/* İçerik */}
-            <main style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-
-                {/* Modül bilgi bandı — sekme geçişinde 3.5 sn gösterilir */}
-                <div key={aktifSekme} className="modul-bilgi">
-                    <div style={{
-                        display:      "flex",
-                        alignItems:   "center",
-                        gap:          "0.75rem",
-                        padding:      "8px 1.5rem",
-                        borderBottom: "1px solid var(--border)",
-                        background:   "linear-gradient(90deg, var(--gold-shadow), transparent)",
-                    }}>
-                        <span style={{ fontSize: "1.1rem", flexShrink: 0 }}>{aktifSekmeObj.ikon}</span>
-                        <div>
-                            <div style={{
-                                fontSize:      "0.8125rem",
-                                color:         "var(--gold)",
-                                fontWeight:    600,
-                                letterSpacing: "0.04em",
-                                fontFamily:    "Georgia, serif",
-                            }}>{aktifSekmeObj.label}</div>
-                            <div style={{
-                                fontSize:   "0.625rem",
-                                color:      "var(--muted)",
-                                marginTop:  "1px",
-                                lineHeight: 1.4,
-                            }}>{aktifSekmeObj.aciklama}</div>
-                        </div>
+                {/* Content */}
+                <div className="app-content">
+                    <TourOverlay sekme={aktifSekme} />
+                    <div key={aktifSekme} className="app-content-inner modul-gecis">
+                        {aktifSekme === "dilekce"  && <DilekceSekmesi />}
+                        {aktifSekme === "sablon"   && <SablonSekmesi />}
+                        {aktifSekme === "kontrol"  && <KontrolHub />}
+                        {aktifSekme === "asistan"  && <AsistanSekmesi />}
+                        {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
+                        {aktifSekme === "ictihat"  && <IctihatSekmesi />}
+                        {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
+                        {aktifSekme === "finans"   && <FinansSekmesi />}
+                        {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>
                 </div>
 
-                <TourOverlay sekme={aktifSekme} />
-
-                {/* Modül içeriği — key değişince animasyon tetiklenir */}
-                <div
-                    key={aktifSekme}
-                    className="modul-gecis"
-                    style={{ flex: 1, padding: "1.5rem", overflow: "auto" }}
-                >
-                    {aktifSekme === "dilekce"  && <DilekceSekmesi />}
-                    {aktifSekme === "sablon"   && <SablonSekmesi />}
-                    {aktifSekme === "kontrol"  && <KontrolHub />}
-                    {aktifSekme === "asistan"  && <AsistanSekmesi />}
-                    {aktifSekme === "ekonomi"  && <EkonomiSekmesi />}
-                    {aktifSekme === "ictihat"  && <IctihatSekmesi />}
-                    {aktifSekme === "kasam"    && <DavaKasasiSekmesi />}
-                    {aktifSekme === "finans"   && <FinansSekmesi />}
-                    {aktifSekme === "abonelik" && <AbonelikSekmesi />}
-                </div>
-            </main>
-
-            {/* Footer */}
-            <footer style={{
-                borderTop:  "1px solid var(--border)",
-                padding:    "0.65rem 1.5rem",
-                display:    "flex",
-                alignItems: "center",
-                gap:        "1.5rem",
-                background: "var(--surface)",
-            }}>
-                <span style={{ fontSize: "0.72rem", color: "var(--muted)", flex: 1 }}>
-                    ⚠ Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
-                </span>
-                <button onClick={() => openOnboard(2)} style={footerBtnStyle}>
-                    KVKK Aydınlatma
-                </button>
-                <button onClick={() => openOnboard(1)} style={footerBtnStyle}>
-                    Hukuki Uyarı
-                </button>
-            </footer>
+                {/* Footer */}
+                <footer className="app-footer">
+                    <span className="app-footer-disclaimer">
+                        ⚠ Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
+                    </span>
+                    <button className="footer-link-btn" onClick={() => openOnboard(2)}>KVKK Aydınlatma</button>
+                    <button className="footer-link-btn" onClick={() => openOnboard(1)}>Hukuki Uyarı</button>
+                </footer>
+            </div>
         </div>
     );
 }
-
-const footerBtnStyle: React.CSSProperties = {
-    background:     "transparent",
-    border:         "none",
-    color:          "var(--muted)",
-    fontSize:       "0.72rem",
-    cursor:         "pointer",
-    padding:        0,
-    textDecoration: "underline",
-};
