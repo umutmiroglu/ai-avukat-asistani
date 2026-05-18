@@ -32,38 +32,6 @@ type SekmeId = (typeof SEKMELER)[number]["id"];
 
 type KontrolSekme = "politika" | "uslup";
 
-function ModulBanner({ ikon, ad, aciklama }: { ikon: string; ad: string; aciklama: string }) {
-    return (
-        <div style={{
-            background:    "linear-gradient(90deg, #c9a84c18, #c9a84c06)",
-            borderBottom:  "1px solid #c9a84c44",
-            padding:       "0 1.5rem",
-            display:       "flex",
-            alignItems:    "center",
-            gap:           "0.75rem",
-            overflow:      "hidden",
-            animation:     "modulBannerSlide 3s ease forwards",
-            marginBottom:  "0",
-        }}>
-            <span style={{ fontSize: "1.2rem", flexShrink: 0 }}>{ikon}</span>
-            <div>
-                <div style={{
-                    fontSize:      "0.8125rem",
-                    color:         "var(--gold)",
-                    fontWeight:    600,
-                    letterSpacing: "0.04em",
-                    fontFamily:    "Georgia, serif",
-                }}>{ad}</div>
-                <div style={{
-                    fontSize:   "0.625rem",
-                    color:      "#aaa",
-                    marginTop:  "1px",
-                    lineHeight: 1.4,
-                }}>{aciklama}</div>
-            </div>
-        </div>
-    );
-}
 
 function KontrolHub() {
     const [alt, setAlt] = useState<KontrolSekme>("politika");
@@ -260,14 +228,41 @@ export default function Dashboard() {
             </nav>
 
             {/* İçerik */}
-            <main style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
-                <ModulBanner
+            <main style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+
+                {/* Kalıcı modül başlığı */}
+                <div style={{
+                    display:      "flex",
+                    alignItems:   "center",
+                    gap:          "0.625rem",
+                    padding:      "0.75rem 1.5rem",
+                    borderBottom: "1px solid var(--border)",
+                    background:   "var(--surface)",
+                    flexShrink:   0,
+                }}>
+                    <span style={{ fontSize: "1.1rem" }}>{aktifSekmeObj.ikon}</span>
+                    <div>
+                        <div style={{
+                            fontSize:      "0.875rem",
+                            fontWeight:    600,
+                            color:         "var(--gold)",
+                            fontFamily:    "Georgia, serif",
+                            letterSpacing: "0.03em",
+                        }}>{aktifSekmeObj.label}</div>
+                        <div style={{
+                            fontSize:  "0.7rem",
+                            color:     "var(--muted)",
+                            marginTop: "1px",
+                        }}>{aktifSekmeObj.aciklama}</div>
+                    </div>
+                </div>
+
+                {/* Modül içeriği — key değişince animasyon tetiklenir */}
+                <div
                     key={aktifSekme}
-                    ikon={aktifSekmeObj.ikon}
-                    ad={aktifSekmeObj.label}
-                    aciklama={aktifSekmeObj.aciklama}
-                />
-                <div style={{ flex: 1, padding: "1.5rem", overflow: "auto" }}>
+                    className="modul-gecis"
+                    style={{ flex: 1, padding: "1.5rem", overflow: "auto" }}
+                >
                     {aktifSekme === "dilekce"  && <DilekceSekmesi />}
                     {aktifSekme === "sablon"   && <SablonSekmesi />}
                     {aktifSekme === "kontrol"  && <KontrolHub />}
