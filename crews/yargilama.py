@@ -42,12 +42,22 @@ def calistir(
     ilk_derece_hakim_isim: str,
     kanunlar: list,
     dal: str = "tuketici",  # API uyumlulugu icin korundu
+    inceleme_gerekce: str = "",
 ) -> str:
     """
     Ilk derece yargilama oturumunu calistirir.
     Dondrulen deger: ilk derece karar belgesi (string).
     """
     kanun_listesi = "\n".join(f"  - {k}" for k in kanunlar)
+    boz_notu = ""
+    if inceleme_gerekce:
+        boz_notu = dedent(f"""\
+
+            ## Onceki Karar Bozulma Gerekçesi
+            {inceleme_gerekce}
+
+            Bu sorunlari bu kez gider.
+        """)
     mevzuat_araci = MevzuatAramaAraci()
 
     _mcp, yargi_araclar = _yargi_mcp_baglanti([
@@ -191,7 +201,7 @@ def calistir(
                 4. Hukuki gerekce (kanun maddesi + emsal karar numaralarıyla)
                 5. HUKÜM: Tek cumlelik net karar
                 6. Uygulama talimatlari
-            """),
+            {boz_notu}"""),
             expected_output=dedent("""\
                 Turkce, mahkeme karari formatinda ilk derece karar belgesi.
                 5. maddede tek cumlelik hukum acikca yer almali.
