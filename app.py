@@ -62,6 +62,13 @@ import uslup_db as _udb
 import db as _db
 import finans_db as _fdb
 
+try:
+    import pytesseract
+    from PIL import Image as PilImage, ImageEnhance
+    OCR_MEVCUT = True
+except ImportError:
+    OCR_MEVCUT = False
+
 _UPLOADS = pathlib.Path("uploads")
 
 try:
@@ -2846,6 +2853,36 @@ async def mobil_takvim_sil(
     if not silindi:
         raise HTTPException(status_code=404, detail="Duruşma bulunamadı.")
     return {"durum": "silindi"}
+
+
+# ── E37: Mobil OCR ──────────────────────────────────────────────────────────
+
+_IZINLI_MIME = {"image/jpeg", "image/png", "image/webp"}
+
+
+@app.post("/api/mobil/ocr")
+async def mobil_ocr(
+    dosya: UploadFile = File(...),
+    kullanici: str = Depends(require_auth),
+):
+    if dosya.content_type not in _IZINLI_MIME:
+        raise HTTPException(status_code=400, detail="Desteklenmeyen format. JPEG, PNG veya WebP gönderin.")
+    icerik = await dosya.read()
+    if len(icerik) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Dosya 10MB sınırını aşıyor.")
+    if not OCR_MEVCUT:
+        raise HTTPException(status_code=503, detail="OCR modülü yüklü değil.")
+    try:
+        img = PilImage.open(io.BytesIO(icerik)).convert("RGB")
+        maks = 1500
+        if max(img.size) > maks:
+            img.thumbnail((maks, maks), PilImage.LANCZOS)
+        img = img.convert("L")
+        img = ImageEnhance.Contrast(img).enhance(2.0)
+        metin = pytesseract.image_to_string(img, lang="tur+eng")
+        return {"metin": metin.strip()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OCR hatası: {e}")
 
 
 # ── E39: Büro Finans & Ön Muhasebe ──────────────────────────────────────────
