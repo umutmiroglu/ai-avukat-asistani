@@ -231,30 +231,32 @@ export default function Dashboard() {
             {/* İçerik */}
             <main style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
 
-                {/* Kalıcı modül başlığı */}
-                <div style={{
-                    display:      "flex",
-                    alignItems:   "center",
-                    gap:          "0.625rem",
-                    padding:      "0.75rem 1.5rem",
-                    borderBottom: "1px solid var(--border)",
-                    background:   "var(--surface)",
-                    flexShrink:   0,
-                }}>
-                    <span style={{ fontSize: "1.1rem" }}>{aktifSekmeObj.ikon}</span>
-                    <div>
-                        <div style={{
-                            fontSize:      "0.875rem",
-                            fontWeight:    600,
-                            color:         "var(--gold)",
-                            fontFamily:    "Georgia, serif",
-                            letterSpacing: "0.03em",
-                        }}>{aktifSekmeObj.label}</div>
-                        <div style={{
-                            fontSize:  "0.7rem",
-                            color:     "var(--muted)",
-                            marginTop: "1px",
-                        }}>{aktifSekmeObj.aciklama}</div>
+                {/* Modül bilgi bandı — sekme geçişinde 3.5 sn gösterilir */}
+                <div key={aktifSekme} className="modul-bilgi">
+                    <div style={{
+                        display:      "flex",
+                        alignItems:   "center",
+                        gap:          "0.75rem",
+                        padding:      "8px 1.5rem",
+                        borderBottom: "1px solid var(--border)",
+                        background:   "linear-gradient(90deg, var(--gold-shadow), transparent)",
+                    }}>
+                        <span style={{ fontSize: "1.1rem", flexShrink: 0 }}>{aktifSekmeObj.ikon}</span>
+                        <div>
+                            <div style={{
+                                fontSize:      "0.8125rem",
+                                color:         "var(--gold)",
+                                fontWeight:    600,
+                                letterSpacing: "0.04em",
+                                fontFamily:    "Georgia, serif",
+                            }}>{aktifSekmeObj.label}</div>
+                            <div style={{
+                                fontSize:   "0.625rem",
+                                color:      "var(--muted)",
+                                marginTop:  "1px",
+                                lineHeight: 1.4,
+                            }}>{aktifSekmeObj.aciklama}</div>
+                        </div>
                     </div>
                 </div>
 

@@ -666,21 +666,25 @@ export default function FinansSekmesi() {
             .then(setMuvekkiller);
     }, [token, alt]);
 
-    const TAB = (id: FinansAlt, label: string) => (
-        <button onClick={() => setAlt(id)} style={{
-            padding: "0.55rem 1.1rem", background: "transparent", border: "none",
-            borderBottom: alt === id ? "2px solid var(--gold)" : "2px solid transparent",
-            color: alt === id ? "var(--gold)" : "var(--muted)",
-            fontSize: "0.85rem", fontWeight: alt === id ? 600 : 400,
-            cursor: "pointer", fontFamily: "Georgia, serif",
-        }}>{label}</button>
+    const TAB = (id: FinansAlt, label: string, dataTur?: string) => (
+        <button
+            {...(dataTur ? { "data-tur": dataTur } : {})}
+            onClick={() => setAlt(id)}
+            style={{
+                padding: "0.55rem 1.1rem", background: "transparent", border: "none",
+                borderBottom: alt === id ? "2px solid var(--gold)" : "2px solid transparent",
+                color: alt === id ? "var(--gold)" : "var(--muted)",
+                fontSize: "0.85rem", fontWeight: alt === id ? 600 : 400,
+                cursor: "pointer", fontFamily: "Georgia, serif",
+            }}
+        >{label}</button>
     );
 
     return (
         <div>
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: "1.25rem" }}>
-                {TAB("rapor", "📊 Rapor")}
-                {TAB("muvekkiller", "👤 Müvekkiller")}
+                {TAB("rapor", "📊 Rapor", "finans-rapor")}
+                {TAB("muvekkiller", "👤 Müvekkiller", "finans-muvekkil")}
                 {TAB("gelirler", "💰 Gelirler")}
                 {TAB("giderler", "📋 Giderler")}
             </div>
