@@ -3167,6 +3167,38 @@ async def icra_durum(
             for k, v in veri.items()}
 
 
+class RadarTakipGirdi(BaseModel):
+    madde: str
+    url: str = ""
+
+
+@app.post("/api/radar/takip", status_code=201)
+async def radar_takip_ekle(
+    girdi: RadarTakipGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    if not girdi.madde.strip():
+        return JSONResponse(status_code=400, content={"hata": "Madde zorunludur."})
+    _radar_db.takip_ekle(kullanici, girdi.madde.strip(), girdi.url)
+    return {"mesaj": f"'{girdi.madde}' takibe alındı."}
+
+
+@app.get("/api/radar/takip")
+async def radar_takip_listele(kullanici: str = Depends(require_auth)):
+    return _radar_db.takip_listele(kullanici)
+
+
+@app.delete("/api/radar/takip/{madde:path}")
+async def radar_takip_sil(madde: str, kullanici: str = Depends(require_auth)):
+    _radar_db.takip_sil(kullanici, madde)
+    return {"mesaj": f"'{madde}' takipten çıkarıldı."}
+
+
+@app.get("/api/radar/gecmis")
+async def radar_gecmis(kullanici: str = Depends(require_auth)):
+    return _radar_db.degisiklik_gecmisi(limit=50)
+
+
 @app.get("/", response_class=HTMLResponse)
 def anasayfa():
     return HTML_FORM

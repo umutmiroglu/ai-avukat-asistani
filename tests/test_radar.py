@@ -68,3 +68,35 @@ def test_madde_esleme():
     assert madde_esle("İş Kanunu md.14 değişikliği", "İş Kanunu md.14")
     assert madde_esle("4857 Sayılı İş Kanunu tazminat düzenlemesi", "İş Kanunu")
     assert not madde_esle("Vergi Usul Kanunu değişikliği", "İş Kanunu md.14")
+
+
+def test_radar_takip_ekle_endpoint(tmp_path, monkeypatch):
+    """Takip ekleme endpoint'i 201 döndürmeli."""
+    from fastapi.testclient import TestClient
+    from app import app
+    from auth import require_auth
+
+    monkeypatch.setenv("RADAR_DB_PATH", str(tmp_path / "radar_test.db"))
+    import importlib
+    import radar_db
+    importlib.reload(radar_db)
+    radar_db.init_db()
+
+    client = TestClient(app)
+    app.dependency_overrides[require_auth] = lambda: "testuser"
+    try:
+        r = client.post("/api/radar/takip", json={"madde": "TBK md.125", "url": ""})
+        assert r.status_code == 201
+        assert "takibe alındı" in r.json()["mesaj"]
+    finally:
+        app.dependency_overrides.pop(require_auth, None)
+
+
+def test_radar_takip_listele_auth_zorunlu():
+    """Auth olmadan GET /api/radar/takip 401 döndürmeli."""
+    from fastapi.testclient import TestClient
+    from app import app
+
+    client = TestClient(app)
+    r = client.get("/api/radar/takip")
+    assert r.status_code == 401
