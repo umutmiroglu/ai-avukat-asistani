@@ -13,8 +13,11 @@ from crews.llms import llm_analiz
 
 
 class IncelemeOutput(BaseModel):
-    karar: str    # "ONAYLA" veya "BOZ"
-    gerekce: str  # Onay/boz gerekçesi
+    karar: str                           # "ONAYLA" veya "BOZ"
+    gerekce: str                         # Özet gerekçe
+    yapisal_sorunlar: list[str] = []     # Hüküm yapısı sorunları
+    analiz_eksiklikleri: list[str] = []  # Analiz eksiklikleri + [DOGRULA] flag
+    usul_ihlalleri: list[str] = []       # Prosedür ihlalleri
 
 
 def calistir(ilk_karar: str, kanunlar: list, alt_hakim_isim: str) -> IncelemeOutput:
@@ -28,13 +31,15 @@ def calistir(ilk_karar: str, kanunlar: list, alt_hakim_isim: str) -> IncelemeOut
     alt_hakim = Agent(
         role=alt_hakim_isim,
         goal=dedent("""\
-            Ilk derece kararini madde madde inceleyip hatalari tespit etmek;
-            hukuka uygunsa onaylamak, hata varsa bozmak.
+            Ilk derece kararini once butunsel oku, karar turunu tespit et.
+            Sonra sirayla: yapisal sorunlar → analiz eksiklikleri → usul ihlalleri.
+            Hukuka uygunsa onayla, hata varsa bozmak icin 3 alanli yapili cikti uret.
         """),
         backstory=dedent(f"""\
-            {alt_hakim_isim} olarak gorev yapan, temyiz incelemesinde
-            uzmanlasmis kidemli bir hakimsin. Hukuki hatalari, delil
-            degerlendirme eksikliklerini ve usul ihlallerini tespit edersin.
+            {alt_hakim_isim} olarak temyiz incelemesinde uzmanlasmis kidemli bir hakimsin.
+            Once kararin butununü okur, acele etmezsin.
+            Yapisal sorun varsa usul incelemesine gecmeden once onu cozersun.
+            Hukuki cikarimlarin emin olmadiklarina [DOGRULA] etiketi koyarsun.
         """),
         verbose=True,
         allow_delegation=False,
@@ -52,21 +57,43 @@ def calistir(ilk_karar: str, kanunlar: list, alt_hakim_isim: str) -> IncelemeOut
             Uygulanmasi gereken mevzuat:
             {kanun_listesi}
 
-            Sunlari kontrol et:
-            1. Uygulanan kanun maddeleri dogru mu?
-            2. Delil degerlendirmesi yeterli ve mantikli mi?
-            3. Hukum acik ve uygulanabilir mi?
-            4. Usul kurallarina uyulmus mu?
+            ### Inceleme Protokolu (sirayi atla ma)
 
-            Karar: yalnizca "ONAYLA" veya "BOZ" yaz.
-            Gerekçeni kisaca acikla.
+            **Adim 1 — Butunsel Okuma**
+            Karari tepeden tirnaga oku. Ilk gordugune tepki verme.
+            Karar turunu tespit et: tazminat / alacak / icra / ceza / idare / diger.
+
+            **Adim 2 — Yapisal Sorunlar (once)**
+            - Huküm bolumu var mi?
+            - Talep ile sonuc ortusuyor mu?
+            - Gerekce ile huküm tutarli mi?
+            Sorun yoksa `yapisal_sorunlar` listesi bos kalir.
+
+            **Adim 3 — Analiz Eksiklikleri**
+            - Uygulanan kanun maddeleri dogru mu?
+            - Madde - olgu baglantisi acikca kurulmus mu?
+            - Karsi arguman ele alinmis mi?
+            Emin olmadigin her hukuki cikarim icin cumlenin sonuna [DOGRULA] ekle.
+
+            **Adim 4 — Usul Ihlalleri**
+            - HMK / CMK proseduru uyuldu mu?
+            - Tebligat, sure, yetki kurallari?
+            Ihlal yoksa `usul_ihlalleri` listesi bos kalir.
+
+            **Karar Kurali**
+            Herhangi bir listede en az bir madde varsa karar "BOZ".
+            Her liste bossa karar "ONAYLA".
         """),
         expected_output=dedent("""\
             JSON formatinda:
             {{
               "karar": "ONAYLA" veya "BOZ",
-              "gerekce": "<kisa_gerekce>"
+              "gerekce": "<tek cumlelik ozet>",
+              "yapisal_sorunlar": ["<sorun 1>", ...],
+              "analiz_eksiklikleri": ["<eksiklik 1 [DOGRULA]>", ...],
+              "usul_ihlalleri": ["<ihlal 1>", ...]
             }}
+            Liste bossa bos dizi [] kullan, null degil.
         """),
         agent=alt_hakim,
         output_json=IncelemeOutput,
