@@ -110,15 +110,22 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo", te
 - LiteLLM prefix: `together_ai/` (alt çizgiyle, tire değil).
 - `_bekle()` fonksiyonları tüm crewlarda `pass` — Together AI'da rate limit yok.
 
-### RAG — ChromaDB
+### RAG — ChromaDB + Hybrid BM25 (Harvey Taklit)
 
-`crews/tools.py` içindeki `MevzuatAramaAraci` (CrewAI `BaseTool`):
-- `mevzuat/tuketici/` altındaki 2 PDF (1.311 sayfa, 5.472 chunk) ChromaDB'de indeksli
-- Singleton pattern: `_get_db()` embedding modeli ve DB'yi yalnızca bir kez yükler
-- `all-MiniLM-L6-v2` embedding modeli — yerel, sıfır maliyet
-- ChromaDB dizini: `./chroma_db/` (git'e gitmiyor)
+`crews/tools.py` içinde iki RAG aracı:
+
+**`MevzuatAramaAraci`** — dense-only (eski, backward compat):
+- `all-MiniLM-L6-v2` embedding, `similarity_search()`, ChromaDB singleton
+
+**`HybridMevzuatAramaAraci`** — Harvey tarzı hybrid (yeni, önerilen):
+- Dense (ChromaDB semantic) + Sparse (BM25 keyword) birleşik arama
+- `_rrf_fusion()` — Reciprocal Rank Fusion ile iki listeyi birleştirir
+- BM25 singleton: `_get_bm25()` — ChromaDB chunk'larını lazy olarak indeksler (`rank-bm25==0.2.2`)
+- Kanun no / exact term aramalarında dense-only'e göre daha isabetli
+- Hata toleranslı: BM25 başarısız olursa exception yutulur, dense fallback çalışır
 
 Yeni PDF eklemek için: `mevzuat/<dal>/` klasörüne koy → `python veri_yukleyici.py` çalıştır.
+ChromaDB dizini: `./chroma_db/` (git'e gitmiyor)
 
 ### Canlı Mahkeme Kararı — yargi-mcp
 
@@ -131,6 +138,32 @@ Yeni PDF eklemek için: `mevzuat/<dal>/` klasörüne koy → `python veri_yukley
 - Sonuç yoksa "emsal uydurma" talimatı verilir
 
 Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnızca ChromaDB kullanılır.
+
+### Harvey Taklit Özellikleri (2026-05-19)
+
+Harvey AI ve Claude for Legal'den alınan 4 özellik — `tests/test_harvey.py` ile 19 test:
+
+#### 1. Cümle Bazlı Atıf (`crews/dilekce.py`)
+- `atif_haritasi_cikar(metin)` — `[Kaynak N, s.X]` marker'larını parse eder → `{etiket: cümle}` dict
+- `_ATIF_PAT` regex: `([^.!?\n]+[.!?]?)\s*\[([^\]]+)\]`
+- Tüm crew prompt'larında ATIF KURALI zorunluluğu var — LLM her hukuki iddiaya kaynak eklemeli
+- `GET /api/dava/{job_id}/atiflar` → atıf haritası JSON olarak döner
+
+#### 2. Risk Tiering — GREEN/YELLOW/RED (`crews/yargilama.py`, `crews/nihai.py`)
+- `_risk_tieri_cikar(metin)` → `{"tier": "GREEN"|"YELLOW"|"RED"|None, "yuzde": int|None}`
+- `_RISK_PAT` regex: `RİSK TİERİ: (GREEN|YELLOW|RED) (%NN)` kalıbını arar
+- `ilk_karar` ve `yanit_gorev` task'larına madde 7/4 olarak risk tieri talimatı eklendi
+- `router.py`'de nihai karardan risk çıkarılıp `_adim()` ile SSE akışına yazılır
+- Frontend: `DilekceSekmesi.tsx` → `RiskBadge` bileşeni, Hukuki Analiz sekmesinde badge gösterir
+
+#### 3. Büro Profil Personalizasyonu (`buro_profil.py`)
+- Claude for Legal CLAUDE.md + "cold-start interview" konseptinin SQLite portu
+- `init_db()`, `profil_kaydet()`, `profil_getir()`, `profil_sistem_prompt()` fonksiyonları
+- DB: `buro_profil.db` (5 alan: buro_adi, uzmanlik_dallari, yargi_bolgesi, kirmizi_cizgiler, uslup_tercihi)
+- API: `GET/POST/PATCH /api/buro/profil` — tümü `require_auth` ile korunuyor
+- `crews/dilekce.py`'de `uzman` Agent backstory'sine prefix olarak enjekte edilir
+- `jobs.py`'de `process_job(ctx, job_id, dava_metni, kullanici)` — kullanıcı propagasyonu sağlandı
+- Frontend: `PolitikaSekmesi.tsx` → "Büro Kimliği" alt sekmesi, 5 alan form
 
 ### Desktop UI — desktop/
 
