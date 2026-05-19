@@ -1,0 +1,143 @@
+# Jussi — Mimari Detaylar
+
+## Modüler Yapı — moduller/
+
+4 bağımsız modül, her biri kendi `api.py` endpoint dosyasıyla:
+
+```
+moduller/
+  ictihat_motoru/    → yargi_arama.py (emsal_getir()), notion_yazici.py, varlik_cikarici.py, jussi_mutalaa.py
+  dava_ekonomisi/    → veri_getirici.py (Yahoo/CoinGecko), rapor_uretici.py, api_ekonomi.py
+  dilekce_kontrolu/  → katman1_prosedur.py (HMK), katman2_strateji.py (Anti-Hakim), api_kontrol.py
+  hukuki_asistan/    → rag_arama.py, sohbet_motoru.py, mevzuat_yukleyici.py, api_asistan.py
+```
+
+Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `app.py`'e `include_router()` ile eklenir.
+
+## Büro Profili — buro_profil.py
+
+`buro_profil.py` — Practice Profile kişiselleştirme katmanı. Her kullanıcı/büro için `buro_profil.db` SQLite'a profil saklar:
+- Tablo: `buro_profiller` (kullanici PK, buro_adi, uzmanlik_dallari, yargi_bolgesi, kirmizi_cizgiler, uslup_tercihi, guncellendi)
+- `dilekce.calistir()` çalışmadan önce aktif kullanıcı profili çekilir; agent sistem prompt'larına prefix olarak enjekte edilir
+- `jobs.py`'de `_dilekce_mod.calistir._aktif_kullanici = kullanici` atması ile kullanıcı aktarılır
+
+## Mevzuat Değişiklik Radar — radar.py
+
+`radar.py` + `radar_db.py` — Resmi Gazete RSS tarayıcısı:
+- `radar_calistir()` — günlük ARQ cron job (`jobs.py`'de `radar_kontrol`, her sabah 08:00) tarafından çağrılır
+- `madde_esle(baslik, madde)` — regex ile Resmi Gazete başlığını kullanıcının takip listesiyle eşleştirir
+- Eşleşme bulunca AI özet üretir, FCM push notification gönderir, `radar_db`'ye kaydeder
+
+## Belge RAG — belge_rag.py
+
+`belge_rag.py` — Dava Kasası sohbet motoru için ChromaDB-tabanlı belge RAG katmanı. Yüklenen PDF'leri kullanıcı + dava bazında namespace'e indeksler; `BelgeSohbetPanel` (B11) sorgu isteklerini karşılar.
+
+## Diğer Yardımcı DB Modülleri
+
+| Dosya | İçerik |
+|-------|--------|
+| `koleksiyonlar_db.py` | İçtihat koleksiyonları (klasörler + karar kayıtları) |
+| `politika_db.py` | Büro politikaları CRUD (C25 PolitikaSekmesi backend) |
+| `uslup_db.py` | Üslup profili örnekleri + çıkarılan profil metni (C22 UslupSekmesi) |
+| `icra_hesap.py` | İcra hesaplama yardımcıları — `toplam_alacak_hesapla()`, `YASAL_FAIZ_ORANLARI` dict |
+| `notifications.py` | Firebase Admin SDK FCM sarmalayıcı — `bildirim_gonder(token, baslik, govde)` |
+
+## Web API — app.py Detayları
+
+FastAPI + **ARQ + Redis** async job queue.
+
+- `_alanlari_birlestir()` → 6 alanı tek `dava_metni` string'ine birleştirir; KVKK anonimleştirme burada uygulanır
+- `_bolumler_ayir()` → dossier string'ini `## BÖLÜM \d+ —` regex ile böler; eşleştirme `startswith` değil `in` ile yapılır (DAVA STRATEJİSİ "STRATEJİ" içeriyor ama "STRATEJİ" ile başlamıyor)
+- **PDF export:** `/api/dava/{job_id}/pdf` — DejaVuSans font, plain `def` (sync), `redis_sync` client
+- **DOCX export:** `/api/dava/{job_id}/docx` — plain `def` (sync), `redis_sync` client
+- **SSE:** `GET /api/dava/{job_id}/events` — `sse-starlette`, 1s polling, `job:{job_id}:adimlar` Redis list
+- `crew.kickoff()` yalnızca son task'ı döndürür; 4 bölüm `task.output.raw` loop'uyla toplanır
+
+### ARQ + Redis Detayı
+
+- `POST /api/dava` → Redis hash'e yaz (`job:{job_id}`) + ARQ job enqueue
+- `jobs.py::process_job()` — worker process'te çalışır, pipeline'ı executor'da koşturur
+- `router.py::kickoff(adim_callback=)` — 7 noktada callback çağırır, her adım `job:{job_id}:adimlar` listesine push edilir
+- `app.state.redis` (async) — API endpoint'leri; `app.state.redis_sync` (sync) — PDF/DOCX endpoint'leri
+- `WorkerSettings.functions`: `[process_job, process_toplu_sorgu, process_arabuluculuk, process_icra]`
+- `WorkerSettings.cron_jobs`: `bildirim_kontrol` (dakikada bir) + `radar_kontrol` (her sabah 08:00)
+- `WorkerSettings`: `max_jobs=2`, `job_timeout=1200`, `max_tries=1`
+- Job TTL: 7 gün (`expire 86400 * 7`)
+- Redis key prefix'leri: `job:{id}` (dava), `toplu:{id}` (toplu sorgu), `arb:{id}` (arabuluculuk), `icra:{id}` (icra takip)
+
+### Auth — auth.py
+
+`POST /api/auth/login` → PyJWT token (7 gün geçerli). Tüm `/api/dava` rotaları `Depends(require_auth)` ile korunur.
+
+- **DB tabanlı auth:** `db.py` psycopg2 ThreadedConnectionPool — users, paddle_subscriptions, job_history tabloları
+- `check_login` → PostgreSQL'den kullanıcı doğrular; psycopg2 yoksa `jussi`/`TEST_PASSWORD` fallback
+- JWT payload'da `tier` alanı: `stajyer` / `solo_pro` / `buro_standard` / `buro_pro`
+- `require_auth` → str (username) döner — backward compat; `require_auth_info` → dict (sub+tier) döner
+- SSE endpoint Bearer header **ve** `?token=` query param'ı her ikisini kabul eder (EventSource header taşıyamaz)
+- Tauri Store'da `auth.bin` (token + username) ve `jussi_tier` (tier) saklanır
+- Admin endpoint: `POST /api/admin/kullanici`, `PATCH /api/admin/kullanici/{username}/tier`
+- Kullanıcı endpoint'leri: `GET /api/kullanici/ben` (kullanım istatistikleri), `GET /api/kullanici/gecmis`
+- Tier limitleri: stajyer=5, solo_pro=150, buro_standard=300, buro_pro=9999 dava/ay (429 HTTP)
+- Paddle webhook: `POST /api/paddle/webhook` — HMAC-SHA256 imza doğrulama, subscription event → tier güncelle
+
+### KVKK Anonimleştirme — kvkk.py
+
+`anonimize(metin)` fonksiyonu, regex ile 5 PII tipini sırayla maskeler:
+1. IBAN (`TR\d{24}`)
+2. TELEFON (11 haneli — TC'den önce gelir, yoksa 11 haneli telefon TC regex'e takılır)
+3. TC_KIMLIK (`\d{11}`)
+4. EMAIL
+5. PLAKA
+
+Her eşleşme `[LABEL_01]`, `[LABEL_02]` şeklinde numaralandırılır.
+
+## Desktop UI — desktop/
+
+Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
+
+**Temel yapı:**
+- `App.tsx` — `MemoryRouter` + `AuthProvider` sarmalı; korumalı/açık route'lar
+- `AuthContext.tsx` — JWT state yönetimi; token `auth.bin` Tauri Store'da saklanır; `API_BASE = "https://api.jussi.tr"` burada tanımlı
+- `LoginPage.tsx` — `POST /api/auth/login` çağırır, başarılı girişte `/`'e yönlendirir
+- `Dashboard.tsx` — 7 sekmeli layout: Dilekçe / Şablon / Kontrol / Asistan / Ekonomi / İçtihat / Kasam
+
+**Sekmeler:**
+- `DilekceSekmesi.tsx` — 6 alan form + SSE ilerleme + polling fallback + 4 sekme sonuç (Analiz/Dilekçe/Strateji/Emsal) + PDF/Word/UDF indirme; C16 editör+kopyala stüdyosu; C21 sağ-tık AI yeniden yaz; C23 modüler toolbar (Anti-Hakim/HMK/Politika/Üslup)
+- `IctihatSekmesi.tsx` — Grup A (A1–A8): esas/karar no arama, mahkeme/daire/tarih filtreleri, mevzuat köprüleri, atıf kopyalama, dipnot sistemi, geçerlilik analizi, halüsinasyon filtresi, çok turlu diyalog
+- `DavaKasasiSekmesi.tsx` — Grup B (B9–B15): koleksiyonlar, kasam PDF yönetimi, RAG sohbet, risk tablosu, kronoloji, çapraz karşılaştırma, karşı taraf analizi, tanık sorgulama, sözleşme risk analizi
+- `SablonSekmesi.tsx` — C18/C19: 7 şablon türü, form bazlı üretim, düzenle/kopyala
+- `KontrolHub` (Dashboard içinde) — iki alt sekme: PolitikaSekmesi (C25) + UslupSekmesi (C22)
+- `AsistanSekmesi.tsx` — D30: ChromaDB RAG + Llama serbest sohbet
+- `EkonomiSekmesi.tsx` — Grup D: yasal faiz/kıdem/harç/vekalet hesaplama, zamanaşımı + .ics export, TR↔EN hukuki tercüme
+- `FinansSekmesi.tsx` — E39: 4 alt sekme (Rapor/Müvekkiller/Gelirler/Giderler)
+
+**Yardımcı bileşenler:**
+- `AiYenidenYazMenu.tsx` — C21: context menu (5 preset + özel talimat), textarea seçim bazlı AI yeniden yaz
+- `LegalTextRenderer.tsx` — A3/A5: kanun maddesi köprüleri + dipnot atıfları
+- `TanikSorgulamaPanel.tsx` — C24: tanık sorgu grupları + itiraz/yanıt taslakları
+- `BelgeSohbetPanel.tsx` — B11: belge RAG sohbeti
+- `RiskTablosu.tsx` — B12: sıralanabilir risk/tutarsızlık tablosu
+- `ZamanCizelgesi.tsx` — B13: otomatik kronoloji
+- `KarsilastirmaPanel.tsx` — B14: çapraz belge karşılaştırma
+- `KarsiTarafAnalizi.tsx` — B15: karşı taraf zayıflık tespiti
+- `SozlesmeAnalizi.tsx` — C20: sözleşme risk analizi
+- `PolitikaSekmesi.tsx` — C25: büro politikaları CRUD + denetleme
+- `UslupSekmesi.tsx` — C22: örnek dilekçe yükle → üslup profili → uygula
+
+## CSS Design System — index.css (Midnight Counsel)
+
+- Tipografi: `Source Serif 4` (display/başlık) + `Plus Jakarta Sans` (body) — Google Fonts import
+- Renk paleti: **lacivert × gümüş × krem × altın** — `color-scheme: dark` varsayılan, `[data-theme="light"]`'ta `color-scheme: light`
+- Token grupları: `--bg/--bg-1/--bg-2/--surface*` (admiral lacivert), `--gold*` (antik şampanya), `--silver*` (çelik mavi-gri), `--blue*` (interaktif aksent — odak/buton), `--text` (fildişi krem `#EDE8DF`), `--border-gold/--border-silver/--border-blue`
+- **Açık mod input düzeltmesi:** `[data-theme="light"]`'ta `color-scheme: light` zorunlu; yoksa tarayıcı input'ları dark render eder. `input/textarea/select`'te `color-scheme: inherit` + `background-color: var(--surface)` + `color: var(--text)` açıkça set edilmeli. Webkit autofill: `-webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important`
+- İlerleme çubuğu: altın→gümüş fill (`--gold-dim → --gold → --silver`) — mavi değil
+- Sidebar aktif öge: altın vurgu çubuğu (`::before`) + altın/gümüş gradient arka plan
+- Sidebar sağ kenar: `::after` gold→silver→gold gradient çizgi
+- Header alt çizgisi: `::after` gold→silver gradient
+- Login pills: altın çerçeve/nokta; login köşe braketleri: üst=altın, alt=gümüş
+
+## Rust / Tauri
+
+- `src-tauri/src/lib.rs` — store/notification/opener plugin'leri + system tray (sol tık=göster, X=gizle, Çıkış menüsü); `tray-icon` feature Cargo.toml'da
+- Tauri webview origin: dev modda `http://localhost:1420`, production'da `http://tauri.localhost` (Windows) / `tauri://localhost` (macOS) — **tüm bu originler** `app.py` CORS listesinde
+- `tauri.conf.json`: productName `Jussi`, pencere 1200×800 (min 900×600), identifier `tr.jussi.desktop`
