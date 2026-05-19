@@ -311,6 +311,12 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
     return job
 
 
+def _sahiplik_dogrula(job_kullanici: Optional[str], mevcut: str, job_id: str) -> None:
+    """Job sahibini doğrular; eşleşmezse 404 fırlatır (varlığı sızdırmamak için 403 değil)."""
+    if job_kullanici is None or job_kullanici != mevcut:
+        raise HTTPException(status_code=404, detail="Dava bulunamadi.")
+
+
 _LOGIN_LIMIT = 10   # dakika başına maksimum deneme
 _LOGIN_WINDOW = 60  # saniye
 
@@ -375,6 +381,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
         f"job:{job_id}",
         mapping={
             "durum": "isleniyor",
+            "kullanici": kullanici,
             "baslangic": datetime.now(timezone.utc).isoformat(),
             "bitis": "",
             "sonuc": "",
@@ -396,12 +403,13 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
 
 
 @app.get("/api/dava/{job_id}/pdf")
-def dava_pdf(job_id: str, request: Request, _: str = Depends(require_auth)):
+def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
     """Dossier'i PDF olarak indirir."""
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+    _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     from fpdf import FPDF
     import os as _os
@@ -479,12 +487,13 @@ def dava_pdf(job_id: str, request: Request, _: str = Depends(require_auth)):
 
 
 @app.get("/api/dava/{job_id}/docx")
-def dava_docx(job_id: str, request: Request, _: str = Depends(require_auth)):
+def dava_docx(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
     """Dossier'i Word (.docx) olarak indirir."""
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+    _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     from crews.dilekce import dossier_to_docx
     docx_bytes = dossier_to_docx(job.get("sonuc") or "")
@@ -502,7 +511,15 @@ async def dava_atiflar(job_id: str, kullanici: str = Depends(require_auth)):
     Döndürür: {atıf_etiketi: cümle} JSON haritası.
     Harvey AI'ın sentence-level citations özelliğinin Jussi portu.
     """
-    ham = await app.state.redis.hget(f"job:{job_id}", "dossier")
+    r = app.state.redis
+    job_kullanici = await r.hget(f"job:{job_id}", "kullanici")
+    if job_kullanici is None:
+        raise HTTPException(status_code=404, detail="Dava bulunamadı")
+    _sahiplik_dogrula(
+        job_kullanici if isinstance(job_kullanici, str) else job_kullanici.decode(),
+        kullanici, job_id,
+    )
+    ham = await r.hget(f"job:{job_id}", "dossier")
     if ham is None:
         raise HTTPException(status_code=404, detail="Dava bulunamadı")
     dossier = ham if isinstance(ham, str) else ham.decode()
@@ -511,7 +528,7 @@ async def dava_atiflar(job_id: str, kullanici: str = Depends(require_auth)):
 
 
 @app.get("/api/dava/{job_id}/udf")
-def dava_udf(job_id: str, request: Request, _: str = Depends(require_auth)):
+def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
     """C17: Dossier'i UYAP uyumlu UDF (XML) formatında indirir."""
     import xml.etree.ElementTree as _ET
     from xml.dom.minidom import parseString as _pretty
@@ -520,6 +537,7 @@ def dava_udf(job_id: str, request: Request, _: str = Depends(require_auth)):
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+    _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     sonuc = job.get("sonuc") or ""
 
@@ -568,9 +586,16 @@ async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] 
             raw_token = auth_header[7:]
     if raw_token is None:
         raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
-    verify_token(raw_token)
+    mevcut_kullanici = verify_token(raw_token)
 
     r = request.app.state.redis
+    job_kullanici = await r.hget(f"job:{job_id}", "kullanici")
+    if job_kullanici is None:
+        raise HTTPException(status_code=404, detail="Dava bulunamadı.")
+    _sahiplik_dogrula(
+        job_kullanici if isinstance(job_kullanici, str) else job_kullanici.decode(),
+        mevcut_kullanici, job_id,
+    )
 
     async def generator():
         gonderilen = 0
@@ -598,12 +623,13 @@ async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] 
 
 
 @app.get("/api/dava/{job_id}")
-async def dava_durumu(job_id: str, request: Request, _: str = Depends(require_auth)):
+async def dava_durumu(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
     """Dava durumunu sorgular."""
     r = request.app.state.redis
     job = await _job_oku(r, job_id)
     if job is None:
         return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi."})
+    _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
     return job
 
 
@@ -939,6 +965,7 @@ async def ictihat_toplu_basla(
         f"toplu:{job_id}",
         mapping={
             "durum": "isleniyor",
+            "kullanici": kullanici,
             "baslangic": datetime.now(timezone.utc).isoformat(),
             "bitis": "",
             "toplam": len(esas_numaralari),
@@ -958,12 +985,13 @@ async def ictihat_toplu_basla(
 
 
 @app.get("/api/ictihat/toplu/{job_id}")
-async def ictihat_toplu_durum(job_id: str, request: Request, _: str = Depends(require_auth)):
+async def ictihat_toplu_durum(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
     """Toplu sorgu işinin durumunu ve (tamamlandıysa) sonuçları döner."""
     r = request.app.state.redis
     job = await r.hgetall(f"toplu:{job_id}")
     if not job:
         raise HTTPException(status_code=404, detail="Sorgu bulunamadı.")
+    _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     sonuclar = []
     try:
@@ -992,9 +1020,16 @@ async def ictihat_toplu_events(
             raw_token = auth_header[7:]
     if raw_token is None:
         raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
-    verify_token(raw_token)
+    mevcut_kullanici = verify_token(raw_token)
 
     r = request.app.state.redis
+    job_kullanici = await r.hget(f"toplu:{job_id}", "kullanici")
+    if job_kullanici is None:
+        raise HTTPException(status_code=404, detail="Sorgu bulunamadı.")
+    _sahiplik_dogrula(
+        job_kullanici if isinstance(job_kullanici, str) else job_kullanici.decode(),
+        mevcut_kullanici, job_id,
+    )
 
     async def generator():
         gonderilen = 0
@@ -1023,12 +1058,13 @@ async def ictihat_toplu_events(
 
 
 @app.get("/api/ictihat/toplu/{job_id}/csv")
-def ictihat_toplu_csv(job_id: str, request: Request, _: str = Depends(require_auth)):
+def ictihat_toplu_csv(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
     """Toplu sorgu sonuçlarını CSV olarak indirir."""
     r = request.app.state.redis_sync
     job = r.hgetall(f"toplu:{job_id}")
     if not job:
         raise HTTPException(status_code=404, detail="Sorgu bulunamadı.")
+    _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
     if job.get("durum") != "tamamlandi":
         raise HTTPException(status_code=409, detail="Sorgu henüz tamamlanmadı.")
 
@@ -3180,6 +3216,7 @@ async def yeni_arabuluculuk(
         f"arb:{job_id}",
         mapping={
             "durum": "isleniyor",
+            "kullanici": kullanici,
             "baslangic": datetime.now(timezone.utc).isoformat(),
             "sonuc": "",
             "hata": "",
@@ -3210,8 +3247,10 @@ async def arabuluculuk_durum(
     veri = await r.hgetall(f"arb:{job_id}")
     if not veri:
         raise HTTPException(status_code=404, detail="Job bulunamadı.")
-    return {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
-            for k, v in veri.items()}
+    normalized = {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
+                  for k, v in veri.items()}
+    _sahiplik_dogrula(normalized.get("kullanici"), kullanici, job_id)
+    return normalized
 
 
 class IcraGirdi(BaseModel):
@@ -3236,6 +3275,7 @@ async def yeni_icra(
     r = request.app.state.redis
     await r.hset(f"icra:{job_id}", mapping={
         "durum": "isleniyor",
+        "kullanici": kullanici,
         "baslangic": datetime.now(timezone.utc).isoformat(),
         "sonuc": "", "hata": "",
     })
@@ -3258,8 +3298,10 @@ async def icra_durum(
     veri = await r.hgetall(f"icra:{job_id}")
     if not veri:
         raise HTTPException(status_code=404, detail="Job bulunamadı.")
-    return {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
-            for k, v in veri.items()}
+    normalized = {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
+                  for k, v in veri.items()}
+    _sahiplik_dogrula(normalized.get("kullanici"), kullanici, job_id)
+    return normalized
 
 
 class RadarTakipGirdi(BaseModel):
