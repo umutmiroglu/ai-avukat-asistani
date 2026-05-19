@@ -106,10 +106,7 @@ def check_login(username: str, password: str) -> Optional[str]:
     try:
         import db as _db
     except ImportError:
-        # Test ortamı: db modülü veya psycopg2 yüklü değil
-        _TEST_PASS = os.getenv("TEST_PASSWORD", "jussi2026")
-        if username == "jussi" and password == _TEST_PASS:
-            return "solo_pro"
+        logger.error("DB modülü yüklenemedi — giriş reddedildi.")
         return None
 
     user = _db.get_user(username)

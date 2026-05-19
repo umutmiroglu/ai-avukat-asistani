@@ -87,7 +87,7 @@ FastAPI + **ARQ + Redis** async job queue.
 `POST /api/auth/login` → PyJWT token (7 gün geçerli). Tüm `/api/dava` rotaları `Depends(require_auth)` ile korunur.
 
 - **DB tabanlı auth:** `db.py` psycopg2 ThreadedConnectionPool — users, paddle_subscriptions, job_history tabloları
-- `check_login` → PostgreSQL'den kullanıcı doğrular; psycopg2 yoksa `jussi`/`TEST_PASSWORD` fallback
+- `check_login` → PostgreSQL'den kullanıcı doğrular; psycopg2 yoksa login reddedilir (hardcoded fallback kaldırıldı — K-3)
 - JWT payload'da `tier` alanı: `stajyer` / `solo_pro` / `buro_standard` / `buro_pro`
 - `require_auth` → str (username) döner — backward compat; `require_auth_info` → dict (sub+tier) döner
 - SSE endpoint Bearer header **ve** `?token=` query param'ı her ikisini kabul eder (EventSource header taşıyamaz)

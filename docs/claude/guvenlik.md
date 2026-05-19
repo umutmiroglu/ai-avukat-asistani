@@ -29,10 +29,8 @@ if job_data.get("kullanici") != current_user:
     raise HTTPException(403, "Erişim yetkiniz yok")
 ```
 
-### K-3 — Hardcoded Fallback Kimlik Bilgileri
-`auth.py`: `TEST_PASSWORD` ayarlanmamışsa `"jussi2026"` fallback kullanılıyor — `buro_pro` tam erişimle.
-
-**Düzeltme**: `TEST_PASSWORD` env yoksa fallback bloğunu tamamen kaldır veya startup'ta zorunlu kıl.
+### ✅ K-3 — Hardcoded Fallback Kimlik Bilgileri (KAPATILDI)
+`auth.py`'deki `ImportError` bloğundaki `jussi`/`TEST_PASSWORD` fallback kaldırıldı. DB yüklenemezse `None` (reddedildi) döner.
 
 ### K-4 — 7 Kimlik Doğrulamasız Endpoint
 `Depends(require_auth)` eksik olan endpoint'ler:
