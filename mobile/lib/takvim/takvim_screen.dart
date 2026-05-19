@@ -2,8 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../auth/auth_service.dart';
-import '../ictihat/ictihat_screen.dart';
-import '../ocr/ocr_screen.dart';
 import 'takvim_service.dart';
 import 'durusma_ekle.dart';
 
@@ -71,18 +69,6 @@ class _TakvimScreenState extends State<TakvimScreen> {
             icon: const Icon(Icons.sync),
             tooltip: 'Dava Kasasından Aktar',
             onPressed: _sync,
-          ),
-          IconButton(
-            icon: const Icon(Icons.document_scanner),
-            tooltip: 'Metin Çıkar (OCR)',
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const OcrScreen())),
-          ),
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: 'İçtihat Ara',
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const IctihatScreen())),
           ),
         ],
       ),
