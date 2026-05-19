@@ -14,7 +14,7 @@ WORKDIR /app
 COPY requirements.txt .
 # CPU-only torch — CUDA paketlerini (~2GB) atlar; requirements.txt'te pin yok
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --no-deps -r requirements.txt
 RUN pip install --no-cache-dir "chromadb>=1.3.5,<2.0.0"
 RUN pip install --no-cache-dir litellm
 
