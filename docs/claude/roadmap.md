@@ -87,15 +87,25 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
 | 37 | Mobil OCR | `POST /api/mobil/ocr` pytesseract tur+eng, 5 test |
 | 38 | Toplu UYAP Evrak Sorgulama | 4 endpoint, ARQ job, SSE, CSV export, 10 test |
 | 39 | Büro Finans & Ön Muhasebe | `finans_db.py` SQLite, 13 endpoint, `FinansSekmesi.tsx` |
+| 40 | Arabuluculuk Asistanı | `crews/arabuluculuk.py` 3 task, `ArabuluculukSekmesi.tsx`, `POST /api/arabuluculuk` |
+| 41 | İcra Takip Üreteci | `crews/icra.py` 2 task, `IcraSekmesi.tsx`, `POST /api/icra`, `icra_hesap.py` |
+| 42 | Mevzuat Değişiklik Radar | `radar.py`+`radar_db.py` RSS tarayıcı, `RadarSekmesi.tsx`, ARQ cron 08:00 |
+| 43 | LLM Model Upgrade | `llm_analiz` → Llama 4 Maverick (GPT-4 class, %69 ucuz), `crews/llms.py` |
+| 44 | Mobil HomeScreen | `home_screen.dart` BottomNavigationBar 4 sekme (Takvim/İçtihat/OCR/Profil) |
+| 45 | Mobil Profil Ekranı | `profil_screen.dart`+`profil_service.dart`, `GET /api/kullanici/ben` |
+| 46 | Dark/Light Mode | `ThemeContext.tsx`, `[data-theme="light"]` CSS, toggle butonu |
+| 47 | Onboarding Turu | `TourOverlay.tsx`+`tour-config.ts`, sekme bazlı adım adım rehber |
 
-## Flutter Uygulama Detayları (E36)
+## Flutter Uygulama Detayları (E36+)
 
 - Flutter 3.41.9 kurulu: `C:\Users\umutm\Flutter\flutter\bin\flutter.bat`
 - `mobile/lib/core/`: `constants.dart` (kApiBase), `api_client.dart` (Bearer + timeout)
 - `mobile/lib/auth/`: `auth_service.dart` (JWT + FlutterSecureStorage), `login_screen.dart`
+- `mobile/lib/home_screen.dart`: `HomeScreen` — `IndexedStack` + `BottomNavigationBar` 4 sekme (Takvim/İçtihat/OCR/Profil); login başarısında `/home` route'una yönlendirilir
 - `mobile/lib/takvim/`: `takvim_service.dart`, `takvim_screen.dart`, `durusma_ekle.dart`
-- `mobile/lib/ictihat/`: `ictihat_service.dart`, `ictihat_screen.dart` (STT tr-TR), `ictihat_detay.dart`
+- `mobile/lib/ictihat/`: `ictihat_service.dart`, `ictihat_screen.dart` (STT tr-TR + `baslangicSorgu` param), `ictihat_detay.dart`
 - `mobile/lib/notifications/fcm_service.dart`: `FcmService.init(jwtToken)`
-- `mobile/lib/ocr/`: `ocr_service.dart`, `ocr_screen.dart` (kamera/galeri + İçtihat Ara)
-- Android: `RECORD_AUDIO`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` izinleri; `google-services` plugin
+- `mobile/lib/ocr/`: `ocr_service.dart`, `ocr_screen.dart` (kamera/galeri + İçtihat Ara + `onIctihatAra` callback)
+- `mobile/lib/profil/`: `profil_service.dart` (`GET /api/kullanici/ben`), `profil_screen.dart` (kullanım istatistikleri + çıkış)
+- Android: `RECORD_AUDIO`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` izinleri; `google-services` plugin; `applicationId = "com.jussi.app"`; `coreLibraryDesugaring` eklendi
 - iOS: `NSMicrophoneUsageDescription` + `NSSpeechRecognitionUsageDescription`

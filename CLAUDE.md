@@ -52,8 +52,9 @@ Router.kickoff(dava_metni)
   └── crews/dilekce.py        → 4 bölümlü Hukuki Dossier + Harvey atıf haritası
 
 Bağımsız crewlar:
-  ├── crews/arabuluculuk.py  → başvuru + BATNA + tutanak
-  └── crews/icra.py          → icra takip talebi + haciz talepnamesi
+  ├── crews/arabuluculuk.py  → 3 task: Kanun md.18/A başvurusu + BATNA stratejisi + anlaşma tutanağı
+  └── crews/icra.py          → 2 task: İİK md.58 icra takip talebi + haciz talepnamesi
+                               (icra_hesap.py'den toplam_alacak_hesapla() + YASAL_FAIZ_ORANLARI kullanır)
 ```
 
 ### LLM Stratejisi — crews/llms.py
@@ -63,6 +64,7 @@ llm_triage = LLM(model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo", te
 llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", temperature=0.2)
 ```
 
+- `llm_analiz` → **Llama 4 Maverick** (GPT-4 class, %69 ucuz input vs 70B) — 2026-05-18 itibarıyla
 - Model adı değişirse **yalnızca `crews/llms.py`'e** dokunulur.
 - LiteLLM prefix: `together_ai/` (alt çizgiyle, tire değil).
 - `_bekle()` tüm crewlarda `pass` — Together AI'da rate limit yok.

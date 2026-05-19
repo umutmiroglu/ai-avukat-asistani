@@ -21,12 +21,29 @@ Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `
 - `dilekce.calistir()` çalışmadan önce aktif kullanıcı profili çekilir; agent sistem prompt'larına prefix olarak enjekte edilir
 - `jobs.py`'de `_dilekce_mod.calistir._aktif_kullanici = kullanici` atması ile kullanıcı aktarılır
 
+## Yeni Crewlar (2026-05-19)
+
+### crews/arabuluculuk.py
+- `calistir(taraf1, taraf2, anlasmazlik, dal, adim_callback)` → 3 task pipeline
+- **basvuru_gorevi** → Arabuluculuk Kanunu md.18/A uyumlu başvuru formu
+- **strateji_gorevi** → Müzakere stratejisi ve BATNA analizi
+- **tutanak_gorevi** → Olası anlaşma tutanak taslağı
+- Endpoint: `POST /api/arabuluculuk`; ARQ job; Redis key prefix `arb:{id}`
+
+### crews/icra.py
+- `calistir(alacakli, borçlu, anapara, faiz_baslangic, takip_turu, faiz_turu, bitis_tarihi, adim_callback)` → 2 task pipeline
+- **takip_gorevi** → İİK md.58 uyumlu icra takip talebi
+- **haciz_gorevi** → Haciz talepnamesi
+- `icra_hesap.py`'den `toplam_alacak_hesapla()` + `YASAL_FAIZ_ORANLARI` içe aktarır
+- Endpoint: `POST /api/icra`; ARQ job; Redis key prefix `icra:{id}`
+
 ## Mevzuat Değişiklik Radar — radar.py
 
 `radar.py` + `radar_db.py` — Resmi Gazete RSS tarayıcısı:
 - `radar_calistir()` — günlük ARQ cron job (`jobs.py`'de `radar_kontrol`, her sabah 08:00) tarafından çağrılır
 - `madde_esle(baslik, madde)` — regex ile Resmi Gazete başlığını kullanıcının takip listesiyle eşleştirir
 - Eşleşme bulunca AI özet üretir, FCM push notification gönderir, `radar_db`'ye kaydeder
+- Endpoints: `GET/POST/DELETE /api/radar/takipler`, `GET /api/radar/gecmis`
 
 ## Belge RAG — belge_rag.py
 
@@ -110,6 +127,9 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 - `AsistanSekmesi.tsx` — D30: ChromaDB RAG + Llama serbest sohbet
 - `EkonomiSekmesi.tsx` — Grup D: yasal faiz/kıdem/harç/vekalet hesaplama, zamanaşımı + .ics export, TR↔EN hukuki tercüme
 - `FinansSekmesi.tsx` — E39: 4 alt sekme (Rapor/Müvekkiller/Gelirler/Giderler)
+- `ArabuluculukSekmesi.tsx` — E40: 2 alan form (taraflar + anlaşmazlık + dal), SSE ilerleme, 3 sekme sonuç (Başvuru/Strateji/Tutanak Taslağı); `POST /api/arabuluculuk`
+- `IcraSekmesi.tsx` — E41: alacaklı/borçlu/anapara/tarih/tür form, 2 sekme sonuç (Takip Talebi/Haciz Talepnamesi); `POST /api/icra`
+- `RadarSekmesi.tsx` — E42: takip listesi CRUD + geçmiş değişiklikler tablosu; `GET/POST/DELETE /api/radar/takipler`, `GET /api/radar/gecmis`
 
 **Yardımcı bileşenler:**
 - `AiYenidenYazMenu.tsx` — C21: context menu (5 preset + özel talimat), textarea seçim bazlı AI yeniden yaz
@@ -123,6 +143,10 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 - `SozlesmeAnalizi.tsx` — C20: sözleşme risk analizi
 - `PolitikaSekmesi.tsx` — C25: büro politikaları CRUD + denetleme
 - `UslupSekmesi.tsx` — C22: örnek dilekçe yükle → üslup profili → uygula
+
+**Yeni yardımcı bileşenler (2026-05-19):**
+- `ThemeContext.tsx` — `useTheme()` hook; `data-theme` attribute toggle; `localStorage` ile kalıcı; `ThemeProvider` sarmalayıcı
+- `TourOverlay.tsx` + `tour-config.ts` — sekme bazlı adım adım onboarding turu; `TOUR_STEPS[sekmeId][]` config; step index state + overlay spotlight
 
 ## CSS Design System — index.css (Midnight Counsel)
 
