@@ -59,6 +59,7 @@ def calistir(
     ilk_derece_hakim_isim: str,
     kanunlar: list,
     dal: str = "tuketici",  # API uyumlulugu icin korundu
+    inceleme_gerekce: str = "",
     yargi_araclar: list | None = None,
 ) -> str:
     """
@@ -68,6 +69,15 @@ def calistir(
     Dondrulen deger: ilk derece karar belgesi (string).
     """
     kanun_listesi = "\n".join(f"  - {k}" for k in kanunlar)
+    boz_notu = ""
+    if inceleme_gerekce:
+        boz_notu = dedent(f"""\
+
+            ## Onceki Karar Bozulma Gerekçesi
+            {inceleme_gerekce}
+
+            Bu sorunlari bu kez gider.
+        """)
     mevzuat_araci = MevzuatAramaAraci()
 
     if yargi_araclar is None:
@@ -221,7 +231,7 @@ def calistir(
                    - Guclu dava (>%70): "RİSK TİERİ: GREEN (%XX kazanma ihtimali)"
                    - Orta dava (%40-%70): "RİSK TİERİ: YELLOW (%XX kazanma ihtimali)"
                    - Zayif dava (<%40): "RİSK TİERİ: RED (%XX kazanma ihtimali)"
-            """),
+            {boz_notu}"""),
             expected_output=dedent("""\
                 Turkce, mahkeme karari formatinda ilk derece karar belgesi.
                 5. maddede tek cumlelik hukum acikca yer almali.

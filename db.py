@@ -76,8 +76,11 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash   VARCHAR(255) NOT NULL,
     tier            VARCHAR(20)  NOT NULL DEFAULT 'stajyer',
     is_active       BOOLEAN      NOT NULL DEFAULT true,
+    is_admin        BOOLEAN      NOT NULL DEFAULT false,
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
+-- Mevcut tablolara is_admin sütununu ekle (yeni kurulumda zaten var)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS paddle_subscriptions (
     id                      SERIAL PRIMARY KEY,
@@ -115,7 +118,7 @@ def get_user(username: str) -> Optional[dict]:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, username, email, password_hash, tier, is_active, created_at "
+                "SELECT id, username, email, password_hash, tier, is_active, is_admin, created_at "
                 "FROM users WHERE username = %s",
                 (username,),
             )
@@ -125,7 +128,7 @@ def get_user(username: str) -> Optional[dict]:
     return {
         "id": row[0], "username": row[1], "email": row[2],
         "password_hash": row[3], "tier": row[4], "is_active": row[5],
-        "created_at": row[6].isoformat() if row[6] else "",
+        "is_admin": row[6], "created_at": row[7].isoformat() if row[7] else "",
     }
 
 
@@ -133,21 +136,22 @@ def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(plain.encode(), hashed.encode())
 
 
-def create_user(username: str, password: str, email: str = "", tier: str = "stajyer") -> dict:
+def create_user(username: str, password: str, email: str = "",
+                tier: str = "stajyer", is_admin: bool = False) -> dict:
     """Yeni kullanıcı oluşturur; username meşgulse ValueError fırlatır."""
     pw_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     with _conn() as conn:
         with conn.cursor() as cur:
             try:
                 cur.execute(
-                    "INSERT INTO users (username, email, password_hash, tier) "
-                    "VALUES (%s, %s, %s, %s) RETURNING id",
-                    (username, email or None, pw_hash, tier),
+                    "INSERT INTO users (username, email, password_hash, tier, is_admin) "
+                    "VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                    (username, email or None, pw_hash, tier, is_admin),
                 )
                 user_id = cur.fetchone()[0]
             except psycopg2.errors.UniqueViolation:
                 raise ValueError(f"Kullanıcı adı veya e-posta zaten alınmış: {username}")
-    return {"id": user_id, "username": username, "tier": tier}
+    return {"id": user_id, "username": username, "tier": tier, "is_admin": is_admin}
 
 
 def update_user_tier(username: str, tier: str) -> None:
@@ -156,6 +160,13 @@ def update_user_tier(username: str, tier: str) -> None:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute("UPDATE users SET tier = %s WHERE username = %s", (tier, username))
+
+
+def set_admin(username: str, is_admin: bool) -> None:
+    """Kullanıcının admin bayrağını günceller."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE users SET is_admin = %s WHERE username = %s", (is_admin, username))
 
 
 # ── Paddle Abonelik ───────────────────────────────────────────────────────────

@@ -76,14 +76,22 @@ council.py / app.py (web)
         ├── crews/rotalama_bas.py   → Baş Hakim (70B): dal tespiti
         ├── crews/rotalama_alt.py   → Alt Hakim (70B): alt_dal tespiti
         │     └── [Kullanıcı onayı]
-        ├── crews/yargilama.py      → İlk Derece Hakim + 2 Avukat (70B)
+        ├── crews/yargilama.py      → İlk Derece Hakim + 2 Avukat (Maverick)
         │     └── MevzuatAramaAraci (ChromaDB) + yargi-mcp (Yargıtay/UYAP)
-        ├── crews/inceleme.py       → Alt Hakim (70B): ONAYLA / BOZ
-        │     └── [BOZ → yargilama tekrar, max 2 kez]
+        ├── crews/inceleme.py       → Alt Hakim (Maverick): ONAYLA / BOZ (yapisal/analiz/usul_ihlalleri)
+        │     └── [BOZ → inceleme_gerekce ile yargilama yenilenir, max 2 kez]
         ├── crews/nihai.py          → Baş Hakim taslak + Anti-Hakim itiraz → kilitli hüküm
         │     └── MevzuatAramaAraci (ChromaDB) + yargi-mcp
-        └── crews/dilekce.py        → Hukuki Dossier Uzmanı (70B)
+        └── crews/dilekce.py        → Hukuki Dossier Uzmanı (Maverick)
               → 4 bölümlü Hukuki Dossier (Analiz / Dilekçe / Strateji / Emsal)
+              └── atif_haritasi_cikar() — Harvey tarzı [Kaynak N, s.X] cümle eşleme
+              └── _sorgular_olustur() — 3 aşamalı Bedesten sorgu üretimi (talep → özet → madde)
+
+Bağımsız crewlar (Router dışı, doğrudan endpoint'ten tetiklenir):
+  ├── crews/arabuluculuk.py  → 3 task: basvuru_gorevi / strateji_gorevi / tutanak_gorevi
+  │     Arabuluculuk K. md.18/A uyumlu başvuru + BATNA analizi + anlaşma tutanağı
+  └── crews/icra.py          → 2 task: takip_gorevi / haciz_gorevi
+        İİK md.58 uyumlu icra takip talebi + haciz talepnamesi; icra_hesap.py'den faiz/tutar alır
 ```
 
 ### İki Aşamalı Routing
@@ -101,31 +109,25 @@ Her iki dosyada da `_normalize_anahtar()` fonksiyonu var: modelin `"anahtar: aç
 
 ```python
 llm_triage = LLM(model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo", temperature=0.1)
-llm_analiz = LLM(model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo", temperature=0.2)
+llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", temperature=0.2)
 ```
 
-- Tüm crewlar Together AI Llama-3.3-70B kullanır.
-- Together AI'da yalnızca **2 serverless model** var: `Qwen/Qwen2.5-7B-Instruct-Turbo` ve `meta-llama/Llama-3.3-70B-Instruct-Turbo`. Diğerleri dedicated endpoint gerektirir → hata verir.
+- `llm_triage` — routing/sınıflandırma; kısa bağlam, derin analiz gerekmez.
+- `llm_analiz` — Llama 4 Maverick (GPT-4 sınıfı, Llama-3.3-70B'ye kıyasla %69 daha ucuz input); tüm hukuki analiz crewları kullanır.
+- Together AI'da serverless olarak ikisi de mevcut. Diğer modeller dedicated endpoint gerektirir → hata verir.
 - Qwen-7B birden fazla tool call dönebiliyor → Instructor hatası. Triage için de 70B kullan.
 - LiteLLM prefix: `together_ai/` (alt çizgiyle, tire değil).
 - `_bekle()` fonksiyonları tüm crewlarda `pass` — Together AI'da rate limit yok.
 
-### RAG — ChromaDB + Hybrid BM25 (Harvey Taklit)
+### RAG — ChromaDB
 
-`crews/tools.py` içinde iki RAG aracı:
-
-**`MevzuatAramaAraci`** — dense-only (eski, backward compat):
-- `all-MiniLM-L6-v2` embedding, `similarity_search()`, ChromaDB singleton
-
-**`HybridMevzuatAramaAraci`** — Harvey tarzı hybrid (yeni, önerilen):
-- Dense (ChromaDB semantic) + Sparse (BM25 keyword) birleşik arama
-- `_rrf_fusion()` — Reciprocal Rank Fusion ile iki listeyi birleştirir
-- BM25 singleton: `_get_bm25()` — ChromaDB chunk'larını lazy olarak indeksler (`rank-bm25==0.2.2`)
-- Kanun no / exact term aramalarında dense-only'e göre daha isabetli
-- Hata toleranslı: BM25 başarısız olursa exception yutulur, dense fallback çalışır
+`crews/tools.py` içindeki `MevzuatAramaAraci` (CrewAI `BaseTool`):
+- `mevzuat/tuketici/` altındaki 2 PDF (1.311 sayfa, 5.472 chunk) ChromaDB'de indeksli
+- Singleton pattern: `_get_db()` embedding modeli ve DB'yi yalnızca bir kez yükler
+- `all-MiniLM-L6-v2` embedding modeli — yerel, sıfır maliyet
+- ChromaDB dizini: `./chroma_db/` (git'e gitmiyor)
 
 Yeni PDF eklemek için: `mevzuat/<dal>/` klasörüne koy → `python veri_yukleyici.py` çalıştır.
-ChromaDB dizini: `./chroma_db/` (git'e gitmiyor)
 
 ### Canlı Mahkeme Kararı — yargi-mcp
 
@@ -139,31 +141,49 @@ ChromaDB dizini: `./chroma_db/` (git'e gitmiyor)
 
 Kurulum: `pip install yargi-mcp`. Bağlantı kesilirse otomatik fallback: yalnızca ChromaDB kullanılır.
 
-### Harvey Taklit Özellikleri (2026-05-19)
+`router.py` MCP bağlantısını **tek seferlik** açar (`_yargi_mcp_baglanti()`); `yargi_araclar` listesi `yargilama`, `nihai` ve `dilekce` crew'larına parametre olarak iletilir — her crew ayrı bağlantı açmaz.
 
-Harvey AI ve Claude for Legal'den alınan 4 özellik — `tests/test_harvey.py` ile 19 test:
+### Modüler Yapı — moduller/
 
-#### 1. Cümle Bazlı Atıf (`crews/dilekce.py`)
-- `atif_haritasi_cikar(metin)` — `[Kaynak N, s.X]` marker'larını parse eder → `{etiket: cümle}` dict
-- `_ATIF_PAT` regex: `([^.!?\n]+[.!?]?)\s*\[([^\]]+)\]`
-- Tüm crew prompt'larında ATIF KURALI zorunluluğu var — LLM her hukuki iddiaya kaynak eklemeli
-- `GET /api/dava/{job_id}/atiflar` → atıf haritası JSON olarak döner
+4 bağımsız modül, her biri kendi `api.py` endpoint dosyasıyla:
 
-#### 2. Risk Tiering — GREEN/YELLOW/RED (`crews/yargilama.py`, `crews/nihai.py`)
-- `_risk_tieri_cikar(metin)` → `{"tier": "GREEN"|"YELLOW"|"RED"|None, "yuzde": int|None}`
-- `_RISK_PAT` regex: `RİSK TİERİ: (GREEN|YELLOW|RED) (%NN)` kalıbını arar
-- `ilk_karar` ve `yanit_gorev` task'larına madde 7/4 olarak risk tieri talimatı eklendi
-- `router.py`'de nihai karardan risk çıkarılıp `_adim()` ile SSE akışına yazılır
-- Frontend: `DilekceSekmesi.tsx` → `RiskBadge` bileşeni, Hukuki Analiz sekmesinde badge gösterir
+```
+moduller/
+  ictihat_motoru/    → yargi_arama.py (emsal_getir()), notion_yazici.py, varlik_cikarici.py, jussi_mutalaa.py
+  dava_ekonomisi/    → veri_getirici.py (Yahoo/CoinGecko), rapor_uretici.py, api_ekonomi.py
+  dilekce_kontrolu/  → katman1_prosedur.py (HMK), katman2_strateji.py (Anti-Hakim), api_kontrol.py
+  hukuki_asistan/    → rag_arama.py, sohbet_motoru.py, mevzuat_yukleyici.py, api_asistan.py
+```
 
-#### 3. Büro Profil Personalizasyonu (`buro_profil.py`)
-- Claude for Legal CLAUDE.md + "cold-start interview" konseptinin SQLite portu
-- `init_db()`, `profil_kaydet()`, `profil_getir()`, `profil_sistem_prompt()` fonksiyonları
-- DB: `buro_profil.db` (5 alan: buro_adi, uzmanlik_dallari, yargi_bolgesi, kirmizi_cizgiler, uslup_tercihi)
-- API: `GET/POST/PATCH /api/buro/profil` — tümü `require_auth` ile korunuyor
-- `crews/dilekce.py`'de `uzman` Agent backstory'sine prefix olarak enjekte edilir
-- `jobs.py`'de `process_job(ctx, job_id, dava_metni, kullanici)` — kullanıcı propagasyonu sağlandı
-- Frontend: `PolitikaSekmesi.tsx` → "Büro Kimliği" alt sekmesi, 5 alan form
+Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `app.py`'e `include_router()` ile eklenir.
+
+### Büro Profili — buro_profil.py
+
+`buro_profil.py` — Practice Profile kişiselleştirme katmanı. Her kullanıcı/büro için `buro_profil.db` SQLite'a profil saklar:
+- Tablo: `buro_profiller` (kullanici PK, buro_adi, uzmanlik_dallari, yargi_bolgesi, kirmizi_cizgiler, uslup_tercihi, guncellendi)
+- `dilekce.calistir()` çalışmadan önce aktif kullanıcı profili çekilir; agent sistem prompt'larına prefix olarak enjekte edilir
+- `jobs.py`'de `_dilekce_mod.calistir._aktif_kullanici = kullanici` atması ile kullanıcı aktarılır
+
+### Mevzuat Değişiklik Radar — radar.py
+
+`radar.py` + `radar_db.py` — Resmi Gazete RSS tarayıcısı:
+- `radar_calistir()` — günlük ARQ cron job (`jobs.py`'de `radar_kontrol`, her sabah 08:00) tarafından çağrılır
+- `madde_esle(baslik, madde)` — regex ile Resmi Gazete başlığını kullanıcının takip listesiyle eşleştirir
+- Eşleşme bulunca AI özet üretir, FCM push notification gönderir, `radar_db`'ye kaydeder
+
+### Belge RAG — belge_rag.py
+
+`belge_rag.py` — Dava Kasası sohbet motoru için ChromaDB-tabanlı belge RAG katmanı. Yüklenen PDF'leri kullanıcı + dava bazında namespace'e indeksler; `BelgeSohbetPanel` (B11) sorgu isteklerini karşılar.
+
+### Diğer Yardımcı DB Modülleri
+
+| Dosya | İçerik |
+|-------|--------|
+| `koleksiyonlar_db.py` | İçtihat koleksiyonları (klasörler + karar kayıtları) |
+| `politika_db.py` | Büro politikaları CRUD (C25 PolitikaSekmesi backend) |
+| `uslup_db.py` | Üslup profili örnekleri + çıkarılan profil metni (C22 UslupSekmesi) |
+| `icra_hesap.py` | İcra hesaplama yardımcıları — `toplam_alacak_hesapla()`, `YASAL_FAIZ_ORANLARI` dict |
+| `notifications.py` | Firebase Admin SDK FCM sarmalayıcı — `bildirim_gonder(token, baslik, govde)` |
 
 ### Desktop UI — desktop/
 
@@ -197,6 +217,17 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 - `PolitikaSekmesi.tsx` — C25: büro politikaları CRUD + denetleme
 - `UslupSekmesi.tsx` — C22: örnek dilekçe yükle → üslup profili → uygula
 
+**CSS Design System — `index.css` (Midnight Counsel):**
+- Tipografi: `Source Serif 4` (display/başlık) + `Plus Jakarta Sans` (body) — Google Fonts import
+- Renk paleti: **lacivert × gümüş × krem × altın** — `color-scheme: dark` varsayılan, `[data-theme="light"]`'ta `color-scheme: light`
+- Token grupları: `--bg/--bg-1/--bg-2/--surface*` (admiral lacivert), `--gold*` (antik şampanya), `--silver*` (çelik mavi-gri), `--blue*` (interaktif aksent — odak/buton), `--text` (fildişi krem `#EDE8DF`), `--border-gold/--border-silver/--border-blue`
+- **Açık mod input düzeltmesi:** `[data-theme="light"]`'ta `color-scheme: light` zorunlu; yoksa tarayıcı input'ları dark render eder. `input/textarea/select`'te `color-scheme: inherit` + `background-color: var(--surface)` + `color: var(--text)` açıkça set edilmeli. Webkit autofill: `-webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important`
+- İlerleme çubuğu: altın→gümüş fill (`--gold-dim → --gold → --silver`) — mavi değil
+- Sidebar aktif öge: altın vurgu çubuğu (`::before`) + altın/gümüş gradient arka plan
+- Sidebar sağ kenar: `::after` gold→silver→gold gradient çizgi
+- Header alt çizgisi: `::after` gold→silver gradient
+- Login pills: altın çerçeve/nokta; login köşe braketleri: üst=altın, alt=gümüş
+
 **Rust / Tauri:**
 - `src-tauri/src/lib.rs` — store/notification/opener plugin'leri + system tray (sol tık=göster, X=gizle, Çıkış menüsü); `tray-icon` feature Cargo.toml'da
 - Tauri webview origin: dev modda `http://localhost:1420`, production'da `http://tauri.localhost` (Windows) / `tauri://localhost` (macOS) — **tüm bu originler** `app.py` CORS listesinde
@@ -221,8 +252,11 @@ FastAPI + **ARQ + Redis** async job queue (threading kaldırıldı).
 - `jobs.py::process_job()` — worker process'te çalışır, pipeline'ı executor'da koşturur
 - `router.py::kickoff(adim_callback=)` — 7 noktada callback çağırır, her adım `job:{job_id}:adimlar` listesine push edilir
 - `app.state.redis` (async) — API endpoint'leri; `app.state.redis_sync` (sync) — PDF/DOCX endpoint'leri
+- `WorkerSettings.functions`: `[process_job, process_toplu_sorgu, process_arabuluculuk, process_icra]`
+- `WorkerSettings.cron_jobs`: `bildirim_kontrol` (dakikada bir) + `radar_kontrol` (her sabah 08:00)
 - `WorkerSettings`: `max_jobs=2`, `job_timeout=1200`, `max_tries=1`
 - Job TTL: 7 gün (`expire 86400 * 7`)
+- Redis key prefix'leri: `job:{id}` (dava), `toplu:{id}` (toplu sorgu), `arb:{id}` (arabuluculuk), `icra:{id}` (icra takip)
 
 #### Auth — auth.py
 
@@ -256,7 +290,9 @@ Her eşleşme `[LABEL_01]`, `[LABEL_02]` şeklinde numaralandırılır.
 
 ### Boz Döngüsü
 
-`router.py`'de `MAX_RETRY = 2`. İnceleme "BOZ" dönerse yargılama yeniden çalışır; max deneme aşılsa bile nihai aşamaya geçilir.
+`router.py`'de `MAX_RETRY = 2`. `IncelemeOutput` 5 alan: `karar`, `gerekce`, `yapisal_sorunlar: list[str]`, `analiz_eksiklikleri: list[str]`, `usul_ihlalleri: list[str]`.
+
+BOZ dönünce 3 liste `"; "` ile birleştirilir → `inceleme_gerekce` parametresiyle `yargilama.calistir()` yeniden çağrılır. Max deneme aşılsa bile nihai aşamaya geçilir. `inceleme.gerekce` (serbest metin özet) `nihai.calistir(inceleme_gerekce=...)` parametresine aktarılır.
 
 ## Coding Rules
 
@@ -376,6 +412,7 @@ VPS'teki `docker-compose.yml` **ayrı** yönetilir (repo'dakinden farklı — se
 - **Minimal JWT auth** (`auth.py`) — `POST /api/auth/login`, tüm `/api/dava` rotaları korundu, web form login kartı eklendi
 - **Yakında modül kartları** — web UI'da footer öncesi 4 kart: İçtihat Arama / Hukuki Asistan / Dava Ekonomisi / Dilekçe Kontrolü (shimmer + fade-in animasyonları)
 - **Aşama 2 büyük bölümü tamamlandı** (2026-05-16) — 5 sekmeli Dashboard, DilekceSekmesi (form+SSE+sonuç+indirme), system tray, CORS fix; kalan: .msi build
+- **Legal-yazım protokolü** (`crews/inceleme.py` + `crews/dilekce.py`, 2026-05-18) — bütünsel okuma disiplini, `[DOGRULA]` bayrağı, Anti-Tekrar Kuralı; `IncelemeOutput` 5 alana genişledi (`yapisal_sorunlar` / `analiz_eksiklikleri` / `usul_ihlalleri`); BOZ gerekçesi yapılandırılmış 3 liste olarak retry'a aktarılıyor; tek paylaşımlı yargi-mcp bağlantısı `router.py`'den tüm crew'lara geçiliyor
 
 ### 5 Aşamalı Yol Haritası (Master Plan v3)
 

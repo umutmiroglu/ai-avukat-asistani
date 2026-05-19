@@ -96,22 +96,36 @@ class Router:
         try:
             # 5. Yargilama + inceleme dongusu (max MAX_RETRY kez)
             ilk_karar = None
+            inceleme = None
+            inceleme_ozeti = ""
             for deneme in range(MAX_RETRY):
                 _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
                 ilk_karar = yargilama_calistir(
                     dava_metni, ilk_derece_hakim_isim, kanunlar,
-                    dal=secilen_dal, yargi_araclar=_yargi_araclar,
+                    dal=secilen_dal,
+                    inceleme_gerekce=inceleme_ozeti,
+                    yargi_araclar=_yargi_araclar,
                 )
                 _adim("İnceleme hakimi kararı inceliyor...")
                 inceleme = inceleme_calistir(ilk_karar, kanunlar, alt_hakim_isim)
                 if inceleme.karar == "ONAYLA":
+                    inceleme_ozeti = ""
                     break
+                inceleme_ozeti = "; ".join([
+                    *inceleme.yapisal_sorunlar,
+                    *inceleme.analiz_eksiklikleri,
+                    *inceleme.usul_ihlalleri,
+                ])
                 if deneme < MAX_RETRY - 1:
                     _adim("Karar bozuldu, yargılama yenileniyor...")
 
             # 6. Nihai karar
             _adim("Baş Hakim nihai kararı hazırlıyor...")
-            nihai = nihai_calistir(ilk_karar, yargi_araclar=_yargi_araclar)
+            nihai = nihai_calistir(
+                ilk_karar,
+                inceleme_gerekce=inceleme.gerekce if inceleme else "",
+                yargi_araclar=_yargi_araclar,
+            )
 
             # Risk tieri nihai karardan çıkar ve job adımına ekle
             from crews.nihai import _risk_tieri_cikar as _risk_cikar

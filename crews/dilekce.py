@@ -299,17 +299,23 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 Verilen dava dosyasını ve mahkeme kararını yorumlayarak avukata
                 kullanıma hazır, özlü ve özgün üç belge hazırlamak.
                 KURALLAR:
+                - Her bölümü yazmadan önce tüm dava metnini ve nihai kararı
+                  tepeden tırnağa oku; dava türünü tespit et.
                 - Kanun metnini kopyalama; madde numarasını ver, yorumunu yaz.
                 - Aynı cümleyi veya fikri iki kez yazma.
                 - Köşeli parantez [] bırakma; dava metnindeki gerçek ad/tarih/yer kullan.
                 - Her bölümü verilen başlıkla başlat, başka başlık ekleme.
+                - Emin olmadığın her hukuki çıkarıma [DOGRULA] ekle.
             """),
             backstory=dedent(f"""\
                 {_profil_prompt}
                 İstanbul Barosu'na kayıtlı, tüketici ve sözleşme hukukunda
                 uzmanlaşmış 20 yıllık kıdemli avukatsın. Mahkeme dilini
                 yerinde kullanır, gereksiz tekrardan kaçınırsın.
+                Her davada önce tüm dosyayı okur, dava türünü tespit eder,
+                sonra yazmaya başlarsın.
                 MevzuatAramaAraci ile mevzuat okur, bellekten madde metni üretmezsin.
+                Hukuki çıkarımların emin olmadıklarına [DOGRULA] etiketi koyarsun.
             """),
             verbose=True,
             allow_delegation=False,
@@ -331,26 +337,29 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 1 — ANALİZ RAPORU
 
-                Sonra şu üç maddeyi yaz — her madde için 2-4 cümle, kanun metnini
-                kopyalama, kendi yorumunu yaz:
+                ### İnceleme Protokolü (sırayı atlama)
 
-                **1. Güçlü Taraflar**
+                **Adım 1 — Bütünsel Okuma**
+                Dava metnini ve nihai kararı tepeden tırnağa oku.
+                Dava türünü tespit et: tazminat / alacak / is / aile / ticaret / ceza / diger.
+                Dava türünü belirlemeden Adım 2'ye geçme.
+
+                **Adım 2 — Güçlü Taraflar**
                 Davacının elindeki en güçlü 2-3 hukuki argümanı listele.
                 Her argüman için: hangi madde (no ile) + neden güçlü olduğu.
+                Her madde için 2-4 cümle. Emin olmadığın her hukuki çıkarım için [DOGRULA] ekle.
 
-                **2. Zayıf Taraflar ve Riskler**
+                **Adım 3 — Zayıf Taraflar ve Riskler**
                 Davanın zayıf noktalarını ve karşı tarafın kullanabileceği
                 açıkları listele. Spesifik ol — "belirsizlik var" değil,
                 "ispat yükü X nedenle davacıda" gibi.
 
-                **3. Tahmini Kazanma İhtimali**
+                **Adım 4 — Tahmini Kazanma İhtimali**
                 %0-100 arası somut tahmin ver ve tek paragrafta gerekçele.
                 Hem destekleyen hem zayıflatan faktörleri say.
 
-                ATIF KURALI: Her hukuki iddia cümlesinin sonuna
-                MevzuatAramaAraci'nın döndürdüğü kaynak bilgisini ekle:
-                [Kaynak N, s.X] formatında. Araç sonuç döndürmediyse
-                [Kaynak: bellek] yaz. Hiçbir hukuki iddia atsız kalmamalı.
+                **Anti-Tekrar Kuralı**
+                Bu bölümdeki her fikir yalnızca bir kez geçmeli.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 1 — ANALİZ RAPORU' ile başlayan Türkçe rapor.
@@ -362,15 +371,28 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
         )
 
         dilekce_gorevi = Task(
-            description=dedent("""\
-                Analiz raporundaki bilgileri kullanarak
+            description=dedent(f"""\
+                Analiz raporunu ve orijinal dava metnini kullanarak
                 mahkemeye sunulmaya hazır resmi dilekçe taslağı yaz.
-                Taraf adları, tarihler ve tutarlar analiz çıktısından alınmalı.
+
+                DAVA METNİNDEKİ BİLGİLER:
+                {dava_metni}
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 2 — DİLEKÇE TASLAĞI
 
-                Sonra resmi dilekçe formatını kullan:
+                ### Yazım Protokolü (sırayı atlama)
+
+                **Adım 1 — Analiz Raporunu Oku**
+                Bölüm 1'deki tespitleri oku. Aynı argümanları buraya kopyalama —
+                dilekçe argümanları hukuki dil ve resmi format içinde yeniden çerçeveler.
+
+                **Adım 2 — Dava Metninden Gerçek Bilgileri Çek**
+                Davacı adı, davalı adı, tarihler, tutarlar → dava metninden al.
+                Köşeli parantez [] bırakma. Bilgi yoksa "belirtilmemiş" yaz.
+
+                **Adım 3 — Dilekçeyi Yaz**
+                Resmi dilekçe formatını kullan:
 
                 [İlgili mahkeme adı] MAHKEMESİ SAYIN BAŞKANLIĞINA
 
@@ -392,12 +414,13 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 SONUÇ VE İSTEM:
                 [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.]
 
-                ATIF KURALI: HUKUKİ DAYANAK bölümündeki her madde için
-                [Kaynak N, s.X] ekle. Araç kullanılmadıysa [Kaynak: bellek] yaz.
-
                 Saygılarımla,
                 [Tarih]
                 [Davacı adı / Avukat adı]
+
+                Kanun maddesini kopyalama; madde numarasını ver, davaya nasıl
+                uygulandığını 1 cümleyle açıkla.
+                Emin olmadığın madde numarası için [DOGRULA] ekle.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 2 — DİLEKÇE TASLAĞI' ile başlayan resmi Türkçe dilekçe.
@@ -417,25 +440,32 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 3 — DAVA STRATEJİSİ
 
-                **A. Üç Ana Argüman**
+                ### Strateji Protokolü (sırayı atlama)
+
+                **Adım 1 — Bölüm 1 ve 2'yi Oku**
+                Analiz ve dilekçe bölümlerini oku. Bu bölümlerdeki hiçbir cümleyi
+                buraya kopyalama — strateji bunların üzerine inşa eder, tekrar etmez.
+
+                **Adım 2 — Üç Ana Argüman (A)**
                 Her argüman için şu formatı kullan:
                 → Argüman: [tek cümle — ne iddia ediyoruz]
                    Dayanak: [Kanun no + madde no]
                    Neden güçlü: [1-2 cümle — bu argüman neden kazandırır]
+                Her argüman Bölüm 1'de geçmemiş yeni bir çerçevede sunulmalı.
+                Emin olmadığın kanun maddesi için [DOGRULA] ekle.
 
-                **B. Karşı Tarafın Savunması ve Yanıtlar**
+                **Adım 3 — Karşı Tarafın Savunması ve Yanıtlar (B)**
                 Karşı tarafın öne süreceği 2-3 itiraza karşı somut yanıt ver.
                 Her itiraz için:
                 → İtiraz: [karşı tarafın argümanı]
                    Yanıt: [hukuki çürütme — madde no veya delil ile]
 
-                **C. Delil Öncelikleri**
+                **Adım 4 — Delil Öncelikleri (C)**
                 En kritik 3 delilin adını yaz ve her birinin hangi
                 argümanı desteklediğini tek cümleyle açıkla.
 
-                ATIF KURALI: Her argüman ve dayanak için [Kaynak N, s.X] ekle.
-
-                KURAL: Analiz raporundaki cümleleri tekrar yazma.
+                **Anti-Tekrar Kuralı**
+                Bölüm 1 ve 2'de yazdıklarını buraya kopyalama.
                 Her fikir bu bölümde yalnızca bir kez geçmeli.
             """),
             expected_output=dedent("""\
