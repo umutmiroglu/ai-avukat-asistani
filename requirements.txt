@@ -1,4 +1,3 @@
-aider-chat==0.86.2
 aiofile==3.9.0
 aiofiles==24.1.0
 aiohappyeyeballs==2.6.1
