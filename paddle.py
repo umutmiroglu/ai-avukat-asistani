@@ -16,6 +16,7 @@ import hmac
 import json
 import logging
 import os
+import time
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,14 @@ def verify_signature(raw_body: bytes, paddle_signature: str) -> bool:
     ts = parts.get("ts", "")
     h1 = parts.get("h1", "")
     if not ts or not h1:
+        return False
+
+    try:
+        if abs(time.time() - int(ts)) > 300:
+            logger.warning("Paddle webhook timestamp süresi dolmuş: ts=%s", ts)
+            return False
+    except (ValueError, TypeError):
+        logger.warning("Paddle webhook timestamp parse hatası: ts=%r", ts)
         return False
 
     payload = f"{ts}:{raw_body.decode('utf-8')}".encode()

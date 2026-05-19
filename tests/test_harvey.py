@@ -121,6 +121,8 @@ def test_atif_endpoint_bos_dossier():
     dossier = "Herhangi bir metin. Atıf yok."
 
     async def mock_hget(key, field):
+        if field == "kullanici":
+            return "test_avukat"  # token kullanıcısıyla eşleşmeli
         return dossier
 
     with patch.object(client.app.state, "redis", create=True) as mock_redis:
@@ -140,6 +142,8 @@ def test_atif_endpoint_marker_var():
     dossier = "Tüketici iade hakkına sahiptir. [Kaynak 1, s.47] Ayıp bildirimi zorunludur. [Kaynak 2, s.12]"
 
     async def mock_hget(key, field):
+        if field == "kullanici":
+            return "test_avukat"  # token kullanıcısıyla eşleşmeli
         return dossier
 
     with patch.object(client.app.state, "redis", create=True) as mock_redis:

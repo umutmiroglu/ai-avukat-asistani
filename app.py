@@ -405,7 +405,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
     try:
         _db.kaydet_job(kullanici, job_id)
     except Exception:
-        pass
+        logger.warning("kaydet_job başarısız: job_id=%s", job_id, exc_info=True)
 
     return {"job_id": job_id, "durum": "isleniyor"}
 
@@ -570,7 +570,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
             b.set("ad", isim)
             b.text = metin
     except Exception:
-        pass
+        logger.warning("UDF bölümlere ayırma hatası: job_id=%s", job_id, exc_info=True)
 
     xml_bytes = _pretty(_ET.tostring(root, encoding="unicode")).encode("utf-8")
     return StreamingResponse(
@@ -938,8 +938,9 @@ def asistan_sohbet(girdi: SohbetGirdi, _: str = Depends(require_auth)):
             max_tokens=2048,
         )
         cevap = resp.choices[0].message.content or ""
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"LLM hatası: {e}")
+    except Exception:
+        logger.exception("LLM hatası: ictihat/sohbet endpoint")
+        raise HTTPException(status_code=502, detail="Yapay zeka servisi geçici olarak kullanılamıyor.")
 
     return {"cevap": cevap}
 
@@ -1281,7 +1282,7 @@ def kasam_belge_sil(dava_id: str, belge_id: str, kullanici: str = Depends(requir
     try:
         pathlib.Path(yol).unlink(missing_ok=True)
     except Exception:
-        pass
+        logger.warning("Belge dosyası silinemedi: yol=%s", yol, exc_info=True)
     return {"tamam": True}
 
 
@@ -1443,8 +1444,9 @@ Kurallar:
             max_tokens=1024,
         )
         cevap = resp.choices[0].message.content or ""
-    except Exception as e:
-        raise HTTPException(502, f"LLM hatası: {e}")
+    except Exception:
+        logger.exception("LLM hatası: kasam/sohbet endpoint")
+        raise HTTPException(502, "Yapay zeka servisi geçici olarak kullanılamıyor.")
 
     return {"cevap": cevap, "kaynak_parca_sayisi": len(parcalar)}
 
@@ -1496,8 +1498,9 @@ def belge_analiz_ep(dava_id: str, belge_id: str, kullanici: str = Depends(requir
             reader = PdfReader(belge["dosya_yolu"])
             metin = "\n".join(p.extract_text() or "" for p in reader.pages)
             metin = metin[:10000]
-        except Exception as e:
-            raise HTTPException(500, f"PDF okuma hatası: {e}")
+        except Exception:
+            logger.exception("PDF okuma hatası: belge=%s", belge.get("dosya_yolu"))
+            raise HTTPException(500, "Belge okunamadı. Dosya bozuk veya şifreli olabilir.")
 
     messages = [
         {"role": "system", "content": _ANALIZ_SISTEM},
@@ -1512,8 +1515,9 @@ def belge_analiz_ep(dava_id: str, belge_id: str, kullanici: str = Depends(requir
             max_tokens=2048,
         )
         cevap = (resp.choices[0].message.content or "").strip()
-    except Exception as e:
-        raise HTTPException(502, f"LLM hatası: {e}")
+    except Exception:
+        logger.exception("LLM hatası: belge tablo analiz endpoint")
+        raise HTTPException(502, "Yapay zeka servisi geçici olarak kullanılamıyor.")
 
     # ```json ... ``` sarmalını temizle
     if cevap.startswith("```"):

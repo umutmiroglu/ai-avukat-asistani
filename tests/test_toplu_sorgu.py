@@ -124,6 +124,7 @@ def test_toplu_durum_tamamlandi(client, token):
         "tamamlanan": "1",
         "sonuclar": json.dumps(sonuclar, ensure_ascii=False),
         "hata": "",
+        "kullanici": "jussi",
     })
 
     res = client.get(
@@ -150,6 +151,7 @@ def test_toplu_csv_isleniyor(client, token):
         "tamamlanan": "1",
         "sonuclar": "[]",
         "hata": "",
+        "kullanici": "jussi",
     })
     res = client.get(
         "/api/ictihat/toplu/test-csv-id/csv",
@@ -172,6 +174,7 @@ def test_toplu_csv_tamamlandi(client, token):
         "tamamlanan": "1",
         "sonuclar": json.dumps(sonuclar, ensure_ascii=False),
         "hata": "",
+        "kullanici": "jussi",
     })
     res = client.get(
         "/api/ictihat/toplu/test-csv-ok/csv",

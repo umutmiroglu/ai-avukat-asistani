@@ -174,6 +174,8 @@ from fastapi.testclient import TestClient
 
 def _api_client():
     from moduller.hukuki_asistan.api_asistan import app
+    from auth import require_auth
+    app.dependency_overrides[require_auth] = lambda: "test_kullanici"
     return TestClient(app)
 
 

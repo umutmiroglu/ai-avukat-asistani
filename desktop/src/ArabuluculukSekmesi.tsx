@@ -1,11 +1,16 @@
 // desktop/src/ArabuluculukSekmesi.tsx
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 
 type Bolum = "basvuru" | "strateji" | "tutanak";
 
 export default function ArabuluculukSekmesi() {
     const { token } = useAuth();
+    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    useEffect(() => () => {
+        if (pollRef.current) clearInterval(pollRef.current);
+    }, []);
     const [taraf1, setTaraf1] = useState("");
     const [taraf2, setTaraf2] = useState("");
     const [anlasmazlik, setAnlasmazlik] = useState("");
@@ -49,19 +54,21 @@ export default function ArabuluculukSekmesi() {
             }
             const { job_id } = await r.json();
 
-            const poll = setInterval(async () => {
+            pollRef.current = setInterval(async () => {
                 try {
                     const durum = await fetch(`${API_BASE}/api/arabuluculuk/${job_id}`, {
                         headers: { Authorization: `Bearer ${token}` },
                     }).then((d) => d.json());
 
                     if (durum.durum === "tamamlandi") {
-                        clearInterval(poll);
+                        clearInterval(pollRef.current!);
+                        pollRef.current = null;
                         setSonuc(durum.sonuc);
                         setYukleniyor(false);
                         setAdim("");
                     } else if (durum.durum === "hata") {
-                        clearInterval(poll);
+                        clearInterval(pollRef.current!);
+                        pollRef.current = null;
                         setHata(durum.hata || "İşlem başarısız.");
                         setYukleniyor(false);
                     } else {

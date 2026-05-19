@@ -8,10 +8,11 @@
  *   → GET /api/dava/{id} → bolumler
  *   → PDF / Word: fetch + blob + <a download>
  */
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
+import { useToast } from "./Toast";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -107,6 +108,7 @@ const labelStyle: React.CSSProperties = {
 
 export default function DilekceSekmesi() {
     const { token } = useAuth();
+    const { showToast, ToastContainer } = useToast();
 
     const [form, setForm] = useState<Record<Alan, string>>({
         davaci: "", davali: "", olay_ozeti: "",
@@ -151,6 +153,8 @@ export default function DilekceSekmesi() {
             pollRef.current = null;
         }
     }
+
+    useEffect(() => () => temizleRef(), []);
 
     // ── Dava gönder ──────────────────────────────────────────────────────────
 
@@ -287,7 +291,7 @@ export default function DilekceSekmesi() {
             a.click();
             URL.revokeObjectURL(blobUrl);
         } catch (err) {
-            alert(err instanceof Error ? err.message : "İndirme başarısız.");
+            showToast(err instanceof Error ? err.message : "İndirme başarısız.");
         } finally {
             setIndiriliyor(null);
         }
@@ -382,7 +386,7 @@ export default function DilekceSekmesi() {
                 setModularAktif(null);  // panele gerek yok
             }
         } catch (e) {
-            alert(e instanceof Error ? e.message : "Hata oluştu.");
+            showToast(e instanceof Error ? e.message : "Hata oluştu.");
             setModularAktif(null);
         } finally {
             setModularYukleniyor(false);
@@ -966,5 +970,6 @@ export default function DilekceSekmesi() {
                 ⚠ Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
             </p>
         </div>
+        <ToastContainer />
     );
 }

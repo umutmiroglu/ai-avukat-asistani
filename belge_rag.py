@@ -7,8 +7,12 @@ Akış:
   belge_indeksli_mi(belge_id)         →  koleksiyon var mı?
   belge_indeks_sil(belge_id)          →  koleksiyonu temizle
 """
+import logging
+
 import chromadb
 from sentence_transformers import SentenceTransformer
+
+logger = logging.getLogger(__name__)
 
 _embed_model = None
 _chroma_client = None
@@ -60,7 +64,7 @@ def belge_indeksle(belge_id: str, pdf_yolu: str) -> int:
     try:
         client.delete_collection(col_adi)
     except Exception:
-        pass
+        logger.debug("Koleksiyon silinemedi (mevcut değil olabilir): %s", col_adi)
 
     col = client.create_collection(col_adi)
     embeddings = embed.encode(chunks, show_progress_bar=False).tolist()
@@ -80,6 +84,7 @@ def belge_sorgula(belge_id: str, soru: str, top_k: int = 5) -> list[str]:
     try:
         col = client.get_collection(col_adi)
     except Exception:
+        logger.warning("ChromaDB koleksiyon bulunamadı: %s", col_adi)
         return []
     n = min(top_k, col.count())
     if n == 0:
@@ -96,6 +101,7 @@ def belge_indeksli_mi(belge_id: str) -> bool:
         col = _get_client().get_collection(_koleksiyon_adi(belge_id))
         return col.count() > 0
     except Exception:
+        logger.debug("belge_indeksli_mi: koleksiyon yok veya hata: %s", belge_id)
         return False
 
 
@@ -103,7 +109,7 @@ def belge_indeks_sil(belge_id: str) -> None:
     try:
         _get_client().delete_collection(_koleksiyon_adi(belge_id))
     except Exception:
-        pass
+        logger.warning("belge_indeks_sil: koleksiyon silinemedi: %s", belge_id)
 
 
 def get_belge_chunks(belge_id: str, max_chunks: int = 15) -> list[str]:
@@ -118,4 +124,5 @@ def get_belge_chunks(belge_id: str, max_chunks: int = 15) -> list[str]:
         step = len(docs) / max_chunks
         return [docs[int(i * step)] for i in range(max_chunks)]
     except Exception:
+        logger.warning("get_belge_chunks: chunk alınamadı: %s", belge_id)
         return []

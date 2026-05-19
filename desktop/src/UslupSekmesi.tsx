@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useToast } from "./Toast";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -37,6 +38,7 @@ function kbFormat(n: number) {
 
 export default function UslupSekmesi() {
     const { token } = useAuth();
+    const { showToast, ToastContainer } = useToast();
 
     const [ornekler,       setOrnekler]       = useState<Ornek[]>([]);
     const [profil,         setProfil]         = useState<Profil | null>(null);
@@ -107,7 +109,7 @@ export default function UslupSekmesi() {
             }
             const yeni = await res.json();
             setOrnekler(o => [yeni, ...o]);
-        } catch (e) { alert(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { showToast(e instanceof Error ? e.message : "Hata."); }
         finally {
             setDosyaYukleniyor(false);
             if (dosyaRef.current) dosyaRef.current.value = "";
@@ -138,7 +140,7 @@ export default function UslupSekmesi() {
             }
             const veri = await res.json();
             setProfil(veri.profil);
-        } catch (e) { alert(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { showToast(e instanceof Error ? e.message : "Hata."); }
         finally { setProfilYukleniyor(false); }
     }
 
@@ -327,5 +329,6 @@ export default function UslupSekmesi() {
                 )}
             </div>
         </div>
+        <ToastContainer />
     );
 }

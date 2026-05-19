@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useToast } from "./Toast";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -48,6 +49,7 @@ const INP: React.CSSProperties = {
 
 export default function PolitikaSekmesi() {
     const { token } = useAuth();
+    const { showToast, ToastContainer } = useToast();
 
     const [politikalar,   setPolitikalar]   = useState<Politika[]>([]);
     const [yukleniyor,    setYukleniyor]    = useState(true);
@@ -155,7 +157,7 @@ export default function PolitikaSekmesi() {
             setDenetimSonuclari(veri.sonuclar ?? []);
             setDenetimIhlal(veri.ihlal_sayisi ?? 0);
         } catch (e) {
-            alert(e instanceof Error ? e.message : "Hata oluştu.");
+            showToast(e instanceof Error ? e.message : "Hata oluştu.");
         } finally {
             setDenetimYukleniyor(false);
         }
@@ -510,5 +512,6 @@ export default function PolitikaSekmesi() {
                 </div>
             )}
         </div>
+        <ToastContainer />
     );
 }

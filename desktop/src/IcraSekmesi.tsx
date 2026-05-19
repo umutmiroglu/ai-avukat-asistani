@@ -1,9 +1,15 @@
 // desktop/src/IcraSekmesi.tsx
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 
 export default function IcraSekmesi() {
     const { token } = useAuth();
+    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    useEffect(() => () => {
+        if (pollRef.current) clearInterval(pollRef.current);
+    }, []);
+
     const [form, setForm] = useState({
         alacakli: "", borclu: "", anapara: "",
         faiz_baslangic: "", takip_turu: "ilamsiz", faiz_turu: "yasal_faiz",
@@ -37,18 +43,20 @@ export default function IcraSekmesi() {
             if (!r.ok) throw new Error((await r.json()).hata || "Hata");
             const { job_id } = await r.json();
 
-            const poll = setInterval(async () => {
+            pollRef.current = setInterval(async () => {
                 try {
                     const d = await fetch(`${API_BASE}/api/icra/${job_id}`, {
                         headers: { Authorization: `Bearer ${token}` },
                     }).then((x) => x.json());
 
                     if (d.durum === "tamamlandi") {
-                        clearInterval(poll);
+                        clearInterval(pollRef.current!);
+                        pollRef.current = null;
                         setSonuc(d.sonuc);
                         setYukleniyor(false);
                     } else if (d.durum === "hata") {
-                        clearInterval(poll);
+                        clearInterval(pollRef.current!);
+                        pollRef.current = null;
                         setHata(d.hata);
                         setYukleniyor(false);
                     }

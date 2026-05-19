@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useToast } from "./Toast";
 
 interface Props {
     x: number;
@@ -36,6 +37,7 @@ const BTN: React.CSSProperties = {
 
 export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat }: Props) {
     const { token } = useAuth();
+    const { showToast, ToastContainer } = useToast();
     const [yukleniyor, setYukleniyor] = useState<string | null>(null);
     const [ozelTalimat, setOzelTalimat] = useState("");
     const menuRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
             const { yeni_metin } = (await res.json()) as { yeni_metin: string };
             onUygula(yeni_metin);
         } catch (err) {
-            alert(err instanceof Error ? err.message : "AI yeniden yazma başarısız.");
+            showToast(err instanceof Error ? err.message : "AI yeniden yazma başarısız.");
             onKapat();
         } finally {
             setYukleniyor(null);
@@ -206,5 +208,6 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                 </>
             )}
         </div>
+        <ToastContainer />
     );
 }
