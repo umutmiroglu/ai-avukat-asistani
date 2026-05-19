@@ -31,6 +31,17 @@ class _IctihatScreenState extends State<IctihatScreen> {
     _init();
   }
 
+  @override
+  void didUpdateWidget(IctihatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.baslangicSorgu != oldWidget.baslangicSorgu &&
+        widget.baslangicSorgu != null &&
+        widget.baslangicSorgu!.isNotEmpty) {
+      _araCtrl.text = widget.baslangicSorgu!;
+      _ara();
+    }
+  }
+
   Future<void> _init() async {
     final token = await AuthService().tokenGetir();
     if (token != null) {
