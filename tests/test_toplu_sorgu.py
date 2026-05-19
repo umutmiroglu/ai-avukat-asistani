@@ -100,6 +100,8 @@ def test_toplu_basla_auth_olmadan(client):
 
 def test_toplu_durum_404(client, token):
     """Olmayan job_id 404 döner."""
+    from app import app as _app
+    _app.state.redis.hgetall = AsyncMock(return_value={})
     res = client.get(
         "/api/ictihat/toplu/olmayan-id",
         headers={"Authorization": f"Bearer {token}"},

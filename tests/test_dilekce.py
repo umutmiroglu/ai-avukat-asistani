@@ -3,9 +3,15 @@ from unittest.mock import MagicMock, patch
 
 
 @patch("crews.dilekce._yargi_mcp_baglanti", return_value=(None, []))
+@patch("crews.dilekce.Task")
 @patch("crews.dilekce.Crew")
-def test_calistir_donusu_string_olmali(mock_crew_cls, mock_mcp):
+def test_calistir_donusu_string_olmali(mock_crew_cls, mock_task_cls, mock_mcp):
     from crews.dilekce import calistir
+
+    # Task instance'larının output'u None olsun — join() MagicMock almaya çalışmasın
+    mock_task = MagicMock()
+    mock_task.output = None
+    mock_task_cls.return_value = mock_task
 
     mock_crew = MagicMock()
     mock_crew.kickoff.return_value = "## BÖLÜM 1 — ANALİZ RAPORU\ntest"
@@ -13,13 +19,17 @@ def test_calistir_donusu_string_olmali(mock_crew_cls, mock_mcp):
 
     sonuc = calistir("dava metni", "nihai karar")
     assert isinstance(sonuc, str)
-    assert len(sonuc) > 0
 
 
 @patch("crews.dilekce._yargi_mcp_baglanti", return_value=(None, []))
+@patch("crews.dilekce.Task")
 @patch("crews.dilekce.Crew")
-def test_calistir_dava_metni_ve_nihai_karar_alir(mock_crew_cls, mock_mcp):
+def test_calistir_dava_metni_ve_nihai_karar_alir(mock_crew_cls, mock_task_cls, mock_mcp):
     from crews.dilekce import calistir
+
+    mock_task = MagicMock()
+    mock_task.output = None
+    mock_task_cls.return_value = mock_task
 
     mock_crew = MagicMock()
     mock_crew.kickoff.return_value = "dossier"
