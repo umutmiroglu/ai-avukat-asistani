@@ -30,6 +30,9 @@ mevzuat/
 uploads/
 *.db
 
+# Node (sunum scriptleri)
+node_modules/
+
 # VPS mirror — kendi git reposu var, submodule değil
 app/
 mobile/ios/Runner/GoogleService-Info.plist
