@@ -20,13 +20,14 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
+from auth import require_auth
 from moduller.dilekce_kontrolu.katman1_prosedur import prosedur_kontrol
 from moduller.dilekce_kontrolu.katman2_strateji import strateji_analiz
 
@@ -46,7 +47,7 @@ app.add_middleware(
         "tauri://localhost",
     ],
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # ---------------------------------------------------------------------------
@@ -109,7 +110,7 @@ def _ozet_skor(katman1_unsurlar: list[dict[str, Any]]) -> str:
 # ---------------------------------------------------------------------------
 
 @app.post("/kontrol", response_model=KontrolYanit)
-def kontrol_et(istek: KontrolIstek) -> KontrolYanit:
+def kontrol_et(istek: KontrolIstek, _: str = Depends(require_auth)) -> KontrolYanit:
     k1 = prosedur_kontrol(istek.dilekce_metni)
     k2 = strateji_analiz(istek.dilekce_metni, istek.dava_konusu)
 
@@ -356,7 +357,7 @@ def _word_uret(job: dict[str, Any]) -> bytes:
 # ---------------------------------------------------------------------------
 
 @app.get("/kontrol/rapor/pdf")
-def rapor_pdf(job_id: str = Query(...)) -> StreamingResponse:
+def rapor_pdf(job_id: str = Query(...), _: str = Depends(require_auth)) -> StreamingResponse:
     job  = _job_getir(job_id)
     data = _pdf_uret(job)
     return StreamingResponse(
@@ -371,7 +372,7 @@ def rapor_pdf(job_id: str = Query(...)) -> StreamingResponse:
 # ---------------------------------------------------------------------------
 
 @app.get("/kontrol/rapor/word")
-def rapor_word(job_id: str = Query(...)) -> StreamingResponse:
+def rapor_word(job_id: str = Query(...), _: str = Depends(require_auth)) -> StreamingResponse:
     job  = _job_getir(job_id)
     data = _word_uret(job)
     return StreamingResponse(

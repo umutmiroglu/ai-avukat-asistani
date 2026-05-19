@@ -15,12 +15,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
+from auth import require_auth
 from moduller.dava_ekonomisi.rapor_uretici import VARSAYILAN_HUKUKI_FAIZ, hesapla, rapor_olustur
 from moduller.dava_ekonomisi.veri_getirici import tum_oranlari_getir
 
@@ -36,7 +37,7 @@ app.add_middleware(
         "tauri://localhost",
     ],
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -57,12 +58,12 @@ def saglik() -> dict:
 
 
 @app.get("/ekonomi/veriler")
-def veriler() -> dict:
+def veriler(_: str = Depends(require_auth)) -> dict:
     return tum_oranlari_getir()
 
 
 @app.post("/ekonomi/rapor")
-def rapor(istek: RaporIstek) -> dict:
+def rapor(istek: RaporIstek, _: str = Depends(require_auth)) -> dict:
     piyasa = tum_oranlari_getir()
     hesap = hesapla(istek.talep, istek.dava_yili, istek.yasal_faiz, piyasa["veriler"])
     sonuc = rapor_olustur(hesap)

@@ -18,12 +18,13 @@ from typing import Literal
 
 import chromadb
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import Depends, FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
+from auth import require_auth
 from moduller.hukuki_asistan.rag_arama import rag_ara, CHROMA_DIZIN, HMK_KOLEKSIYON, MEV_KOLEKSIYON
 from moduller.hukuki_asistan.sohbet_motoru import sohbet_yanitla
 from moduller.hukuki_asistan.mevzuat_yukleyici import mevzuat_yukle
@@ -40,7 +41,7 @@ app.add_middleware(
         "tauri://localhost",
     ],
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -62,7 +63,7 @@ class SohbetIstek(BaseModel):
 # ---------------------------------------------------------------------------
 
 @app.post("/asistan/sohbet")
-async def sohbet(istek: SohbetIstek):
+async def sohbet(istek: SohbetIstek, _: str = Depends(require_auth)):
     rag_sonuclari = rag_ara(istek.soru)
     sonuc = sohbet_yanitla(
         soru=istek.soru,
@@ -78,6 +79,7 @@ async def sohbet(istek: SohbetIstek):
 async def mevzuat_yukle_endpoint(
     pdf: UploadFile = File(...),
     kanun_adi: str  = Form(...),
+    _: str = Depends(require_auth),
 ):
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
         tmp.write(await pdf.read())
