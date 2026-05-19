@@ -123,7 +123,10 @@
       "Bash(export PATH=\"$HOME/.cargo/bin:$PATH\")",
       "Bash(jobs)",
       "Skill(superpowers:brainstorming)",
-      "Bash(ping -n 35 127.0.0.1)"
+      "Bash(ping -n 35 127.0.0.1)",
+      "Bash(npx skills *)",
+      "Read(//Users/asliozdemir/.agents/skills/legal-writing/**)",
+      "Bash(xargs cat)"
     ]
   }
 }
