@@ -120,9 +120,17 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 |---------|-------|
 | Backend testleri (`pytest tests/`) | ✅ 161/161 PASSED, 3 skipped |
 | Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
-| VPS `api.jussi.tr` | ⚠️ DOWN — `jus-api` çökmüş, kurtarma için SSH + `docker-compose build` gerekiyor |
+| VPS `api.jussi.tr` | ⚠️ DOWN — kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
 | Son pull | 2026-05-19 — E40-E47 (Arabuluculuk/İcra/Radar/Maverick/HomeScreen/Profil/Dark-Light/Tour) |
+| **Güvenlik Denetimi** | ⚠️ Beta lansmanına hazır değil — 5 P0 bulgu kapatılmalı (bkz. guvenlik.md) |
+
+**P0 Açık Güvenlik Bulguları (beta öncesi zorunlu):**
+- **K-1 IDOR** — Job endpoint'leri sahiplik doğrulaması yapmıyor (`app.py`)
+- **K-3 Hardcoded credentials** — `auth.py` fallback `jussi/jussi2026` kaldırılmalı
+- **K-4 7 auth-free endpoint** — `api_kontrol.py`, `api_asistan.py`, `api_ekonomi.py`, `yargi_arama.py`'a `Depends(require_auth)` ekle
+- **K-6 Dev araçları production'da** — `open-interpreter`, `debugpy`, `jupyter` vb. `requirements.txt`'ten çıkar
+- **DevOps** — Dockerfile `USER appuser` + Redis `requirepass` ekle
 
 ## Deployment
 
@@ -130,6 +138,10 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 **Desktop:** Windows `Jussi_0.1.0_x64_en-US.msi` üretildi
 
 @docs/claude/deployment.md
+
+## Güvenlik & Pre-Launch Aksiyon Planı
+
+@docs/claude/guvenlik.md
 
 ## Mimari Detaylar
 
