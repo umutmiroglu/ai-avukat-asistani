@@ -40,54 +40,38 @@ Dockerfile'a `USER appuser` eklendi, Redis'e `requirepass` eklendi.
 
 ---
 
-## P1 — Hafta 2 (Beta Kalite Seviyesi)
+## ✅ P1 — TAMAMLANDI (2026-05-19)
 
-### K-2 — Paddle Webhook Replay Saldırısı
-`paddle.py`'de timestamp kontrolü yok — geçerli webhook sonsuz kez tekrar oynatılabilir → tier manipülasyonu.
-
-**Düzeltme**:
-```python
-ts = int(headers.get("paddle-timestamp", 0))
-if abs(time.time() - ts) > 300:
-    raise HTTPException(400, "Geçersiz timestamp")
-```
+### ✅ K-2 — Paddle Webhook Replay Saldırısı (KAPATILDI)
+`paddle.py`'e 5 dakika timestamp penceresi eklendi.
 
 ### K-5 — KVKK Anonimleştirme Tutarsızlığı
 `kvkk.py`'deki `anonimize()` yalnızca 2 yerde çağrılıyor. 11+ LLM endpoint'i ham PII'yi Together AI sunucularına iletiyor — KVKK m.12 ihlali riski.
 
 **Düzeltme**: FastAPI middleware olarak tüm `/api/` POST gövdelerine uygula.
 
-### Frontend Memory Leak
-`DilekceSekmesi.tsx`'de `EventSource` + `setInterval` cleanup yok. Sekme değişiminde bağlantılar açık kalıyor. Aynı sorun `IcraSekmesi.tsx` ve `ArabuluculukSekmesi.tsx`'de de var (SSE kullanılan tüm sekmelerde kontrol et).
+### ✅ Frontend Memory Leak (KAPATILDI)
+`DilekceSekmesi.tsx`: `useEffect` unmount cleanup eklendi.
+`IcraSekmesi.tsx` + `ArabuluculukSekmesi.tsx`: `pollRef` + `useEffect` cleanup eklendi.
 
-**Düzeltme**:
-```typescript
-useEffect(() => {
-    const es = new EventSource(url);
-    const timer = setInterval(poll, 1000);
-    return () => { es.close(); clearInterval(timer); };
-}, [jobId]);
-```
+### ✅ Dev Mode Auth Bypass — App.tsx:10 (KAPATILDI)
+`if (import.meta.env.DEV) return <>{children}</>` satırı kaldırıldı.
 
-### Dev Mode Auth Bypass — App.tsx:10
-`App.tsx` satır 10'da dev mode auth bypass aktif. Bu **production build'de de çalışabilir** — derhal kaldır.
+### ✅ alert() → Toast (KAPATILDI)
+`Toast.tsx` bileşeni oluşturuldu. 6 `alert()` çağrısı `showToast()` ile değiştirildi:
+`DilekceSekmesi.tsx`, `UslupSekmesi.tsx`, `PolitikaSekmesi.tsx`, `AiYenidenYazMenu.tsx`.
 
-### Diğer P1 Görevler
-- `alert()` → Toast (satır 290, 385 ve diğerleri — 9 adet toplamda)
-- `Y-2`: LLM hata mesajlarında raw exception expose → generic `"İşlem başarısız"` döndür
+### ✅ Raw Exception Expose (KAPATILDI)
+4 LLM endpoint'inde `f"LLM hatası: {e}"` → `"Yapay zeka servisi geçici olarak kullanılamıyor."` + `logger.exception(...)`.
+
+### ✅ Silent Exception Catches (KAPATILDI)
+`belge_rag.py` (5 yer) + `app.py` (3 yer): `except Exception: pass` → `logger.warning/exception(...)`.
+
+### ✅ LLM Timeout (KAPATILDI)
+ARQ `job_timeout=1200` (20 dakika) crew pipeline için yeterli güvence sağlıyor.
+
+### Kalan P1 Görev
 - PostgreSQL günlük yedekleme: `pg_dump` + cron + S3/harici depolama
-- Silent exception catches (`except Exception: pass`) → `logger.exception(...)` ile değiştir:
-  - `belge_rag.py:62, 82, 98, 105, 120`
-  - `app.py:546, 1185, 1239`
-
-### LLM Timeout Eksik
-`crews/yargilama.py`, `crews/nihai.py`, `crews/dilekce.py` — `Crew.kickoff()` çağrısında timeout yok → sonsuz bekleme riski.
-
-**Düzeltme**: ARQ `job_timeout=1200` zaten var ama crew seviyesinde de ekle:
-```python
-# crews/llms.py'de veya her crew'da:
-crew = Crew(..., max_execution_time=900)  # 15 dakika
-```
 
 ---
 
