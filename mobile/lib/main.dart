@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'auth/auth_service.dart';
 import 'auth/login_screen.dart';
+import 'home_screen.dart';
 import 'notifications/fcm_service.dart';
-import 'takvim/takvim_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +36,7 @@ class JussiApp extends StatelessWidget {
       initialRoute: '/login',
       routes: {
         '/login': (_) => const LoginScreen(),
-        '/takvim': (_) => const TakvimScreen(),
+        '/home': (_) => const HomeScreen(),
       },
     );
   }

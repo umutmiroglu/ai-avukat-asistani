@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (token != null) {
       await FcmService.init(token);
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/takvim');
+      Navigator.pushReplacementNamed(context, '/home');
     } else {
       setState(() => _hata = 'Kullanıcı adı veya şifre hatalı.');
     }
