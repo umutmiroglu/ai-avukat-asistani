@@ -93,7 +93,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   backgroundColor: Colors.red.shade700,
                 ),
                 icon: const Icon(Icons.logout),
-                label: const Text('Cikis Yap'),
+                label: const Text('Çıkış Yap'),
                 onPressed: _cikis,
               ),
             ),
