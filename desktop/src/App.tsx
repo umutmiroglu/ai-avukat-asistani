@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
     const { isAuthenticated } = useAuth();
+    if (import.meta.env.DEV) return <>{children}</>;
     return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
 }
 

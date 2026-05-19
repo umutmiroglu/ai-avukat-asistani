@@ -106,7 +106,10 @@ async def lifespan(app: FastAPI):
     if os.getenv("POSTGRES_PASSWORD", _GUVENSIZ_DBPASS) == _GUVENSIZ_DBPASS:
         logging.warning("GÜVENLİK UYARISI: POSTGRES_PASSWORD varsayılan değerde — production'da mutlaka değiştirin!")
     import db as _db_module
-    _db_module.init_db()
+    try:
+        _db_module.init_db()
+    except Exception as _db_err:
+        logging.warning(f"PostgreSQL bağlantısı kurulamadı, DB özellikleri devre dışı: {_db_err}")
     _kdb.init_db()
     _dkdb.init_db()
     _pdb.init_db()
@@ -115,16 +118,24 @@ async def lifespan(app: FastAPI):
     _bpdb.init_db()
     _radar_db.init_db()
     _UPLOADS.mkdir(exist_ok=True)
-    app.state.redis = aioredis.from_url(
-        f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
-    )
-    app.state.redis_sync = sync_redis.Redis(
-        host=REDIS_HOST, port=REDIS_PORT, decode_responses=True
-    )
-    app.state.arq = await create_pool(RedisSettings(host=REDIS_HOST, port=REDIS_PORT))
+    try:
+        app.state.redis = aioredis.from_url(
+            f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
+        )
+        app.state.redis_sync = sync_redis.Redis(
+            host=REDIS_HOST, port=REDIS_PORT, decode_responses=True
+        )
+        app.state.arq = await create_pool(RedisSettings(host=REDIS_HOST, port=REDIS_PORT))
+    except Exception as _redis_err:
+        logging.warning(f"Redis bağlantısı kurulamadı, job queue devre dışı: {_redis_err}")
+        app.state.redis = None
+        app.state.redis_sync = None
+        app.state.arq = None
     yield
-    await app.state.redis.aclose()
-    app.state.redis_sync.close()
+    if app.state.redis:
+        await app.state.redis.aclose()
+    if app.state.redis_sync:
+        app.state.redis_sync.close()
     await app.state.arq.aclose()
 
 
