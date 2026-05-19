@@ -114,9 +114,19 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 - Agentlar `calistir()` içinde tanımlanır — modül düzeyinde değil.
 - `time.sleep()` kullanma.
 
+## Genel Durum (2026-05-19)
+
+| Bileşen | Durum |
+|---------|-------|
+| Backend testleri (`pytest tests/`) | ✅ 161/161 PASSED, 3 skipped |
+| Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
+| VPS `api.jussi.tr` | ⚠️ DOWN — `jus-api` çökmüş, kurtarma için SSH + `docker-compose build` gerekiyor |
+| Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
+| Son pull | 2026-05-19 — E40-E47 (Arabuluculuk/İcra/Radar/Maverick/HomeScreen/Profil/Dark-Light/Tour) |
+
 ## Deployment
 
-**VPS:** `https://api.jussi.tr` — şu an down (2026-05-18)  
+**VPS:** `https://api.jussi.tr` — ⚠️ down (kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d)  
 **Desktop:** Windows `Jussi_0.1.0_x64_en-US.msi` üretildi
 
 @docs/claude/deployment.md
