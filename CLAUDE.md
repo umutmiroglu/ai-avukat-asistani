@@ -126,11 +126,15 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 | **Güvenlik Denetimi** | ⚠️ Beta lansmanına hazır değil — 5 P0 bulgu kapatılmalı (bkz. guvenlik.md) |
 
 **P0 Açık Güvenlik Bulguları (beta öncesi zorunlu):**
+- **KRİTİK-0** — `.env` gerçek API key'leri git'te açıkta — Groq/Gemini/TogetherAI derhal rotate edilmeli
 - **K-1 IDOR** — Job endpoint'leri sahiplik doğrulaması yapmıyor (`app.py`)
 - **K-3 Hardcoded credentials** — `auth.py` fallback `jussi/jussi2026` kaldırılmalı
-- **K-4 7 auth-free endpoint** — `api_kontrol.py`, `api_asistan.py`, `api_ekonomi.py`, `yargi_arama.py`'a `Depends(require_auth)` ekle
+- **K-4 8 auth-free endpoint** — `api_kontrol.py`, `api_asistan.py`, `api_ekonomi.py`, `yargi_arama.py`'a `Depends(require_auth)` ekle (`/ictihat/mutalaa` dahil)
 - **K-6 Dev araçları production'da** — `open-interpreter`, `debugpy`, `jupyter` vb. `requirements.txt`'ten çıkar
 - **DevOps** — Dockerfile `USER appuser` + Redis `requirepass` ekle
+- **App.tsx:10** — Dev mode auth bypass production build'de aktif kalabilir, kaldır
+
+Detaylı düzeltme kılavuzu: `@docs/claude/guvenlik.md`
 
 ## Deployment
 

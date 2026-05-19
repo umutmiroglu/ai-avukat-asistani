@@ -1,6 +1,6 @@
 # Jussi — Güvenlik & Pre-Launch Aksiyon Planı
 
-> Kaynak: Jussi-Denetim-Raporu-20260519.pdf — 12 paralel ajan, 2 tur analiz
+> Kaynak: Jussi-Denetim-Raporu-20260519.pdf + 4 paralel derin analiz ajanı (2026-05-19)
 
 ## Özet Skor
 
@@ -14,6 +14,20 @@
 | Pazar Konumu | 7.5/10 | SAM ~$50M, Lexpera ana rakip |
 
 **Sonuç: Beta lansmanı P0 bulgular kapatılmadan yapılmamalı.**
+
+---
+
+## KRİTİK-0 — .env Gerçek API Key'leri Git'te Açıkta
+
+`.env` dosyası git geçmişine commit edilmiş durumda. Açıkta olan anahtarlar:
+- `GROQ_API_KEY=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`
+- `GEMINI_API_KEY=AIzaSyCeQwbLuZQgukFMLTiwB6ZF4Ji_Su8aRLg`
+- `TOGETHERAI_API_KEY=tgp_v1_5S8XBRF8v_2thuFmC0NrcahOf3Fa2EzuVtDqPSnztRE`
+
+**Derhal yapılacaklar:**
+1. Tüm bu anahtarları servis panellerinde (Groq, Google AI Studio, Together AI) iptal et ve yenisini oluştur
+2. Repo'dan geçmişi temizle: `git filter-branch` veya `git-secrets` / `BFG Repo-Cleaner`
+3. `.gitignore`'a `.env` satırının var olduğunu doğrula (zaten var — ama bu commit öncesine eklendi)
 
 ---
 
@@ -44,11 +58,12 @@ if job_data.get("kullanici") != current_user:
 | `POST /asistan/mevzuat/yukle` | `api_asistan.py` | Doğrulamasız dosya yükleme |
 | `POST /ekonomi/rapor` | `api_ekonomi.py` | Ücretsiz AI kullanımı |
 | `POST /ictihat/ara` | `yargi_arama.py` | Ücretsiz içtihat arama |
+| `POST /ictihat/mutalaa` | `yargi_arama.py` | Ücretsiz AI kullanımı (ajan ek bulgu) |
 
 **Düzeltme**: Her endpoint'e `current_user: str = Depends(require_auth)` ekle — ~30 dakika.
 
 ### K-6 — Production Image'da Geliştirme Araçları
-`requirements.txt`'te: `open-interpreter`, `debugpy`, `selenium`, `jupyter`, `flake8`, `ipython` — en tehlikelisi `open-interpreter` (code execution API, kabuk erişimi riski).
+`requirements.txt`'te: `open-interpreter`, `debugpy`, `selenium`, `jupyter`, `flake8`, `ipython` — en tehlikelisi `open-interpreter` (code execution API, kabul erişimi riski).
 
 **Düzeltme**: Bu paketleri `requirements.txt`'ten kaldır, docker rebuild.
 
@@ -85,7 +100,7 @@ if abs(time.time() - ts) > 300:
 **Düzeltme**: FastAPI middleware olarak tüm `/api/` POST gövdelerine uygula.
 
 ### Frontend Memory Leak
-`DilekceSekmesi.tsx`'de `EventSource` + `setInterval` cleanup yok. Sekme değişiminde bağlantılar açık kalıyor.
+`DilekceSekmesi.tsx`'de `EventSource` + `setInterval` cleanup yok. Sekme değişiminde bağlantılar açık kalıyor. Aynı sorun `IcraSekmesi.tsx` ve `ArabuluculukSekmesi.tsx`'de de var (SSE kullanılan tüm sekmelerde kontrol et).
 
 **Düzeltme**:
 ```typescript
@@ -96,11 +111,25 @@ useEffect(() => {
 }, [jobId]);
 ```
 
+### Dev Mode Auth Bypass — App.tsx:10
+`App.tsx` satır 10'da dev mode auth bypass aktif. Bu **production build'de de çalışabilir** — derhal kaldır.
+
 ### Diğer P1 Görevler
-- `alert()` → Toast (satır 290, 385 ve diğerleri)
-- `Y-1`: `App.tsx` satır 10 — dev mode auth bypass kaldır
+- `alert()` → Toast (satır 290, 385 ve diğerleri — 9 adet toplamda)
 - `Y-2`: LLM hata mesajlarında raw exception expose → generic `"İşlem başarısız"` döndür
 - PostgreSQL günlük yedekleme: `pg_dump` + cron + S3/harici depolama
+- Silent exception catches (`except Exception: pass`) → `logger.exception(...)` ile değiştir:
+  - `belge_rag.py:62, 82, 98, 105, 120`
+  - `app.py:546, 1185, 1239`
+
+### LLM Timeout Eksik
+`crews/yargilama.py`, `crews/nihai.py`, `crews/dilekce.py` — `Crew.kickoff()` çağrısında timeout yok → sonsuz bekleme riski.
+
+**Düzeltme**: ARQ `job_timeout=1200` zaten var ama crew seviyesinde de ekle:
+```python
+# crews/llms.py'de veya her crew'da:
+crew = Crew(..., max_execution_time=900)  # 15 dakika
+```
 
 ---
 
@@ -116,6 +145,11 @@ useEffect(() => {
 | Churn modeli | <5%/ay hedef, cohort analizi altyapısı |
 | Y-3: Token blacklist | JWT iptal mekanizması (Redis tabanlı) |
 | Y-4: Rate limiting | LLM endpoint'lerine `slowapi` ile istek sınırı |
+| Test coverage | `tests/test_yargilama.py`, `test_nihai.py`, `test_jobs.py` ekle (0% coverage) |
+| Magic numbers | `JOB_TTL_DAYS`, `NOTIFICATION_WINDOW_H` sabitleri `config.py`'ye taşı |
+| Code duplication | 3 crew'daki `_bekle()`, `_yargi_mcp_baglanti()` → `crews/common.py` |
+| f-string SQL | `finans_db.py` dinamik UPDATE'lerde enum/constant kullan, f-string kaldır |
+| Redis TTL optimize | Başarılı job → hemen sil; hata job → 24h TTL (şu an her ikisi 7 gün) |
 
 ---
 
@@ -128,3 +162,6 @@ useEffect(() => {
 - UYAP Chrome extension (E35) rakiplerde yok
 - Tauri desktop + Flutter mobile çok kanal hazır
 - "Midnight Counsel" design sistemi profesyonel ve sektöre uygun
+- ARQ + Redis job queue mimarisi sağlam (max_jobs, timeout, TTL doğru)
+- JWT auth katmanı oturmuş, tier sistemi hazır
+- ChromaDB singleton pattern güvenli (async context'te thread-safe)
