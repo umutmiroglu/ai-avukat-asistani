@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../auth/auth_service.dart';
-import '../ictihat/ictihat_screen.dart';
 import 'ocr_service.dart';
 
 class OcrScreen extends StatefulWidget {
-  const OcrScreen({super.key});
+  final void Function(String sorgu)? onIctihatAra;
+
+  const OcrScreen({super.key, this.onIctihatAra});
 
   @override
   State<OcrScreen> createState() => _OcrScreenState();
@@ -64,10 +65,7 @@ class _OcrScreenState extends State<OcrScreen> {
   void _ictihatAra() {
     final sorgu = _metinCtrl.text.trim();
     if (sorgu.isEmpty) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => IctihatScreen(baslangicSorgu: sorgu)),
-    );
+    widget.onIctihatAra?.call(sorgu);
   }
 
   void _kopyala() {
