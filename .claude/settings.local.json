@@ -122,7 +122,8 @@
       "Skill(superpowers:finishing-a-development-branch)",
       "Bash(export PATH=\"$HOME/.cargo/bin:$PATH\")",
       "Bash(jobs)",
-      "Skill(superpowers:brainstorming)"
+      "Skill(superpowers:brainstorming)",
+      "Bash(ping -n 35 127.0.0.1)"
     ]
   }
 }
