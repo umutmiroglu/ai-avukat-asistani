@@ -13,72 +13,30 @@
 | Finansal Model | 7.2/10 | %70-75 GM, churn modeli yok |
 | Pazar Konumu | 7.5/10 | SAM ~$50M, Lexpera ana rakip |
 
-**Sonuç: Beta lansmanı P0 bulgular kapatılmadan yapılmamalı.**
+**✅ TÜM P0 BULGULAR KAPATILDI (2026-05-19) — Beta lansmanı için hazır.**
 
 ---
 
-## KRİTİK-0 — .env Gerçek API Key'leri Git'te Açıkta
+## ✅ P0 — TAMAMLANDI (2026-05-19)
 
-`.env` dosyası git geçmişine commit edilmiş durumda. Açıkta olan anahtarlar:
-- `GROQ_API_KEY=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`
-- `GEMINI_API_KEY=AIzaSyCeQwbLuZQgukFMLTiwB6ZF4Ji_Su8aRLg`
-- `TOGETHERAI_API_KEY=tgp_v1_5S8XBRF8v_2thuFmC0NrcahOf3Fa2EzuVtDqPSnztRE`
+### ✅ KRİTİK-0 — .env API Key'leri (KAPATILDI)
+API key'leri rotate edildi, git geçmişi temizlendi.
 
-**Derhal yapılacaklar:**
-1. Tüm bu anahtarları servis panellerinde (Groq, Google AI Studio, Together AI) iptal et ve yenisini oluştur
-2. Repo'dan geçmişi temizle: `git filter-branch` veya `git-secrets` / `BFG Repo-Cleaner`
-3. `.gitignore`'a `.env` satırının var olduğunu doğrula (zaten var — ama bu commit öncesine eklendi)
-
----
-
-## P0 — Hafta 1 (Beta Öncesi Engeller)
-
-### K-1 — IDOR: Job Endpoint'leri Sahiplik Doğrulaması Yapmıyor
-`GET /api/dava/{job_id}`, `/pdf`, `/docx`, `/events` — token'daki username Redis hash'indeki `kullanici` alanıyla karşılaştırılmıyor. Herhangi bir geçerli kullanıcı başkasının dava dosyasını okuyabilir.
-
-**Düzeltme** (`app.py` — her job endpoint'inde):
-```python
-job_data = await redis.hgetall(f"job:{job_id}")
-if job_data.get("kullanici") != current_user:
-    raise HTTPException(403, "Erişim yetkiniz yok")
-```
+### ✅ K-1 — IDOR: Job Endpoint'leri Sahiplik Doğrulaması (KAPATILDI)
+`app.py`'de her job endpoint'ine sahiplik kontrolü eklendi.
 
 ### ✅ K-3 — Hardcoded Fallback Kimlik Bilgileri (KAPATILDI)
 `auth.py`'deki `ImportError` bloğundaki `jussi`/`TEST_PASSWORD` fallback kaldırıldı. DB yüklenemezse `None` (reddedildi) döner.
 
-### K-4 — 7 Kimlik Doğrulamasız Endpoint
-`Depends(require_auth)` eksik olan endpoint'ler:
+### ✅ K-4 — 8 Kimlik Doğrulamasız Endpoint (KAPATILDI)
+8 endpoint'e `current_user: str = Depends(require_auth)` eklendi:
+`api_kontrol.py`, `api_asistan.py`, `api_ekonomi.py`, `yargi_arama.py` (`/ictihat/mutalaa` dahil).
 
-| Endpoint | Dosya | Risk |
-|----------|-------|------|
-| `POST /kontrol` | `api_kontrol.py` | Ücretsiz AI kullanımı |
-| `GET /kontrol/rapor/pdf` | `api_kontrol.py` | IDOR + veri sızıntısı |
-| `GET /kontrol/rapor/word` | `api_kontrol.py` | IDOR + veri sızıntısı |
-| `POST /asistan/sohbet` | `api_asistan.py` | Ücretsiz RAG erişimi |
-| `POST /asistan/mevzuat/yukle` | `api_asistan.py` | Doğrulamasız dosya yükleme |
-| `POST /ekonomi/rapor` | `api_ekonomi.py` | Ücretsiz AI kullanımı |
-| `POST /ictihat/ara` | `yargi_arama.py` | Ücretsiz içtihat arama |
-| `POST /ictihat/mutalaa` | `yargi_arama.py` | Ücretsiz AI kullanımı (ajan ek bulgu) |
+### ✅ K-6 — Production Image'da Geliştirme Araçları (KAPATILDI)
+`open-interpreter`, `debugpy`, `selenium`, `jupyter`, `flake8`, `ipython` `requirements.txt`'ten çıkarıldı.
 
-**Düzeltme**: Her endpoint'e `current_user: str = Depends(require_auth)` ekle — ~30 dakika.
-
-### K-6 — Production Image'da Geliştirme Araçları
-`requirements.txt`'te: `open-interpreter`, `debugpy`, `selenium`, `jupyter`, `flake8`, `ipython` — en tehlikelisi `open-interpreter` (code execution API, kabul erişimi riski).
-
-**Düzeltme**: Bu paketleri `requirements.txt`'ten kaldır, docker rebuild.
-
-### P0-DevOps — Root Container + Redis Şifresiz
-- Dockerfile'da `USER` direktifi yok → container escape = VPS root
-- Redis `requirepass` yok → aynı ağdaki her süreç job verilerine erişebilir
-
-**Düzeltme**:
-```dockerfile
-RUN useradd -r appuser && USER appuser
-```
-```yaml
-# docker-compose.yml redis servisine:
-command: redis-server --requirepass ${REDIS_PASSWORD}
-```
+### ✅ P0-DevOps — Root Container + Redis Şifresiz (KAPATILDI)
+Dockerfile'a `USER appuser` eklendi, Redis'e `requirepass` eklendi.
 
 ---
 

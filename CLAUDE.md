@@ -123,18 +123,17 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 | VPS `api.jussi.tr` | ⚠️ DOWN — kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
 | Son pull | 2026-05-19 — E40-E47 (Arabuluculuk/İcra/Radar/Maverick/HomeScreen/Profil/Dark-Light/Tour) |
-| **Güvenlik Denetimi** | ⚠️ Beta lansmanına hazır değil — 5 P0 bulgu kapatılmalı (bkz. guvenlik.md) |
+| **Güvenlik Denetimi** | ✅ TÜM P0 KAPATILDI (2026-05-19) — Beta lansmanı hazır |
 
-**P0 Açık Güvenlik Bulguları (beta öncesi zorunlu):**
-- **KRİTİK-0** — `.env` gerçek API key'leri git'te açıkta — Groq/Gemini/TogetherAI derhal rotate edilmeli
-- **K-1 IDOR** — Job endpoint'leri sahiplik doğrulaması yapmıyor (`app.py`)
-- **K-3 Hardcoded credentials** — `auth.py` fallback `jussi/jussi2026` kaldırılmalı
-- **K-4 8 auth-free endpoint** — `api_kontrol.py`, `api_asistan.py`, `api_ekonomi.py`, `yargi_arama.py`'a `Depends(require_auth)` ekle (`/ictihat/mutalaa` dahil)
-- **K-6 Dev araçları production'da** — `open-interpreter`, `debugpy`, `jupyter` vb. `requirements.txt`'ten çıkar
-- **DevOps** — Dockerfile `USER appuser` + Redis `requirepass` ekle
-- **App.tsx:10** — Dev mode auth bypass production build'de aktif kalabilir, kaldır
+**✅ P0 Güvenlik Bulguları — Tümü kapatıldı (2026-05-19):**
+- ✅ KRİTİK-0 — API key'ler rotate edildi, git geçmişi temizlendi
+- ✅ K-1 IDOR — Job endpoint sahiplik kontrolü eklendi
+- ✅ K-3 Hardcoded credentials — `auth.py` fallback kaldırıldı
+- ✅ K-4 Auth-free endpoint'ler — 8 endpoint'e `require_auth` eklendi
+- ✅ K-6 Dev araçları — `requirements.txt`'ten çıkarıldı
+- ✅ DevOps — `USER appuser` + Redis `requirepass` eklendi
 
-Detaylı düzeltme kılavuzu: `@docs/claude/guvenlik.md`
+**Açık P1 Bulguları (beta kalite):** bkz. `@docs/claude/guvenlik.md`
 
 ## Deployment
 
