@@ -23,8 +23,9 @@ logger = logging.getLogger(__name__)
 from arq import cron
 from arq.connections import RedisSettings
 
-REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
-REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
+REDIS_HOST     = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT     = int(os.getenv("REDIS_PORT", 6379))
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD") or None
 
 
 def _bolumler_ayir(dossier: str) -> dict:
@@ -321,7 +322,7 @@ async def process_arabuluculuk(
 ) -> None:
     """ARQ worker: arabuluculuk crew'unu çalıştırır."""
     import redis as sync_redis
-    r_sync = sync_redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
+    r_sync = sync_redis.Redis(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD, db=0)
     loop = asyncio.get_running_loop()
 
     try:
@@ -372,7 +373,7 @@ async def process_icra(
     """ARQ worker: icra takip crew'unu çalıştırır."""
     import redis as sync_redis
     from datetime import date as _date
-    r_sync = sync_redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
+    r_sync = sync_redis.Redis(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD, db=0)
     loop = asyncio.get_running_loop()
 
     try:
@@ -430,7 +431,7 @@ class WorkerSettings:
         cron(bildirim_kontrol, minute=set(range(60))),  # her dakika
         cron(radar_kontrol, hour=8, minute=0),          # her sabah 08:00
     ]
-    redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT)
+    redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD)
     max_jobs = 2
     job_timeout = 1200  # 20 dakika
     max_tries = 1       # Pipeline uzun — retry yerine doğrudan hata yaz

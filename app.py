@@ -91,8 +91,9 @@ except Exception:
 
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
-REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
-REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
+REDIS_HOST     = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT     = int(os.getenv("REDIS_PORT", 6379))
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD") or None
 
 
 _GUVENSIZ_JWT    = "degistir-bunu-production-da"
@@ -105,6 +106,8 @@ async def lifespan(app: FastAPI):
         logging.warning("GÜVENLİK UYARISI: JWT_SECRET varsayılan değerde — production'da mutlaka değiştirin!")
     if os.getenv("POSTGRES_PASSWORD", _GUVENSIZ_DBPASS) == _GUVENSIZ_DBPASS:
         logging.warning("GÜVENLİK UYARISI: POSTGRES_PASSWORD varsayılan değerde — production'da mutlaka değiştirin!")
+    if not REDIS_PASSWORD:
+        logging.warning("GÜVENLİK UYARISI: REDIS_PASSWORD ayarlanmamış — production'da requirepass zorunludur!")
     import db as _db_module
     try:
         _db_module.init_db()
@@ -119,13 +122,18 @@ async def lifespan(app: FastAPI):
     _radar_db.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     try:
-        app.state.redis = aioredis.from_url(
-            f"redis://{REDIS_HOST}:{REDIS_PORT}", decode_responses=True
+        _redis_url = (
+            f"redis://:{REDIS_PASSWORD}@{REDIS_HOST}:{REDIS_PORT}"
+            if REDIS_PASSWORD else
+            f"redis://{REDIS_HOST}:{REDIS_PORT}"
         )
+        app.state.redis = aioredis.from_url(_redis_url, decode_responses=True)
         app.state.redis_sync = sync_redis.Redis(
-            host=REDIS_HOST, port=REDIS_PORT, decode_responses=True
+            host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD, decode_responses=True
         )
-        app.state.arq = await create_pool(RedisSettings(host=REDIS_HOST, port=REDIS_PORT))
+        app.state.arq = await create_pool(
+            RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD)
+        )
     except Exception as _redis_err:
         logging.warning(f"Redis bağlantısı kurulamadı, job queue devre dışı: {_redis_err}")
         app.state.redis = None

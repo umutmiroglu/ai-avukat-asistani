@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y \
     && update-ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
+# Container escape = yalnızca appuser, VPS root değil
+RUN useradd --system --no-create-home --shell /bin/false appuser
+
 WORKDIR /app
 
 COPY requirements.txt .
@@ -19,6 +22,9 @@ RUN pip install --no-cache-dir "chromadb>=1.3.5,<2.0.0"
 RUN pip install --no-cache-dir litellm
 
 COPY . .
+RUN chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8080
 
