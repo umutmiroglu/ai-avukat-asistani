@@ -249,7 +249,8 @@ class TestRateLimitMiddleware:
         app = _make_app(mock_redis)
         client = TestClient(app)
         client.post("/api/dava", headers={"Authorization": _make_token("stajyer")})
-        mock_redis.expire.assert_called_once()
+        expected_key = mock_redis.incr.call_args[0][0]
+        mock_redis.expire.assert_called_once_with(expected_key, 60)
 
     def test_expire_sonraki_isteklerde_cagirilmaz(self):
         """count>1 → expire çağrılmamalı."""
@@ -260,3 +261,24 @@ class TestRateLimitMiddleware:
         client = TestClient(app)
         client.post("/api/dava", headers={"Authorization": _make_token("stajyer")})
         mock_redis.expire.assert_not_called()
+
+    def test_genel_kategori_limit_429(self):
+        """GET endpoint genel kategorisinde limit aşımı → 429."""
+        mock_redis = AsyncMock()
+        mock_redis.incr = AsyncMock(return_value=11)  # stajyer genel limit = 10
+        mock_redis.expire = AsyncMock()
+        app = _make_app(mock_redis)
+        client = TestClient(app)
+        r = client.get("/api/koleksiyonlar", headers={"Authorization": _make_token("stajyer")})
+        assert r.status_code == 429
+
+    def test_buro_standard_upgrade_notu_yok(self):
+        """buro_standard 429 → upgrade_notu olmamalı."""
+        mock_redis = AsyncMock()
+        mock_redis.incr = AsyncMock(return_value=11)  # buro_standard LLM limit = 10
+        mock_redis.expire = AsyncMock()
+        app = _make_app(mock_redis)
+        client = TestClient(app)
+        r = client.post("/api/dava", headers={"Authorization": _make_token("buro_standard")})
+        assert r.status_code == 429
+        assert "upgrade_notu" not in r.json()
