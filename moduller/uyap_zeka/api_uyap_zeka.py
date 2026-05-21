@@ -99,8 +99,7 @@ async def uyap_olay_al(olay: UyapOlay, request: Request):
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            kullanici = payload.get("sub", "")
+            kullanici = verify_token(auth_header[7:])
     except Exception:
         pass
 
@@ -167,8 +166,7 @@ async def uyap_aktiviteler(request: Request, limit: int = 30):
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            kullanici = payload.get("sub", "")
+            kullanici = verify_token(auth_header[7:])
     except Exception:
         pass
 
@@ -191,8 +189,7 @@ async def uyap_aktivite_detay(aktivite_id: str, request: Request):
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            kullanici = payload.get("sub", "")
+            kullanici = verify_token(auth_header[7:])
     except Exception:
         pass
 
@@ -230,6 +227,18 @@ async def uyap_aktivite_detay(aktivite_id: str, request: Request):
 @router.get("/api/uyap/durum/{job_id}")
 async def uyap_pipeline_durum(job_id: str, request: Request):
     """Pipeline iş durumunu ve sonucunu döner."""
+    kullanici = ""
+    try:
+        from auth import verify_token
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            kullanici = verify_token(auth_header[7:])
+    except Exception:
+        pass
+
+    if not kullanici:
+        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
+
     r = request.app.state.redis
     veri = await r.hgetall(f"pipe:{job_id}")
     if not veri:

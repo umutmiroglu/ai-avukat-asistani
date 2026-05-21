@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 @pytest.fixture()
 def tmp_db(tmp_path, monkeypatch):
     db_path = str(tmp_path / "uyap_test.db")
-    monkeypatch.setattr("uyap_aktivite_db.DB_PATH", db_path)
+    monkeypatch.setattr("uyap_aktivite_db._DB_PATH", db_path)
     import uyap_aktivite_db
     uyap_aktivite_db.init_db()
     return uyap_aktivite_db
@@ -23,7 +23,7 @@ def tmp_db(tmp_path, monkeypatch):
 
 def test_init_db_olusturur(tmp_db):
     import sqlite3
-    conn = sqlite3.connect(tmp_db.DB_PATH)
+    conn = sqlite3.connect(tmp_db._DB_PATH)
     tables = [r[0] for r in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
     ).fetchall()]
@@ -111,14 +111,23 @@ def test_listele_limit(tmp_db):
 
 @pytest.fixture(scope="module")
 def client():
-    from app import app
-    return TestClient(app, raise_server_exceptions=False)
+    from unittest.mock import AsyncMock, patch
+    mock_redis = AsyncMock()
+    mock_redis.incr = AsyncMock(return_value=1)
+    mock_redis.expire = AsyncMock(return_value=1)
+    mock_arq = AsyncMock()
+    with patch("router.Router"), \
+         patch("app.aioredis.from_url", return_value=mock_redis), \
+         patch("app.create_pool", new=AsyncMock(return_value=mock_arq)):
+        from app import app
+        with TestClient(app, raise_server_exceptions=False) as c:
+            yield c
 
 
 @pytest.fixture()
 def auth_headers():
-    import auth
-    token = auth.olustur_token("test_avukat", "solo_pro")
+    from auth import create_token
+    token = create_token("test_avukat", tier="solo_pro")
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -133,7 +142,7 @@ def test_olay_gonder_401(client):
 
 
 def test_olay_gonder_yeni_dava(client, auth_headers, tmp_path, monkeypatch):
-    monkeypatch.setattr("uyap_aktivite_db.DB_PATH", str(tmp_path / "api_test.db"))
+    monkeypatch.setattr("uyap_aktivite_db._DB_PATH", str(tmp_path / "api_test.db"))
     import uyap_aktivite_db
     uyap_aktivite_db.init_db()
 
@@ -145,14 +154,14 @@ def test_olay_gonder_yeni_dava(client, auth_headers, tmp_path, monkeypatch):
     })
     assert res.status_code == 200
     data = res.json()
-    assert data["basarili"] is True
     assert "aktivite_id" in data
+    assert "mesaj" in data
     # yeni_dava için pipeline başlatılmaz
-    assert data.get("pipeline_job") is None
+    assert data.get("job_id") is None
 
 
 def test_aktiviteler_listele_bos(client, auth_headers, tmp_path, monkeypatch):
-    monkeypatch.setattr("uyap_aktivite_db.DB_PATH", str(tmp_path / "empty.db"))
+    monkeypatch.setattr("uyap_aktivite_db._DB_PATH", str(tmp_path / "empty.db"))
     import uyap_aktivite_db
     uyap_aktivite_db.init_db()
 
@@ -161,6 +170,7 @@ def test_aktiviteler_listele_bos(client, auth_headers, tmp_path, monkeypatch):
     assert res.json()["aktiviteler"] == []
 
 
-def test_durum_endpoint_gecersiz_job(client, auth_headers):
-    res = client.get("/api/uyap/durum/olmayan-job-id", headers=auth_headers)
-    assert res.status_code in (200, 404)
+def test_durum_endpoint_auth_gerekli(client):
+    """Durum endpoint'i — auth olmadan 401 döner."""
+    res = client.get("/api/uyap/durum/olmayan-job-id")
+    assert res.status_code == 401

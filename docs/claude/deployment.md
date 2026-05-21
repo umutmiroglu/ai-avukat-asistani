@@ -1,13 +1,18 @@
 # Jussi — VPS Deployment
 
-## Durum (2026-05-19)
+## Durum (2026-05-21)
 
-**⚠️ VPS SORUNU ÇÖZÜLMEDI** — `jus-api` hâlâ down  
+**⚠️ VPS SORUNU ÇÖZÜLMEDI** — Sunucu firması tarafından düzeltilecek (firma hatası)  
 - jus-redis ✅  
 - jus-worker ✅  
-- jus-api ❌ (son git pull + docker-compose up henüz yapılmadı)
+- jus-api ❌
 
 **Canlı URL:** `https://api.jussi.tr` (şu an erişilemez)
+
+**Deploy edilmeyi bekleyen değişiklikler (git pull + `docker-compose up -d` yeterli, rebuild gerekmez):**
+- RateLimitMiddleware (rate_limit.py)
+- A1 Kazanma Olasılığı (kazanma_db.py, api_kazanma.py + B3/B4 modülleri)
+- K-5 KVKK anonimize düzeltmeleri (5 modül)
 
 **Kurtarma komutu (SSH ile):**
 ```bash

@@ -49,6 +49,8 @@ def test_bos_alan_400_dondurmeli():
 
     # Redis ve ARQ bağlantıları AsyncMock ile taklit edilir (lifespan aclose() await'e ihtiyaç duyar)
     mock_redis = AsyncMock()
+    mock_redis.incr = AsyncMock(return_value=1)   # RateLimitMiddleware int karşılaştırması için
+    mock_redis.expire = AsyncMock(return_value=1)
     mock_arq = AsyncMock()
 
     with patch("router.Router"), \

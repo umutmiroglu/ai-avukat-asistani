@@ -488,7 +488,7 @@ export default function ComputableLawSekmesi() {
 
                     {agac && (
                         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
                                 <div>
                                     <span style={{ fontWeight: 700, color: "var(--gold)", fontSize: "1rem" }}>
                                         {agac.ad || `${agac.kanun} md.${agac.madde}`}
@@ -497,14 +497,32 @@ export default function ComputableLawSekmesi() {
                                         {agac.dugumler.length} düğüm · {agac.sonuclar.length} sonuç
                                     </span>
                                 </div>
-                                <button
-                                    onClick={() => { setEvalAgac(agac); setCevaplar({}); setEvalSonuc(null); setAltSekme("evaluate"); }}
-                                    style={{ padding: "0.45rem 0.9rem", background: "transparent",
-                                             border: "1px solid var(--gold)", borderRadius: 7,
-                                             color: "var(--gold)", fontSize: "0.8rem", cursor: "pointer" }}
-                                >
-                                    Davayı Değerlendir →
-                                </button>
+                                <div style={{ display: "flex", gap: "0.5rem" }}>
+                                    <button
+                                        onClick={() => window.open(`${API}/api/computable-law/agac/${agac.id}/export?format=json`, "_blank")}
+                                        style={{ padding: "0.4rem 0.8rem", background: "transparent",
+                                                 border: "1px solid var(--border-silver)", borderRadius: 7,
+                                                 color: "var(--silver)", fontSize: "0.75rem", cursor: "pointer" }}
+                                    >
+                                        JSON
+                                    </button>
+                                    <button
+                                        onClick={() => window.open(`${API}/api/computable-law/agac/${agac.id}/export?format=yaml`, "_blank")}
+                                        style={{ padding: "0.4rem 0.8rem", background: "transparent",
+                                                 border: "1px solid var(--border-silver)", borderRadius: 7,
+                                                 color: "var(--silver)", fontSize: "0.75rem", cursor: "pointer" }}
+                                    >
+                                        YAML
+                                    </button>
+                                    <button
+                                        onClick={() => { setEvalAgac(agac); setCevaplar({}); setEvalSonuc(null); setAltSekme("evaluate"); }}
+                                        style={{ padding: "0.45rem 0.9rem", background: "transparent",
+                                                 border: "1px solid var(--gold)", borderRadius: 7,
+                                                 color: "var(--gold)", fontSize: "0.8rem", cursor: "pointer" }}
+                                    >
+                                        Davayı Değerlendir →
+                                    </button>
+                                </div>
                             </div>
                             <AgacFlow agac={agac} />
                         </div>
@@ -563,11 +581,25 @@ export default function ComputableLawSekmesi() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                         {secilenAgac ? (
                             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                                <div style={{ fontWeight: 700, color: "var(--gold)", fontSize: "1rem" }}>
-                                    {secilenAgac.ad}
-                                    <span style={{ fontWeight: 400, fontSize: "0.78rem", color: "var(--muted)", marginLeft: 10 }}>
-                                        {secilenAgac.dugumler.length} düğüm · {secilenAgac.sonuclar.length} sonuç
-                                    </span>
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                    <div style={{ fontWeight: 700, color: "var(--gold)", fontSize: "1rem" }}>
+                                        {secilenAgac.ad}
+                                        <span style={{ fontWeight: 400, fontSize: "0.78rem", color: "var(--muted)", marginLeft: 10 }}>
+                                            {secilenAgac.dugumler.length} düğüm · {secilenAgac.sonuclar.length} sonuç
+                                        </span>
+                                    </div>
+                                    <div style={{ display: "flex", gap: "0.4rem" }}>
+                                        <button onClick={() => window.open(`${API}/api/computable-law/agac/${secilenAgac.id}/export?format=json`, "_blank")}
+                                            style={{ fontSize: "0.72rem", background: "transparent", border: "1px solid var(--border-silver)",
+                                                     borderRadius: 5, color: "var(--silver)", padding: "2px 8px", cursor: "pointer" }}>
+                                            JSON
+                                        </button>
+                                        <button onClick={() => window.open(`${API}/api/computable-law/agac/${secilenAgac.id}/export?format=yaml`, "_blank")}
+                                            style={{ fontSize: "0.72rem", background: "transparent", border: "1px solid var(--border-silver)",
+                                                     borderRadius: 5, color: "var(--silver)", padding: "2px 8px", cursor: "pointer" }}>
+                                            YAML
+                                        </button>
+                                    </div>
                                 </div>
                                 <AgacFlow agac={secilenAgac} />
                             </div>
