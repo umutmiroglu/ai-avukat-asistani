@@ -56,8 +56,7 @@ def _auth_kullanici(request: Request) -> str:
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            return payload.get("sub", "")
+            return verify_token(auth_header[7:])
     except Exception:
         pass
     return ""
@@ -74,10 +73,16 @@ async def dna_belge_yukle(
     etiket: str = Form(default=""),
 ):
     """Tek belge yükler, metnini çıkarır, Redis'e kaydeder."""
+    kullanici = _auth_kullanici(request)
+    if not kullanici:
+        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
+
     if not dosya.filename:
         raise HTTPException(status_code=422, detail="Dosya adı boş.")
 
     icerik = await dosya.read()
+    if len(icerik) > 3 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Dosya 3 MB sınırını aşıyor.")
     try:
         metin = _metin_cikart(dosya.filename, icerik)
     except Exception as e:
@@ -162,7 +167,7 @@ async def dna_olustur(girdi: DnaOlusturGirdi, request: Request):
     job_id = str(uuid.uuid4())
 
     try:
-        arq_pool = request.app.state.arq_pool
+        arq_pool = request.app.state.arq
         await arq_pool.enqueue_job(
             "run_pipeline_task",
             job_id=job_id,
