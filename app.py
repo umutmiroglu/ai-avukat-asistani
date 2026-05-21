@@ -60,7 +60,7 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 
 from router import Router
 import kvkk as _kvkk
-from auth import LoginGirdi, check_login, check_blacklist, create_token, require_auth, verify_token, verify_token_tier
+from auth import LoginGirdi, check_login, check_blacklist, create_token, require_auth, require_auth_info, verify_token, verify_token_tier
 from moduller.ictihat_motoru import koleksiyonlar_db as _kdb
 from moduller.dava_kasasi import dava_kasasi_db as _dkdb
 from moduller.dilekce_kontrolu import politika_db as _pdb
@@ -4317,7 +4317,14 @@ HTML_FORM = """<!DOCTYPE html>
       }
     }
 
-    function cikisYap() {
+    async function cikisYap() {
+      const token = getToken();
+      if (token) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token }
+        }).catch(() => {});
+      }
       localStorage.removeItem('jussi_token');
       localStorage.removeItem('jussi_user');
       gosterLoginForm();

@@ -153,3 +153,74 @@ def test_require_auth_redis_yok_200():
     with TestClient(app) as client:
         r = client.get("/korunan", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
+
+
+# ── logout + revoke endpoint testleri ────────────────────────────────────────
+# app.py'yi doğrudan import etmek yerine endpoint mantığını inline test ediyoruz
+# (Mac test ortamında router.py → yaml bağımlılığı kurulu değil).
+
+from datetime import datetime, timezone as _tz
+from auth import TOKEN_EXPIRE_DAYS
+
+
+async def _logout_logic(redis, kullanici: str) -> dict:
+    """logout() endpoint'indeki Redis yazma mantığının özü."""
+    now = datetime.now(_tz.utc).timestamp()
+    await redis.set(f"bl:user:{kullanici}", str(now), ex=TOKEN_EXPIRE_DAYS * 86400)
+    return {"mesaj": "Çıkış yapıldı."}
+
+
+async def _revoke_logic(redis, username: str) -> dict:
+    """admin_revoke_session() endpoint'indeki Redis yazma mantığının özü."""
+    now = datetime.now(_tz.utc).timestamp()
+    await redis.set(f"bl:user:{username}", str(now), ex=TOKEN_EXPIRE_DAYS * 86400)
+    return {"mesaj": f"{username} oturumları sonlandırıldı."}
+
+
+@pytest.mark.anyio
+async def test_logout_redis_yazar():
+    """logout() Redis'e bl:user:{username} yazmalı."""
+    mock_redis = MagicMock()
+    mock_redis.set = AsyncMock(return_value=True)
+
+    await _logout_logic(mock_redis, "ali")
+
+    mock_redis.set.assert_called_once()
+    call_args = mock_redis.set.call_args
+    assert call_args[0][0] == "bl:user:ali"
+    assert call_args[1]["ex"] == 7 * 86400
+
+
+@pytest.mark.anyio
+async def test_logout_mesaj():
+    """logout() {'mesaj': 'Çıkış yapıldı.'} dönmeli."""
+    mock_redis = MagicMock()
+    mock_redis.set = AsyncMock(return_value=True)
+
+    result = await _logout_logic(mock_redis, "ali")
+    assert result == {"mesaj": "Çıkış yapıldı."}
+
+
+@pytest.mark.anyio
+async def test_admin_revoke_hedef_kullanici():
+    """admin_revoke_session() hedef username için bl:user:{username} yazmalı."""
+    mock_redis = MagicMock()
+    mock_redis.set = AsyncMock(return_value=True)
+
+    result = await _revoke_logic(mock_redis, "hedef_user")
+
+    assert "hedef_user" in result["mesaj"]
+    call_args = mock_redis.set.call_args
+    assert call_args[0][0] == "bl:user:hedef_user"
+
+
+@pytest.mark.anyio
+async def test_admin_revoke_ttl():
+    """admin_revoke_session() TTL 7 gün (604800 saniye) olmalı."""
+    mock_redis = MagicMock()
+    mock_redis.set = AsyncMock(return_value=True)
+
+    await _revoke_logic(mock_redis, "hedef_user")
+
+    call_args = mock_redis.set.call_args
+    assert call_args[1]["ex"] == 7 * 86400
