@@ -36,9 +36,9 @@ def _auth():
     return require_auth
 
 
-def _redis():
+def _arq():
     from app import app as _app
-    return _app.state.redis_async
+    return _app.state.arq
 
 
 # ---------------------------------------------------------------------------
@@ -182,7 +182,7 @@ async def ai_insight_baslat(
     veri   = _veri_topla(kullanici)
     prompt = _ai_koc_prompt(veri)
 
-    r = _redis()
+    r = _arq()
     await r.enqueue_job(
         "run_pipeline_task",
         job_id=job_id,
@@ -202,7 +202,7 @@ async def ai_insight_sonuc(
     kullanici: str = Depends(_auth()),
 ):
     """AI koç analizini döner; tamamlandıysa Redis'te önbelleğe alır."""
-    r = _redis()
+    r = _arq()
     veri = await r.hgetall(f"pipe:{job_id}")
 
     if not veri:
@@ -231,7 +231,7 @@ async def son_insight(
     kullanici: str = Depends(_auth()),
 ):
     """Son tamamlanan AI koç analizini Redis önbelleğinden döner."""
-    r = _redis()
+    r = _arq()
     insight = await r.get(f"buro_zeka:{kullanici}:son_insight")
     if not insight:
         return {"insight": None, "mesaj": "Henüz AI analizi yapılmamış."}

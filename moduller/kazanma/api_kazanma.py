@@ -10,7 +10,6 @@ Endpoints:
 """
 
 import json
-import re
 import uuid
 from typing import Optional
 
@@ -30,9 +29,9 @@ def _auth():
     return require_auth
 
 
-def _redis():
+def _arq():
     from app import app as _app
-    return _app.state.redis_async
+    return _app.state.arq
 
 
 # ---------------------------------------------------------------------------
@@ -114,9 +113,12 @@ async def kazanma_analiz_baslat(
 
     prompt = "\n\n".join(prompt_parcalari)
 
-    r = _redis()
-    from arq.jobs import EnqueueJob
-    from tasks.pipeline_tasks import run_pipeline_task
+    r = _arq()
+    await r.setex(
+        f"kazanma_meta:{job_id}",
+        86400,
+        json.dumps({"dava_ozeti": dava_ozeti[:500], "dava_turu": girdi.dava_turu}, ensure_ascii=False),
+    )
     await r.enqueue_job(
         "run_pipeline_task",
         job_id=job_id,
@@ -138,7 +140,7 @@ async def kazanma_sonuc_getir(
     """Pipeline sonucunu döner. Tamamlandıysa DB'ye tahmin kaydeder."""
     import kazanma_db as _kdb
 
-    r = _redis()
+    r = _arq()
     veri = await r.hgetall(f"pipe:{job_id}")
 
     if not veri:
@@ -160,22 +162,20 @@ async def kazanma_sonuc_getir(
 
     analiz = _json_dogrula(sonuc_json)
 
-    # Dava özetini Redis'ten yeniden çekemeyiz — job_id'nin meta'sında yok.
-    # Kaydetmek için /api/kazanma/kaydet endpoint kullanılabilir ya da ilk analiz sırasında meta saklanabilir.
-    # Basit çözüm: sonuç ilk kez çekildiğinde DB'ye kaydet (idempotent UUID kullanarak).
-    _kdb.init_db()
-    mevcut = _kdb.tahmin_getir(job_id)
-    if mevcut is None:
+    # Duplicate kayıt önleme: Redis marker ile idempotent kayıt.
+    kayit_key = f"kazanma_saved:{job_id}"
+    zaten_kaydedildi = await r.get(kayit_key)
+    if not zaten_kaydedildi:
+        _kdb.init_db()
+        meta_ham = await r.get(f"kazanma_meta:{job_id}")
+        meta = json.loads(meta_ham) if meta_ham else {}
         _kdb.tahmin_kaydet(
             kullanici=kullanici,
-            dava_ozeti=veri.get("prompt_preview", "")[:500] or "(dava özeti)",
-            dava_turu="",
+            dava_ozeti=meta.get("dava_ozeti", "(dava özeti)"),
+            dava_turu=meta.get("dava_turu", ""),
             **analiz,
         )
-        # job_id'yi DB primary key olarak kullanamıyoruz (UUID farklı)
-        # tahmin_kaydet yeni UUID üretir — job_id eşleşmez
-        # Basit çözüm: job_id'yi Redis'e ilk analiz sırasında de meta olarak kaydet
-        # Şimdilik sonuç payload olarak dönelim, DB kaydı /kaydet endpoint'iyle yapılır
+        await r.setex(kayit_key, 86400 * 7, "1")
 
     return {
         "durum": "tamamlandi",
