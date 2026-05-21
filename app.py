@@ -37,7 +37,7 @@ import pathlib
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 # --- Ortam Kurulumu -------------------------------------------------------
@@ -89,6 +89,15 @@ try:
 except Exception:
     ICTIHAT_MEVCUT = False
 
+from moduller.ceviri.api_ceviri import router as ceviri_router
+from moduller.toplanti.api_toplanti import router as toplanti_router
+from moduller.risk_skoru.api_risk import router as risk_skoru_router
+from moduller.celiski.api_celiski import router as celiski_router
+from moduller.adversarial.api_adversarial import router as adversarial_router
+from moduller.arabuluculuk_koc.api_arabuluculuk_koc import router as arb_koc_router
+from moduller.mevzuat_zeka.api_mevzuat_zeka import router as mevzuat_zeka_router
+from moduller.skills.api_skills import router as skills_router
+
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
 REDIS_HOST     = os.getenv("REDIS_HOST", "localhost")
@@ -120,6 +129,9 @@ async def lifespan(app: FastAPI):
     _fdb.init_db()
     _bpdb.init_db()
     _radar_db.init_db()
+    import skills_db as _skills_db; _skills_db.init_db()
+    import toplanti_db as _toplanti_db; _toplanti_db.init_db()
+    import muvekkil_rapor_db as _mrdb_init; _mrdb_init.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     try:
         _redis_url = (
@@ -284,6 +296,16 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+app.include_router(ceviri_router)
+app.include_router(toplanti_router)
+app.include_router(risk_skoru_router)
+app.include_router(celiski_router)
+app.include_router(adversarial_router)
+app.include_router(arb_koc_router)
+app.include_router(mevzuat_zeka_router)
+app.include_router(skills_router)
 
 
 async def _job_oku(r, job_id: str) -> Optional[dict]:
@@ -725,6 +747,119 @@ async def paddle_webhook(request: Request):
     body = json.loads(raw_body)
     sonuc = _paddle.handle_event(body)
     return {"ok": True, "sonuc": sonuc}
+
+
+# ---------------------------------------------------------------------------
+# Pipeline API — yeni modüller (risk, analiz, simülasyon)
+# ---------------------------------------------------------------------------
+
+class PipelineGirdi(BaseModel):
+    task_type: str      # "analiz" | "risk" | "simulasyon"
+    prompt: str
+    context: str = ""
+    output_format: str = "markdown"  # "markdown" | "prose" | "json"
+
+
+@app.post("/api/pipeline", status_code=202)
+async def pipeline_baslat(
+    girdi: PipelineGirdi,
+    request: Request,
+    kullanici: str = Depends(require_auth),
+):
+    """Pipeline görevi kuyruğa alır, job_id döner."""
+    job_id = str(uuid.uuid4())
+    r = request.app.state.redis
+
+    # İlk durumu hemen yaz (SSE bağlantısı job_id alınca başlayabilir)
+    await r.hset(
+        f"pipe:{job_id}",
+        mapping={
+            "durum": "isleniyor",
+            "task_type": girdi.task_type,
+            "kullanici": kullanici,
+            "baslangic": datetime.now(timezone.utc).isoformat(),
+            "sonuc": "", "hata": "",
+        },
+    )
+    await r.expire(f"pipe:{job_id}", 86400 * 7)
+
+    arq_pool = request.app.state.arq
+    await arq_pool.enqueue_job(
+        "run_pipeline_task",
+        job_id,
+        girdi.task_type,
+        girdi.prompt,
+        girdi.context,
+        kullanici,
+        girdi.output_format,
+    )
+    return {"job_id": job_id, "durum": "isleniyor"}
+
+
+@app.get("/api/pipeline/{job_id}/events")
+async def pipeline_events(
+    job_id: str,
+    request: Request,
+    token: Optional[str] = None,
+):
+    """SSE — pipe:{job_id}:adimlar listesini dinler."""
+    raw_token = token
+    if raw_token is None:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            raw_token = auth_header[7:]
+    if raw_token is None:
+        raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
+    verify_token(raw_token)
+
+    r = request.app.state.redis
+
+    async def generator():
+        gonderilen = 0
+        while True:
+            if await request.is_disconnected():
+                return
+
+            adimlar = await r.lrange(f"pipe:{job_id}:adimlar", gonderilen, -1)
+            for adim in adimlar:
+                yield {"event": "adim", "data": adim}
+                gonderilen += 1
+
+            durum = await r.hget(f"pipe:{job_id}", "durum")
+            if durum is None:
+                yield {"event": "hata", "data": "Görev bulunamadı"}
+                return
+            if durum != "isleniyor":
+                yield {"event": "bitti", "data": durum}
+                return
+
+            await asyncio.sleep(1)
+
+    return EventSourceResponse(generator())
+
+
+@app.get("/api/pipeline/{job_id}")
+async def pipeline_sonuc(
+    job_id: str,
+    request: Request,
+    _: str = Depends(require_auth),
+):
+    """Pipeline görev sonucunu döner."""
+    r = request.app.state.redis
+    data = await r.hgetall(f"pipe:{job_id}")
+    if not data:
+        return JSONResponse(status_code=404, content={"hata": "Görev bulunamadı."})
+    return {
+        "job_id":    job_id,
+        "durum":     data.get("durum", ""),
+        "task_type": data.get("task_type", ""),
+        "sonuc":     data.get("sonuc", ""),
+        "reasoning": data.get("reasoning", ""),
+        "model":     data.get("model", ""),
+        "duration_total": data.get("duration_total", ""),
+        "hata":      data.get("hata", ""),
+        "bitis":     data.get("bitis", ""),
+    }
 
 
 @app.get("/health")
@@ -2534,6 +2669,141 @@ def uslup_uygula(girdi: UslupUygulaGirdi, _: str = Depends(require_auth)):
     return {"yeni_metin": yeni, "profil_ozet": profil["ozet"]}
 
 
+# ── B9: Yazım DNA'sı — Derin Üslup Profili ─────────────────────────────────────
+
+_DERIN_USLUP_SISTEM = """\
+Sen Türk hukuki yazım analistisın. Sana dilekçe örnekleri verilecek.
+Bu örneklerden derin üslup DNA'sı çıkar.
+
+YALNIZCA şu JSON formatında yanıt ver:
+{
+  "arguman_sirasi": "kanun→içtihat→talep | içtihat→kanun→talep | talep→kanun→içtihat | diger",
+  "atif_tercihi": "Yargıtay HGK | Yargıtay X.HD | Danıştay | karışık | yok",
+  "paragraf_uzunlugu": "kısa (<5 cümle) | orta (5-10 cümle) | uzun (>10 cümle)",
+  "cumle_tercihi": "kısa (<15 kelime) | orta (15-25 kelime) | uzun (>25 kelime)",
+  "kapanış_kalıpları": ["tipik kapanış kalıbı 1", "tipik kapanış kalıbı 2"],
+  "ton": "resmi-soğuk | resmi-ılımlı | iddialı | sade",
+  "baslık_stili": "büyük harf + numara | küçük harf + tire | başlıksız | diger",
+  "tekrarlanan_ifadeler": ["sık kullanılan hukuki ifade 1", "ifade 2"],
+  "uslup_ozeti": "2 cümlelik DNA özeti"
+}
+Her alan için örneklerden somut kanıta dayan. Tahmin etme."""
+
+_UYUM_SKORU_SISTEM = """\
+Sen Türk hukuki yazım analistisın. Sana bir üslup profili ve değerlendirilecek metin verilecek.
+Metnin profille ne kadar uyumlu olduğunu 0-100 arası puanla.
+
+YALNIZCA şu JSON formatında yanıt ver:
+{
+  "skor": 75,
+  "uyumlu_ozellikler": ["Madde 1: cümle uzunluğu uyuyor", "Madde 2: ..."],
+  "uyumsuz_ozellikler": ["Madde 1: argüman sırası farklı", "Madde 2: ..."],
+  "genel_yorum": "2 cümlelik yorum"
+}"""
+
+
+class UslupUyumGirdi(BaseModel):
+    metin: str = Field(..., min_length=50)
+
+
+@app.post("/api/uslup/derin-analiz")
+def uslup_derin_analiz(_: str = Depends(require_auth)):
+    """B9: Yüklü örneklerden derin üslup DNA'sı çıkarır ve profile kaydeder."""
+    import litellm
+
+    metinler = _udb.ornek_metinleri()
+    if len(metinler) < 2:
+        raise HTTPException(400, "En az 2 örnek dilekçe gereklidir.")
+
+    birlesik = "\n\n---\n\n".join(
+        f"ÖRNEK {i+1}:\n{m[:3000]}" for i, m in enumerate(metinler)
+    )
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _DERIN_USLUP_SISTEM},
+                {"role": "user",   "content": f"Aşağıdaki dilekçe örneklerinden derin üslup DNA'sı çıkar:\n\n{birlesik}"},
+            ],
+            temperature=0.15,
+            max_tokens=800,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip().startswith("```") else satirlar[1:])
+
+    try:
+        metrik = _json.loads(cevap)
+    except Exception as e:
+        raise HTTPException(500, f"LLM geçerli JSON döndürmedi: {e}")
+
+    guncellendi = _udb.derin_metrik_guncelle(metrik)
+    if not guncellendi:
+        raise HTTPException(404, "Önce üslup profili oluşturun.")
+
+    # Evrim takibi için snapshot al
+    profil = _udb.profil_getir()
+    if profil:
+        _udb.metrik_snapshot_kaydet(profil.get("ozet", ""), metrik)
+
+    return {"derin_metrik": metrik}
+
+
+@app.post("/api/uslup/uyum-skoru")
+def uslup_uyum_skoru(girdi: UslupUyumGirdi, _: str = Depends(require_auth)):
+    """B9: Verilen metni mevcut üslup profiline göre puanlar (0-100)."""
+    import litellm
+
+    profil = _udb.profil_getir()
+    if not profil:
+        raise HTTPException(404, "Üslup profili bulunamadı.")
+
+    profil_ozet = (
+        f"Özellikler: {', '.join(profil['ozellikler'])}\n"
+        f"Talimat: {profil['talimat']}\n"
+        f"Derin DNA: {_json.dumps(profil.get('derin_metrik', {}), ensure_ascii=False)}"
+    )
+
+    try:
+        yanit = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[
+                {"role": "system", "content": _UYUM_SKORU_SISTEM},
+                {"role": "user",   "content": (
+                    f"Üslup Profili:\n{profil_ozet}\n\n"
+                    f"Değerlendirilecek Metin:\n{girdi.metin[:4000]}"
+                )},
+            ],
+            temperature=0.1,
+            max_tokens=500,
+        )
+        cevap = yanit.choices[0].message.content.strip()
+    except Exception as e:
+        raise HTTPException(502, f"LLM hatası: {e}")
+
+    if cevap.startswith("```"):
+        satirlar = cevap.split("\n")
+        cevap = "\n".join(satirlar[1:-1] if satirlar[-1].strip().startswith("```") else satirlar[1:])
+
+    try:
+        sonuc = _json.loads(cevap)
+    except Exception:
+        raise HTTPException(500, "Skor hesaplanamadı.")
+
+    return sonuc
+
+
+@app.get("/api/uslup/metrik-gecmisi")
+def uslup_metrik_gecmisi(_: str = Depends(require_auth)):
+    """B9: Üslup evrimini izlemek için metrik snapshot geçmişini döndürür."""
+    return _udb.metrik_gecmisi()
+
+
 @app.get("/api/mevzuat/madde")
 def mevzuat_madde(kanun: str, madde: int, _: str = Depends(require_auth)):
     """Kanun maddesi bilgisi: ad, mevzuat.gov.tr linki, TKHK için ChromaDB metni."""
@@ -2813,6 +3083,166 @@ def zamanasimi_ics(
         media_type="text/calendar",
         headers={"Content-Disposition": f'attachment; filename="{dosya_adi}"'},
     )
+
+
+# ─── Dava Ekonomisi: Adalet Maliyeti Raporu + Müvekkil Paylaşım ──────────────
+
+import muvekkil_rapor_db as _mrdb
+
+class AdaletMaliyetiGirdi(BaseModel):
+    talep: float
+    sure_yil: float
+    yasal_faiz: float = 9.0
+
+class RaporPaylasiGirdi(BaseModel):
+    rapor_metni: str
+    hesaplamalar: dict
+    muvekkil: str = ""
+    gecerlilik_gun: int = 30
+
+class RaporDevreDisiGirdi(BaseModel):
+    link_id: str
+
+
+@app.post("/api/dava-ekonomisi/rapor")
+def adalet_maliyeti_raporu(
+    girdi: AdaletMaliyetiGirdi,
+    _: str = Depends(require_auth),
+):
+    """B7: Adalet Maliyeti Raporu — deterministik hesap + Llama özet."""
+    from moduller.dava_ekonomisi.rapor_uretici import hesapla, rapor_olustur
+    from moduller.dava_ekonomisi.veri_getirici import tum_oranlari_getir
+    piyasa = tum_oranlari_getir()
+    hesap  = hesapla(girdi.talep, girdi.sure_yil, girdi.yasal_faiz, piyasa["veriler"])
+    sonuc  = rapor_olustur(hesap)
+    if not sonuc["ok"]:
+        raise HTTPException(502, sonuc["hata"])
+    return {"rapor": sonuc["rapor"], "hesaplamalar": hesap, "piyasa_hatalari": piyasa.get("hatalar", {})}
+
+
+@app.post("/api/dava-ekonomisi/paylas", status_code=201)
+def ekonomi_paylas(
+    girdi: RaporPaylasiGirdi,
+    kullanici: str = Depends(require_auth),
+):
+    """B7: Müvekkile paylaşılabilir link oluştur."""
+    link_id = str(uuid.uuid4())
+    olusturma = datetime.now(timezone.utc).isoformat()
+    _mrdb.rapor_kaydet(
+        link_id=link_id,
+        avukat_id=kullanici,
+        muvekkil=girdi.muvekkil,
+        rapor_metni=girdi.rapor_metni,
+        hesaplamalar=girdi.hesaplamalar,
+        olusturma=olusturma,
+        gecerlilik_gun=girdi.gecerlilik_gun,
+    )
+    return {"link_id": link_id, "link": f"/rapor/{link_id}", "gecerlilik_gun": girdi.gecerlilik_gun}
+
+
+@app.get("/api/dava-ekonomisi/raporlar")
+def ekonomi_raporlar(kullanici: str = Depends(require_auth)):
+    """B7: Avukatın paylaştığı raporları listele."""
+    return {"raporlar": _mrdb.avukat_raporlari(kullanici)}
+
+
+@app.post("/api/dava-ekonomisi/devre-disi")
+def ekonomi_devre_disi(girdi: RaporDevreDisiGirdi, kullanici: str = Depends(require_auth)):
+    """B7: Paylaşılan rapor linkini devre dışı bırak."""
+    if not _mrdb.rapor_devre_disi(girdi.link_id, kullanici):
+        raise HTTPException(404, "Rapor bulunamadı.")
+    return {"durum": "devre_disi"}
+
+
+@app.get("/rapor/{link_id}", response_class=HTMLResponse)
+def muvekkil_rapor_goruntule(link_id: str):
+    """B7: Müvekkil portalı — kimlik doğrulama gerektirmez, link tokenı yeterli."""
+    from datetime import date as _date
+    rapor = _mrdb.rapor_bul(link_id)
+    if not rapor:
+        return HTMLResponse("<h2>Rapor bulunamadı.</h2>", status_code=404)
+    if not rapor["aktif"]:
+        return HTMLResponse("<h2>Bu link devre dışı bırakılmıştır.</h2>", status_code=410)
+
+    # Geçerlilik kontrolü
+    try:
+        olusturma_tarihi = _date.fromisoformat(rapor["olusturma"][:10])
+        from datetime import timedelta
+        son_tarih = olusturma_tarihi + timedelta(days=rapor["gecerlilik_gun"])
+        if _date.today() > son_tarih:
+            return HTMLResponse("<h2>Bu linkin geçerlilik süresi dolmuştur.</h2>", status_code=410)
+    except Exception:
+        pass
+
+    goruntulenme = _mrdb.rapor_goruntulenme_artir(link_id)
+
+    h = rapor["hesaplamalar"]
+    def fmt(v): return f"₺{v:,.2f}".replace(",", ".")
+
+    rapor_html = rapor["rapor_metni"].replace("\n", "<br>")
+    muvekkil_adi = rapor["muvekkil"] or "Değerli Müvekkil"
+    tarih_str = rapor["olusturma"][:10]
+
+    html = f"""<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jussi — Dava Ekonomisi Raporu</title>
+<style>
+  *{{box-sizing:border-box;margin:0;padding:0}}
+  body{{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#ede8df;min-height:100vh;padding:1.5rem 1rem}}
+  .shell{{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem}}
+  header{{border-bottom:1px solid rgba(212,175,55,.3);padding-bottom:1rem}}
+  .wordmark{{font-size:1.4rem;font-weight:700;color:#d4af37;letter-spacing:.1em}}
+  .tagline{{font-size:.75rem;color:#6b7280;margin-top:.15rem}}
+  .card{{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:1.25rem}}
+  .card-gold{{border-color:rgba(212,175,55,.4)}}
+  h2{{font-size:1.05rem;font-weight:600;color:#ede8df;margin-bottom:1rem}}
+  .metric{{display:flex;justify-content:space-between;align-items:center;padding:.45rem 0;border-bottom:1px solid #21262d}}
+  .metric:last-child{{border-bottom:none}}
+  .metric-label{{font-size:.8rem;color:#8b949e}}
+  .metric-value{{font-size:.88rem;font-weight:600;color:#ede8df}}
+  .metric-value.gold{{color:#d4af37;font-size:1rem}}
+  .rapor{{font-size:.85rem;line-height:1.8;color:#ede8df}}
+  footer{{text-align:center;font-size:.72rem;color:#6b7280;padding:.75rem 0;border-top:1px solid #21262d}}
+  @media(max-width:480px){{body{{padding:.75rem .5rem}}}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="wordmark">JUSSI</div>
+    <div class="tagline">Hukuk AI · Dava Ekonomisi Raporu · {tarih_str}</div>
+  </header>
+
+  <div class="card">
+    <p style="font-size:.82rem;color:#8b949e">Sayın <strong style="color:#ede8df">{muvekkil_adi}</strong>,<br>
+    aşağıda davanızın finansal analizi yer almaktadır.</p>
+  </div>
+
+  <div class="card card-gold">
+    <h2>Temel Göstergeler</h2>
+    <div class="metric"><span class="metric-label">Talep Edilen Tutar</span><span class="metric-value">{fmt(h.get('talep',0))}</span></div>
+    <div class="metric"><span class="metric-label">Tahmini Dava Süresi</span><span class="metric-value">{h.get('sure_yil',0)} yıl</span></div>
+    <div class="metric"><span class="metric-label">Faizli Nominal Değer</span><span class="metric-value gold">{fmt(h.get('nominal_deger',0))}</span></div>
+    <div class="metric"><span class="metric-label">Enflasyon Düşürülmüş Değer</span><span class="metric-value">{fmt(h.get('reel_deger',0))}</span></div>
+    <div class="metric"><span class="metric-label">Alım Gücü Kaybı</span><span class="metric-value">%{h.get('alim_gucu_kaybi_yuzde',0):.1f}</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Analist Raporu</h2>
+    <div class="rapor">{rapor_html}</div>
+  </div>
+
+  <footer>
+    Bu rapor Jussi AI Hukuk Asistanı tarafından oluşturulmuştur.<br>
+    Yatırım tavsiyesi değildir. Hukuki kararlarınız için avukatınızla görüşün.
+  </footer>
+</div>
+</body>
+</html>"""
+    return HTMLResponse(html)
 
 
 @app.post("/api/tercume")

@@ -153,3 +153,7 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 ## Roadmap & Tamamlanan Özellikler
 
 @docs/claude/roadmap.md
+
+## 18 Özellik Geliştirme Planı
+
+@docs/claude/jussi-feature-plan.md

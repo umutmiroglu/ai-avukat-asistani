@@ -18,6 +18,13 @@ import ArabuluculukSekmesi from "./ArabuluculukSekmesi";
 import FinansSekmesi from "./FinansSekmesi";
 import IcraSekmesi from "./IcraSekmesi";
 import RadarSekmesi from "./RadarSekmesi";
+import CeviriSekmesi from "./CeviriSekmesi";
+import VideoKonferansSekmesi from "./VideoKonferansSekmesi";
+import RiskSkoruSekmesi from "./RiskSkoruSekmesi";
+import CeliskiSekmesi from "./CeliskiSekmesi";
+import AdversarialSekmesi from "./AdversarialSekmesi";
+import ArabuluculukKocSekmesi from "./ArabuluculukKocSekmesi";
+import SkillsSekmesi from "./SkillsSekmesi";
 import TourOverlay from "./TourOverlay";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
@@ -62,6 +69,13 @@ const Icons = {
     ),
     Arabuluculuk: () => ico(["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"]),
     Radar:    () => ico(["M1 6l11 6 11-6", "M1 12l11 6 11-6"]),
+    Ceviri:   () => ico(["M5 8l4 4-4 4", "M11 12h8", "M21 5c0 7.18-5.82 13-13 13H3"]),
+    Video:    () => ico(["M23 7l-7 5 7 5V7z", "M1 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V5z"]),
+    Risk:     () => ico(["M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z", "M12 9v4", "M12 17h.01"]),
+    Celiski:     () => ico(["M18 6L6 18", "M6 6l12 12"]),
+    Adversarial:    () => ico(["M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z", "M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z", "M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z", "M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z", "M14 14.5V16h-4v-1.5", "M10 9.5V8h4v1.5"]),
+    ArbKoc:         () => ico(["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"]),
+    Skills:         () => ico(["M13 2L3 14h9l-1 8 10-12h-9l1-8z"]),
     Icra:     () => (
         <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/>
@@ -95,12 +109,20 @@ const SEKMELER = [
     { id: "kontrol",  label: "Kontrol",  Icon: Icons.Kontrol,  aciklama: "HMK prosedürel ve stratejik denetim"           },
     { id: "arabuluculuk", label: "Arabuluculuk", Icon: Icons.Arabuluculuk, aciklama: "Zorunlu arabuluculuk başvurusu ve müzakere stratejisi" },
     { id: "icra",     label: "İcra Takip", Icon: Icons.Icra,  aciklama: "İİK md.58 uyumlu icra takip talebi ve haciz talepnamesi" },
-    { id: "radar",    label: "Mevzuat Radar", Icon: Icons.Radar, aciklama: "Kanun değişikliklerini takip et, etki analizi al" },
+    { id: "radar",    label: "Mevzuat Radar", Icon: Icons.Radar,   aciklama: "Kanun değişikliklerini takip et, etki analizi al" },
+    { id: "ceviri",   label: "Çeviri",       Icon: Icons.Ceviri, aciklama: "Hukuki belgeleri 12 dilde çevir, Word olarak indir" },
+    { id: "video",    label: "Video Görüşme", Icon: Icons.Video,  aciklama: "Müvekkille güvenli video konferans — link paylaş, katıl" },
+    { id: "risk",     label: "Risk Analizi", Icon: Icons.Risk,   aciklama: "Sözleşme maddelerini TBK/TTK/TKHK'ya göre tarayın" },
+    { id: "celiski",     label: "Çelişki",    Icon: Icons.Celiski,     aciklama: "Belgeler arası tarih, miktar ve ifade çelişkilerini bul" },
+    { id: "adversarial", label: "Simülatör",  Icon: Icons.Adversarial, aciklama: "Karşı taraf itirazlarını öngör — duruşma öncesi hazırlık" },
+    { id: "arbkoc",      label: "Arabuluculuk Koç", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesapla, müzakere stratejisi al ve simüle et" },
+    { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
+
 type KontrolSekme = "politika" | "uslup";
 
 function KontrolHub() {
@@ -246,6 +268,13 @@ export default function Dashboard() {
                         {aktifSekme === "arabuluculuk" && <ArabuluculukSekmesi />}
                         {aktifSekme === "icra"      && <IcraSekmesi />}
                         {aktifSekme === "radar"     && <RadarSekmesi />}
+                        {aktifSekme === "ceviri"   && <CeviriSekmesi />}
+                        {aktifSekme === "video"    && <VideoKonferansSekmesi />}
+                        {aktifSekme === "risk"     && <RiskSkoruSekmesi />}
+                        {aktifSekme === "celiski"      && <CeliskiSekmesi />}
+                        {aktifSekme === "adversarial"  && <AdversarialSekmesi />}
+                        {aktifSekme === "arbkoc"       && <ArabuluculukKocSekmesi />}
+                        {aktifSekme === "skills"       && <SkillsSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>

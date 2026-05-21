@@ -1,9 +1,11 @@
 /**
- * UslupSekmesi.tsx — C22: Bespoke AI / Üslup Öğrenme
+ * UslupSekmesi.tsx — C22 + B9: Bespoke AI / Üslup Öğrenme + Yazım DNA'sı
  *
  * 1. Örnek dilekçe yükle (PDF veya metin yapıştır)
  * 2. "Profil Oluştur" → LLM üslup profili çıkarır
- * 3. Profil DilekceSekmesi'nde "🎭 Üslup" butonu ile uygulanır
+ * 3. "Derin DNA Çıkar" → argüman sırası, atıf tercihi, ton vb.
+ * 4. "Uyum Kontrolü" → yeni metin profile karşı 0-100 puanlanır
+ * 5. Profil DilekceSekmesi'nde "🎭 Üslup" butonu ile uygulanır
  */
 import { useEffect, useRef, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
@@ -14,11 +16,31 @@ import { useToast } from "./Toast";
 interface Ornek { id: string; baslik: string; metin_uzunlugu: number; eklenme: string; }
 
 interface Profil {
-    id:          string;
-    ozet:        string;
-    ozellikler:  string[];
-    talimat:     string;
-    olusturuldu: string;
+    id:           string;
+    ozet:         string;
+    ozellikler:   string[];
+    talimat:      string;
+    derin_metrik: DerinMetrik | null;
+    olusturuldu:  string;
+}
+
+interface DerinMetrik {
+    arguman_sirasi:       string;
+    atif_tercihi:         string;
+    paragraf_uzunlugu:    string;
+    cumle_tercihi:        string;
+    kapanış_kalıpları:    string[];
+    ton:                  string;
+    baslık_stili:         string;
+    tekrarlanan_ifadeler: string[];
+    uslup_ozeti:          string;
+}
+
+interface UyumSonucu {
+    skor:                 number;
+    uyumlu_ozellikler:    string[];
+    uyumsuz_ozellikler:   string[];
+    genel_yorum:          string;
 }
 
 // ── Yardımcı ────────────────────────────────────────────────────────────────
@@ -27,11 +49,18 @@ const INP: React.CSSProperties = {
     width: "100%", background: "var(--bg)", border: "1px solid var(--border)",
     borderRadius: "6px", color: "var(--text)", fontSize: "0.875rem",
     padding: "0.55rem 0.75rem", outline: "none", fontFamily: "Georgia, serif",
+    boxSizing: "border-box",
 };
 
 function kbFormat(n: number) {
     if (n < 1024) return `${n} karakter`;
     return `${(n / 1024).toFixed(1)} KB`;
+}
+
+function skorRengi(skor: number) {
+    if (skor >= 80) return "#4ade80";
+    if (skor >= 60) return "#facc15";
+    return "#f87171";
 }
 
 // ── Bileşen ─────────────────────────────────────────────────────────────────
@@ -40,11 +69,11 @@ export default function UslupSekmesi() {
     const { token } = useAuth();
     const { showToast, ToastContainer } = useToast();
 
-    const [ornekler,       setOrnekler]       = useState<Ornek[]>([]);
-    const [profil,         setProfil]         = useState<Profil | null>(null);
-    const [yukleniyor,     setYukleniyor]     = useState(true);
-    const [profilYukleniyor, setProfilYukleniyor] = useState(false);
-    const [siliniyor,      setSiliniyor]      = useState<string | null>(null);
+    const [ornekler,          setOrnekler]          = useState<Ornek[]>([]);
+    const [profil,            setProfil]            = useState<Profil | null>(null);
+    const [yukleniyor,        setYukleniyor]        = useState(true);
+    const [profilYukleniyor,  setProfilYukleniyor]  = useState(false);
+    const [siliniyor,         setSiliniyor]         = useState<string | null>(null);
 
     // Metin yapıştırma formu
     const [yapistirAcik,  setYapistirAcik]  = useState(false);
@@ -56,6 +85,18 @@ export default function UslupSekmesi() {
     // PDF yükleme
     const dosyaRef = useRef<HTMLInputElement>(null);
     const [dosyaYukleniyor, setDosyaYukleniyor] = useState(false);
+
+    // B9 — Derin Analiz
+    const [derinYukleniyor, setDerinYukleniyor] = useState(false);
+
+    // B9 — Uyum Skoru
+    const [uyumMetin,      setUyumMetin]      = useState("");
+    const [uyumYukleniyor, setUyumYukleniyor] = useState(false);
+    const [uyumSonucu,     setUyumSonucu]     = useState<UyumSonucu | null>(null);
+    const [uyumHata,       setUyumHata]       = useState<string | null>(null);
+
+    // Aktif alt sekme
+    const [altSekme, setAltSekme] = useState<"ornekler" | "dna" | "uyum">("ornekler");
 
     useEffect(() => { veriYukle(); }, []);
 
@@ -151,23 +192,61 @@ export default function UslupSekmesi() {
         setProfil(null);
     }
 
+    async function derinAnalizCalistir() {
+        if (derinYukleniyor) return;
+        setDerinYukleniyor(true);
+        try {
+            const res = await fetch(`${API_BASE}/api/uslup/derin-analiz`, {
+                method: "POST", headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error((err as { detail?: string }).detail ?? "Derin analiz başarısız.");
+            }
+            const veri = await res.json();
+            // Profil state'ini güncelle
+            setProfil(p => p ? { ...p, derin_metrik: veri.derin_metrik } : p);
+        } catch (e) { alert(e instanceof Error ? e.message : "Hata."); }
+        finally { setDerinYukleniyor(false); }
+    }
+
+    async function uyumSkoru() {
+        if (!uyumMetin.trim() || uyumYukleniyor) return;
+        setUyumYukleniyor(true); setUyumSonucu(null); setUyumHata(null);
+        try {
+            const res = await fetch(`${API_BASE}/api/uslup/uyum-skoru`, {
+                method:  "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body:    JSON.stringify({ metin: uyumMetin }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error((err as { detail?: string }).detail ?? "Uyum skoru alınamadı.");
+            }
+            setUyumSonucu(await res.json());
+        } catch (e) { setUyumHata(e instanceof Error ? e.message : "Hata."); }
+        finally { setUyumYukleniyor(false); }
+    }
+
     // ── Render ──────────────────────────────────────────────────────────────
 
     if (yukleniyor) {
         return <p style={{ fontSize: "0.82rem", color: "var(--muted)", padding: "1rem" }}>Yükleniyor…</p>;
     }
 
+    const dm = profil?.derin_metrik;
+
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
 
-            {/* Mevcut profil */}
+            {/* Aktif profil özeti */}
             {profil && (
                 <div style={{
                     background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.35)",
                     borderRadius: "8px", padding: "0.875rem",
                 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                        <div>
+                        <div style={{ flex: 1 }}>
                             <p style={{ fontSize: "0.75rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.3rem" }}>
                                 Aktif Üslup Profili
                             </p>
@@ -178,7 +257,7 @@ export default function UslupSekmesi() {
                         <button
                             onClick={profilSil}
                             title="Profili sıfırla"
-                            style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "0.75rem", cursor: "pointer", flexShrink: 0 }}
+                            style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "0.75rem", cursor: "pointer", flexShrink: 0, marginLeft: "0.75rem" }}
                         >
                             Sıfırla
                         </button>
@@ -197,137 +276,368 @@ export default function UslupSekmesi() {
                 </div>
             )}
 
-            {/* Örnek listesi + ekleme */}
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden" }}>
-
-                <div style={{
-                    display: "flex", justifyContent: "space-between", alignItems: "center",
-                    padding: "0.65rem 0.875rem", borderBottom: "1px solid var(--border)",
-                }}>
-                    <span style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                        Örnek Dilekçeler ({ornekler.length})
-                    </span>
-                    <div style={{ display: "flex", gap: "0.4rem" }}>
+            {/* Alt sekme navigasyonu */}
+            <div style={{ display: "flex", gap: "0.25rem", borderBottom: "1px solid var(--border)", paddingBottom: "0" }}>
+                {(["ornekler", "dna", "uyum"] as const).map(s => {
+                    const labels = { ornekler: "📂 Örnekler", dna: "🧬 Derin DNA", uyum: "📊 Uyum Kontrolü" };
+                    return (
                         <button
-                            onClick={() => dosyaRef.current?.click()}
-                            disabled={dosyaYukleniyor}
+                            key={s}
+                            onClick={() => setAltSekme(s)}
                             style={{
-                                padding: "0.25rem 0.7rem", fontSize: "0.75rem", cursor: "pointer",
-                                background: "transparent", border: "1px solid var(--border)", borderRadius: "4px",
-                                color: "var(--muted)", opacity: dosyaYukleniyor ? 0.5 : 1,
+                                padding: "0.4rem 0.875rem", fontSize: "0.78rem", cursor: "pointer",
+                                border: "none", borderBottom: altSekme === s ? "2px solid var(--gold)" : "2px solid transparent",
+                                background: "transparent",
+                                color: altSekme === s ? "var(--gold)" : "var(--muted)",
+                                fontWeight: altSekme === s ? 600 : 400,
                             }}
                         >
-                            {dosyaYukleniyor ? "Yükleniyor…" : "📄 PDF Yükle"}
+                            {labels[s]}
                         </button>
-                        <input ref={dosyaRef} type="file" accept=".pdf,.txt" style={{ display: "none" }} onChange={pdfYukle} />
-                        <button
-                            onClick={() => { setYapistirAcik(a => !a); setFormHata(null); }}
-                            style={{
-                                padding: "0.25rem 0.7rem", fontSize: "0.75rem", cursor: "pointer",
-                                background: yapistirAcik ? "rgba(201,168,76,0.15)" : "transparent",
-                                border: `1px solid ${yapistirAcik ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
-                                borderRadius: "4px",
-                                color: yapistirAcik ? "var(--gold)" : "var(--muted)",
-                            }}
-                        >
-                            {yapistirAcik ? "✕ İptal" : "✏ Metin Yapıştır"}
-                        </button>
-                    </div>
-                </div>
+                    );
+                })}
+            </div>
 
-                {/* Metin yapıştırma formu */}
-                {yapistirAcik && (
-                    <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "rgba(201,168,76,0.03)" }}>
-                        <div style={{ marginBottom: "0.45rem" }}>
-                            <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem" }}>BAŞLIK</label>
-                            <input value={yBaslik} onChange={e => setYBaslik(e.target.value)} placeholder="Örn: İş Mahkemesi Dilekçesi" style={INP} />
-                        </div>
-                        <div style={{ marginBottom: "0.45rem" }}>
-                            <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem" }}>DİLEKÇE METNİ</label>
-                            <textarea
-                                rows={5}
-                                value={yMetin}
-                                onChange={e => setYMetin(e.target.value)}
-                                placeholder="Dilekçe metnini buraya yapıştırın…"
-                                style={{ ...INP, resize: "vertical" }}
-                            />
-                        </div>
-                        {formHata && <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{formHata}</p>}
-                        <button
-                            onClick={metinEkle}
-                            disabled={ekleniyor}
-                            style={{
-                                padding: "0.38rem 1.1rem", background: "var(--gold)", color: "#0f1117",
-                                border: "none", borderRadius: "5px", fontSize: "0.82rem",
-                                fontWeight: 600, cursor: ekleniyor ? "not-allowed" : "pointer",
-                                opacity: ekleniyor ? 0.6 : 1,
-                            }}
-                        >
-                            {ekleniyor ? "Ekleniyor…" : "Ekle"}
-                        </button>
-                    </div>
-                )}
-
-                {/* Örnek listesi */}
-                {ornekler.length === 0 ? (
-                    <div style={{ padding: "2rem", textAlign: "center" }}>
-                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🎭</p>
-                        <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Henüz örnek dilekçe yüklenmedi.</p>
-                        <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.2rem" }}>
-                            En az 2 örnek yükleyerek büronuzun üslup profilini oluşturun.
-                        </p>
-                    </div>
-                ) : (
-                    ornekler.map((o, idx) => (
-                        <div key={o.id} style={{
-                            display: "flex", alignItems: "center", justifyContent: "space-between",
-                            padding: "0.55rem 0.875rem",
-                            borderBottom: idx < ornekler.length - 1 ? "1px solid var(--border)" : "none",
-                            background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+            {/* ── Örnekler sekmesi ─────────────────────────────────────────── */}
+            {altSekme === "ornekler" && (
+                <>
+                    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden" }}>
+                        <div style={{
+                            display: "flex", justifyContent: "space-between", alignItems: "center",
+                            padding: "0.65rem 0.875rem", borderBottom: "1px solid var(--border)",
                         }}>
-                            <div>
-                                <p style={{ fontSize: "0.82rem", color: "var(--text)" }}>{o.baslik}</p>
-                                <p style={{ fontSize: "0.7rem", color: "var(--muted)", marginTop: "0.1rem" }}>
-                                    {kbFormat(o.metin_uzunlugu)} · {o.eklenme.slice(0, 10)}
+                            <span style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                                Örnek Dilekçeler ({ornekler.length})
+                            </span>
+                            <div style={{ display: "flex", gap: "0.4rem" }}>
+                                <button
+                                    onClick={() => dosyaRef.current?.click()}
+                                    disabled={dosyaYukleniyor}
+                                    style={{
+                                        padding: "0.25rem 0.7rem", fontSize: "0.75rem", cursor: "pointer",
+                                        background: "transparent", border: "1px solid var(--border)", borderRadius: "4px",
+                                        color: "var(--muted)", opacity: dosyaYukleniyor ? 0.5 : 1,
+                                    }}
+                                >
+                                    {dosyaYukleniyor ? "Yükleniyor…" : "📄 PDF Yükle"}
+                                </button>
+                                <input ref={dosyaRef} type="file" accept=".pdf,.txt" style={{ display: "none" }} onChange={pdfYukle} />
+                                <button
+                                    onClick={() => { setYapistirAcik(a => !a); setFormHata(null); }}
+                                    style={{
+                                        padding: "0.25rem 0.7rem", fontSize: "0.75rem", cursor: "pointer",
+                                        background: yapistirAcik ? "rgba(201,168,76,0.15)" : "transparent",
+                                        border: `1px solid ${yapistirAcik ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                        borderRadius: "4px",
+                                        color: yapistirAcik ? "var(--gold)" : "var(--muted)",
+                                    }}
+                                >
+                                    {yapistirAcik ? "✕ İptal" : "✏ Metin Yapıştır"}
+                                </button>
+                            </div>
+                        </div>
+
+                        {yapistirAcik && (
+                            <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "rgba(201,168,76,0.03)" }}>
+                                <div style={{ marginBottom: "0.45rem" }}>
+                                    <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem" }}>BAŞLIK</label>
+                                    <input value={yBaslik} onChange={e => setYBaslik(e.target.value)} placeholder="Örn: İş Mahkemesi Dilekçesi" style={INP} />
+                                </div>
+                                <div style={{ marginBottom: "0.45rem" }}>
+                                    <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem" }}>DİLEKÇE METNİ</label>
+                                    <textarea
+                                        rows={5}
+                                        value={yMetin}
+                                        onChange={e => setYMetin(e.target.value)}
+                                        placeholder="Dilekçe metnini buraya yapıştırın…"
+                                        style={{ ...INP, resize: "vertical" }}
+                                    />
+                                </div>
+                                {formHata && <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{formHata}</p>}
+                                <button
+                                    onClick={metinEkle}
+                                    disabled={ekleniyor}
+                                    style={{
+                                        padding: "0.38rem 1.1rem", background: "var(--gold)", color: "#0f1117",
+                                        border: "none", borderRadius: "5px", fontSize: "0.82rem",
+                                        fontWeight: 600, cursor: ekleniyor ? "not-allowed" : "pointer",
+                                        opacity: ekleniyor ? 0.6 : 1,
+                                    }}
+                                >
+                                    {ekleniyor ? "Ekleniyor…" : "Ekle"}
+                                </button>
+                            </div>
+                        )}
+
+                        {ornekler.length === 0 ? (
+                            <div style={{ padding: "2rem", textAlign: "center" }}>
+                                <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🎭</p>
+                                <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Henüz örnek dilekçe yüklenmedi.</p>
+                                <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.2rem" }}>
+                                    En az 2 örnek yükleyerek büronuzun üslup profilini oluşturun.
                                 </p>
                             </div>
-                            <button
-                                onClick={() => ornekSil(o.id)}
-                                disabled={siliniyor === o.id}
-                                style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "1rem", cursor: "pointer", opacity: siliniyor === o.id ? 0.4 : 1 }}
-                            >×</button>
-                        </div>
-                    ))
-                )}
-            </div>
+                        ) : (
+                            ornekler.map((o, idx) => (
+                                <div key={o.id} style={{
+                                    display: "flex", alignItems: "center", justifyContent: "space-between",
+                                    padding: "0.55rem 0.875rem",
+                                    borderBottom: idx < ornekler.length - 1 ? "1px solid var(--border)" : "none",
+                                    background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                }}>
+                                    <div>
+                                        <p style={{ fontSize: "0.82rem", color: "var(--text)" }}>{o.baslik}</p>
+                                        <p style={{ fontSize: "0.7rem", color: "var(--muted)", marginTop: "0.1rem" }}>
+                                            {kbFormat(o.metin_uzunlugu)} · {o.eklenme.slice(0, 10)}
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => ornekSil(o.id)}
+                                        disabled={siliniyor === o.id}
+                                        style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "1rem", cursor: "pointer", opacity: siliniyor === o.id ? 0.4 : 1 }}
+                                    >×</button>
+                                </div>
+                            ))
+                        )}
+                    </div>
 
-            {/* Profil oluşturma */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
-                <button
-                    onClick={profilOlustur}
-                    disabled={profilYukleniyor || ornekler.length < 2}
-                    style={{
-                        padding: "0.5rem 1.4rem", background: "var(--gold)", color: "#0f1117",
-                        border: "none", borderRadius: "6px", fontSize: "0.875rem",
-                        fontWeight: 600,
-                        cursor: profilYukleniyor || ornekler.length < 2 ? "not-allowed" : "pointer",
-                        opacity: profilYukleniyor || ornekler.length < 2 ? 0.5 : 1,
-                    }}
-                >
-                    {profilYukleniyor ? "⏳ Profil çıkarılıyor… (30–60 sn)" : "🎭 Üslup Profili Oluştur"}
-                </button>
-                {ornekler.length < 2 && (
-                    <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                        En az 2 örnek gereklidir (şu an: {ornekler.length})
-                    </p>
-                )}
-                {ornekler.length >= 2 && !profilYukleniyor && (
-                    <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                        {ornekler.length} örnekten üslup profili çıkarılacak
-                        {profil ? " — mevcut profil güncellenecek" : ""}
-                    </p>
-                )}
-            </div>
+                    {/* Profil oluşturma */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
+                        <button
+                            onClick={profilOlustur}
+                            disabled={profilYukleniyor || ornekler.length < 2}
+                            style={{
+                                padding: "0.5rem 1.4rem", background: "var(--gold)", color: "#0f1117",
+                                border: "none", borderRadius: "6px", fontSize: "0.875rem",
+                                fontWeight: 600,
+                                cursor: profilYukleniyor || ornekler.length < 2 ? "not-allowed" : "pointer",
+                                opacity: profilYukleniyor || ornekler.length < 2 ? 0.5 : 1,
+                            }}
+                        >
+                            {profilYukleniyor ? "⏳ Profil çıkarılıyor… (30–60 sn)" : "🎭 Üslup Profili Oluştur"}
+                        </button>
+                        {ornekler.length < 2 && (
+                            <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                                En az 2 örnek gereklidir (şu an: {ornekler.length})
+                            </p>
+                        )}
+                        {ornekler.length >= 2 && !profilYukleniyor && (
+                            <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                                {ornekler.length} örnekten üslup profili çıkarılacak
+                                {profil ? " — mevcut profil güncellenecek" : ""}
+                            </p>
+                        )}
+                    </div>
+                </>
+            )}
+
+            {/* ── Derin DNA sekmesi ────────────────────────────────────────── */}
+            {altSekme === "dna" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    {!profil ? (
+                        <div style={{ padding: "2rem", textAlign: "center", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px" }}>
+                            <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Önce üslup profili oluşturmanız gerekiyor.</p>
+                        </div>
+                    ) : (
+                        <>
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
+                                <button
+                                    onClick={derinAnalizCalistir}
+                                    disabled={derinYukleniyor || ornekler.length < 2}
+                                    style={{
+                                        padding: "0.5rem 1.4rem", background: "var(--gold)", color: "#0f1117",
+                                        border: "none", borderRadius: "6px", fontSize: "0.875rem",
+                                        fontWeight: 600,
+                                        cursor: derinYukleniyor || ornekler.length < 2 ? "not-allowed" : "pointer",
+                                        opacity: derinYukleniyor || ornekler.length < 2 ? 0.5 : 1,
+                                    }}
+                                >
+                                    {derinYukleniyor ? "⏳ DNA çıkarılıyor…" : "🧬 Derin DNA Çıkar"}
+                                </button>
+                                <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                                    {dm ? "Profil DNA'sı mevcut — yeniden çıkarmak için tıklayın" : "Henüz derin DNA çıkarılmadı"}
+                                </p>
+                            </div>
+
+                            {dm && (
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                                    {/* Özet */}
+                                    <div style={{
+                                        background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.3)",
+                                        borderRadius: "8px", padding: "0.875rem",
+                                    }}>
+                                        <p style={{ fontSize: "0.7rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.35rem" }}>
+                                            DNA Özeti
+                                        </p>
+                                        <p style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.6 }}>
+                                            {dm.uslup_ozeti}
+                                        </p>
+                                    </div>
+
+                                    {/* Metrik ızgarası */}
+                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" }}>
+                                        {[
+                                            { label: "Argüman Sırası",  deger: dm.arguman_sirasi },
+                                            { label: "Atıf Tercihi",    deger: dm.atif_tercihi },
+                                            { label: "Paragraf Uzunluğu", deger: dm.paragraf_uzunlugu },
+                                            { label: "Cümle Tercihi",  deger: dm.cumle_tercihi },
+                                            { label: "Ton",             deger: dm.ton },
+                                            { label: "Başlık Stili",   deger: dm.baslık_stili },
+                                        ].map(({ label, deger }) => (
+                                            <div key={label} style={{
+                                                background: "var(--surface)", border: "1px solid var(--border)",
+                                                borderRadius: "6px", padding: "0.6rem 0.75rem",
+                                            }}>
+                                                <p style={{ fontSize: "0.67rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.2rem" }}>
+                                                    {label}
+                                                </p>
+                                                <p style={{ fontSize: "0.82rem", color: "var(--text)" }}>{deger}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Kapanış kalıpları */}
+                                    {dm.kapanış_kalıpları?.length > 0 && (
+                                        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                            <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                                Kapanış Kalıpları
+                                            </p>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                                                {dm.kapanış_kalıpları.map((k, i) => (
+                                                    <div key={i} style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
+                                                        <span style={{ color: "var(--gold)", fontSize: "0.75rem", flexShrink: 0, marginTop: "0.05rem" }}>›</span>
+                                                        <p style={{ fontSize: "0.8rem", color: "var(--text)", lineHeight: 1.5 }}>{k}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Tekrarlanan ifadeler */}
+                                    {dm.tekrarlanan_ifadeler?.length > 0 && (
+                                        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                            <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                                Sık Kullanılan İfadeler
+                                            </p>
+                                            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+                                                {dm.tekrarlanan_ifadeler.map((ifade, i) => (
+                                                    <span key={i} style={{
+                                                        fontSize: "0.75rem", padding: "0.2rem 0.6rem",
+                                                        background: "rgba(100,130,200,0.1)", border: "1px solid rgba(100,130,200,0.25)",
+                                                        borderRadius: "4px", color: "var(--text)",
+                                                    }}>
+                                                        {ifade}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
+
+            {/* ── Uyum Kontrolü sekmesi ────────────────────────────────────── */}
+            {altSekme === "uyum" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    {!profil ? (
+                        <div style={{ padding: "2rem", textAlign: "center", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px" }}>
+                            <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Önce üslup profili oluşturmanız gerekiyor.</p>
+                        </div>
+                    ) : (
+                        <>
+                            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.875rem" }}>
+                                <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.4rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                    Kontrol Edilecek Metin
+                                </label>
+                                <textarea
+                                    rows={7}
+                                    value={uyumMetin}
+                                    onChange={e => setUyumMetin(e.target.value)}
+                                    placeholder="Üslup uyumunu kontrol etmek istediğiniz dilekçe veya metin paragrafını yapıştırın… (en az 50 karakter)"
+                                    style={{ ...INP, resize: "vertical", marginBottom: "0.6rem" }}
+                                />
+                                {uyumHata && (
+                                    <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{uyumHata}</p>
+                                )}
+                                <button
+                                    onClick={uyumSkoru}
+                                    disabled={uyumYukleniyor || uyumMetin.trim().length < 50}
+                                    style={{
+                                        padding: "0.45rem 1.25rem", background: "var(--gold)", color: "#0f1117",
+                                        border: "none", borderRadius: "6px", fontSize: "0.85rem",
+                                        fontWeight: 600,
+                                        cursor: uyumYukleniyor || uyumMetin.trim().length < 50 ? "not-allowed" : "pointer",
+                                        opacity: uyumYukleniyor || uyumMetin.trim().length < 50 ? 0.5 : 1,
+                                    }}
+                                >
+                                    {uyumYukleniyor ? "⏳ Analiz ediliyor…" : "📊 Uyum Skorunu Hesapla"}
+                                </button>
+                            </div>
+
+                            {uyumSonucu && (
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                                    {/* Skor göstergesi */}
+                                    <div style={{
+                                        background: "var(--surface)", border: `1px solid ${skorRengi(uyumSonucu.skor)}44`,
+                                        borderRadius: "8px", padding: "1rem", textAlign: "center",
+                                    }}>
+                                        <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.4rem" }}>
+                                            Üslup Uyum Skoru
+                                        </p>
+                                        <p style={{ fontSize: "2.5rem", fontWeight: 700, color: skorRengi(uyumSonucu.skor), lineHeight: 1 }}>
+                                            {uyumSonucu.skor}
+                                            <span style={{ fontSize: "1rem", fontWeight: 400, color: "var(--muted)" }}>/100</span>
+                                        </p>
+                                        {/* Basit bar */}
+                                        <div style={{ height: "6px", background: "var(--border)", borderRadius: "3px", margin: "0.75rem auto 0.5rem", maxWidth: "200px" }}>
+                                            <div style={{
+                                                height: "100%", borderRadius: "3px",
+                                                background: skorRengi(uyumSonucu.skor),
+                                                width: `${uyumSonucu.skor}%`,
+                                                transition: "width 0.4s ease",
+                                            }} />
+                                        </div>
+                                        <p style={{ fontSize: "0.82rem", color: "var(--text)", lineHeight: 1.5, marginTop: "0.4rem" }}>
+                                            {uyumSonucu.genel_yorum}
+                                        </p>
+                                    </div>
+
+                                    {/* Uyumlu özellikler */}
+                                    {uyumSonucu.uyumlu_ozellikler.length > 0 && (
+                                        <div style={{ background: "rgba(74,222,128,0.05)", border: "1px solid rgba(74,222,128,0.25)", borderRadius: "8px", padding: "0.75rem" }}>
+                                            <p style={{ fontSize: "0.7rem", color: "#4ade80", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                                ✅ Uyumlu Özellikler
+                                            </p>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                                                {uyumSonucu.uyumlu_ozellikler.map((oz, i) => (
+                                                    <p key={i} style={{ fontSize: "0.8rem", color: "var(--text)", lineHeight: 1.5 }}>{oz}</p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Uyumsuz özellikler */}
+                                    {uyumSonucu.uyumsuz_ozellikler.length > 0 && (
+                                        <div style={{ background: "rgba(248,113,113,0.05)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: "8px", padding: "0.75rem" }}>
+                                            <p style={{ fontSize: "0.7rem", color: "#f87171", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                                ⚠️ Uyumsuz Özellikler
+                                            </p>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                                                {uyumSonucu.uyumsuz_ozellikler.map((oz, i) => (
+                                                    <p key={i} style={{ fontSize: "0.8rem", color: "var(--text)", lineHeight: 1.5 }}>{oz}</p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
         </div>
         <ToastContainer />
     );

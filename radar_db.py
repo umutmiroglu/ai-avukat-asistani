@@ -43,6 +43,18 @@ def init_db() -> None:
                 resmi_gazete TEXT,
                 tarih        TEXT DEFAULT (datetime('now'))
             );
+
+            CREATE TABLE IF NOT EXISTS etki_analizi (
+                id               INTEGER PRIMARY KEY AUTOINCREMENT,
+                degisiklik_id    INTEGER NOT NULL REFERENCES degisiklik_gecmisi(id),
+                kullanici        TEXT NOT NULL,
+                dava_id          TEXT DEFAULT '',
+                dava_adi         TEXT DEFAULT '',
+                etki_seviyesi    TEXT NOT NULL,
+                etki_aciklama    TEXT DEFAULT '',
+                onerilen_aksiyon TEXT DEFAULT '',
+                tarih            TEXT DEFAULT (datetime('now'))
+            );
         """)
 
 
@@ -111,3 +123,75 @@ def takip_kullanicilari(madde: str) -> list[str]:
             (madde,),
         ).fetchall()
     return [r[0] for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Etki Analizi — B8
+# ---------------------------------------------------------------------------
+
+def etki_analizi_kaydet(
+    degisiklik_id: int,
+    kullanici: str,
+    dava_id: str,
+    dava_adi: str,
+    etki_seviyesi: str,
+    etki_aciklama: str,
+    onerilen_aksiyon: str,
+) -> None:
+    """Bir değişikliğin belirli bir kullanıcı davası üzerindeki etkisini kaydeder."""
+    with _con() as con:
+        con.execute(
+            """INSERT INTO etki_analizi
+               (degisiklik_id, kullanici, dava_id, dava_adi,
+                etki_seviyesi, etki_aciklama, onerilen_aksiyon)
+               VALUES (?,?,?,?,?,?,?)""",
+            (degisiklik_id, kullanici, dava_id, dava_adi,
+             etki_seviyesi, etki_aciklama, onerilen_aksiyon),
+        )
+
+
+def etki_analizi_listele(kullanici: str, limit: int = 50) -> list[dict]:
+    """Kullanıcının davaları için tüm etki analizlerini döndürür."""
+    with _con() as con:
+        rows = con.execute(
+            """SELECT ea.id, ea.degisiklik_id, ea.dava_id, ea.dava_adi,
+                      ea.etki_seviyesi, ea.etki_aciklama, ea.onerilen_aksiyon, ea.tarih,
+                      dg.madde, dg.baslik, dg.ozet, dg.resmi_gazete,
+                      dg.tarih AS degisiklik_tarihi
+               FROM etki_analizi ea
+               JOIN degisiklik_gecmisi dg ON dg.id = ea.degisiklik_id
+               WHERE ea.kullanici = ?
+               ORDER BY
+                 CASE ea.etki_seviyesi WHEN 'kritik' THEN 0 WHEN 'onemli' THEN 1 ELSE 2 END,
+                 ea.tarih DESC
+               LIMIT ?""",
+            (kullanici, limit),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def degisiklik_etki_seviyesi(degisiklik_id: int, kullanici: str) -> Optional[str]:
+    """Bir değişikliğin kullanıcı için en yüksek öncelikli etki seviyesini döndürür."""
+    with _con() as con:
+        row = con.execute(
+            """SELECT etki_seviyesi FROM etki_analizi
+               WHERE degisiklik_id=? AND kullanici=?
+               ORDER BY
+                 CASE etki_seviyesi WHEN 'kritik' THEN 0 WHEN 'onemli' THEN 1 ELSE 2 END
+               LIMIT 1""",
+            (degisiklik_id, kullanici),
+        ).fetchone()
+    return row[0] if row else None
+
+
+def degisiklik_etkilenen_davalar(degisiklik_id: int, kullanici: str) -> list[dict]:
+    """Belirli bir değişiklikten etkilenen davaları döndürür."""
+    with _con() as con:
+        rows = con.execute(
+            """SELECT dava_id, dava_adi, etki_seviyesi, etki_aciklama, onerilen_aksiyon
+               FROM etki_analizi
+               WHERE degisiklik_id=? AND kullanici=?
+               ORDER BY CASE etki_seviyesi WHEN 'kritik' THEN 0 WHEN 'onemli' THEN 1 ELSE 2 END""",
+            (degisiklik_id, kullanici),
+        ).fetchall()
+    return [dict(r) for r in rows]

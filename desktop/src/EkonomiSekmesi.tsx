@@ -400,14 +400,238 @@ function TercumeArayi() {
     );
 }
 
+// ── Dava Ekonomisi: Adalet Maliyeti Raporu ────────────────────────────────────
+
+interface AdaletHesap {
+    talep: number; sure_yil: number; yasal_faiz: number;
+    nominal_deger: number; reel_deger: number;
+    alim_gucu_kaybi_yuzde: number; avg_enflasyon: number;
+    alternatifler: { isim: string; cagr: number; gelecek_deger: number }[];
+    en_iyi_alternatif: { isim: string; cagr: number; gelecek_deger: number } | null;
+}
+
+interface PaylasilanRapor {
+    link_id: string; muvekkil: string; olusturma: string;
+    gecerlilik_gun: number; goruntulenme: number; aktif: number;
+}
+
+function AdaletMaliyetiRaporu() {
+    const { token } = useAuth();
+    const [talep,      setTalep]      = useState("");
+    const [sureYil,    setSureYil]    = useState("");
+    const [yasalFaiz,  setYasalFaiz]  = useState("9");
+    const [yukleniyor, setYukleniyor] = useState(false);
+    const [hata,       setHata]       = useState<string | null>(null);
+    const [rapor,      setRapor]      = useState<string | null>(null);
+    const [hesap,      setHesap]      = useState<AdaletHesap | null>(null);
+    // Paylaşım
+    const [muvekkil,   setMuvekkil]   = useState("");
+    const [paylasYukleniyor, setPaylasYukleniyor] = useState(false);
+    const [paylasLink, setPaylasLink]  = useState<string | null>(null);
+    const [linkKopyalandi, setLinkKopyalandi] = useState(false);
+    // Geçmiş
+    const [raporListesi, setRaporListesi] = useState<PaylasilanRapor[]>([]);
+    const [listeYukleniyor, setListeYukleniyor] = useState(false);
+
+    const h: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+    async function raporHesapla() {
+        if (!talep || !sureYil) return;
+        setYukleniyor(true); setHata(null); setRapor(null); setHesap(null); setPaylasLink(null);
+        try {
+            const res = await fetch(`${API_BASE}/api/dava-ekonomisi/rapor`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...h },
+                body: JSON.stringify({ talep: parseFloat(talep), sure_yil: parseFloat(sureYil), yasal_faiz: parseFloat(yasalFaiz) }),
+            });
+            if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail ?? `Hata ${res.status}`);
+            const data = await res.json();
+            setRapor(data.rapor);
+            setHesap(data.hesaplamalar);
+        } catch (e: any) { setHata(e.message); }
+        finally { setYukleniyor(false); }
+    }
+
+    async function raporPaylas() {
+        if (!rapor || !hesap) return;
+        setPaylasYukleniyor(true);
+        try {
+            const res = await fetch(`${API_BASE}/api/dava-ekonomisi/paylas`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...h },
+                body: JSON.stringify({ rapor_metni: rapor, hesaplamalar: hesap, muvekkil: muvekkil.trim(), gecerlilik_gun: 30 }),
+            });
+            if (!res.ok) throw new Error("Paylaşım başarısız");
+            const data = await res.json();
+            setPaylasLink(`${API_BASE}${data.link}`);
+            await listeYukle();
+        } catch (e: any) { setHata(e.message); }
+        finally { setPaylasYukleniyor(false); }
+    }
+
+    async function listeYukle() {
+        setListeYukleniyor(true);
+        try {
+            const res = await fetch(`${API_BASE}/api/dava-ekonomisi/raporlar`, { headers: h });
+            if (res.ok) setRaporListesi((await res.json()).raporlar ?? []);
+        } catch { /* sessizce */ }
+        finally { setListeYukleniyor(false); }
+    }
+
+    async function devreDisi(link_id: string) {
+        await fetch(`${API_BASE}/api/dava-ekonomisi/devre-disi`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...h },
+            body: JSON.stringify({ link_id }),
+        });
+        await listeYukle();
+    }
+
+    async function kopyala(link: string) {
+        await navigator.clipboard.writeText(link);
+        setLinkKopyalandi(true);
+        setTimeout(() => setLinkKopyalandi(false), 1800);
+    }
+
+    function fmt(v: number) { return `₺${v.toLocaleString("tr-TR", { minimumFractionDigits: 2 })}`; }
+
+    return (
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            {/* Form */}
+            <div style={CARD}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
+                    <div>
+                        <label style={LBL}>Talep (₺)</label>
+                        <input type="number" value={talep} onChange={e => setTalep(e.target.value)} placeholder="100000" style={INP} />
+                    </div>
+                    <div>
+                        <label style={LBL}>Dava Süresi (yıl)</label>
+                        <input type="number" value={sureYil} onChange={e => setSureYil(e.target.value)} placeholder="2.5" style={INP} />
+                    </div>
+                    <div>
+                        <label style={LBL}>Yasal Faiz (%)</label>
+                        <input type="number" value={yasalFaiz} onChange={e => setYasalFaiz(e.target.value)} style={INP} />
+                    </div>
+                </div>
+                <button onClick={raporHesapla} disabled={yukleniyor || !talep || !sureYil}
+                    style={{ ...BTN, opacity: yukleniyor || !talep ? 0.5 : 1 }}>
+                    {yukleniyor ? "Hesaplanıyor…" : "Adalet Maliyeti Raporu Oluştur"}
+                </button>
+                {hata && <p style={{ fontSize: "0.75rem", color: "#f87171", marginTop: "0.5rem" }}>{hata}</p>}
+            </div>
+
+            {/* Sonuç */}
+            {hesap && rapor && (
+                <>
+                    {/* Temel metrikler */}
+                    <div style={CARD}>
+                        <p style={{ fontSize: "0.72rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.75rem" }}>Hesaplama Sonuçları</p>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem" }}>
+                            {[
+                                ["Nominal Değer (faizli)", fmt(hesap.nominal_deger), true],
+                                ["Reel Değer (enflasyon düş.)", fmt(hesap.reel_deger), false],
+                                ["Alım Gücü Kaybı", `%${hesap.alim_gucu_kaybi_yuzde.toFixed(1)}`, false],
+                                ["Ort. Enflasyon Tahmini", `%${hesap.avg_enflasyon}`, false],
+                            ].map(([l, v, vurgu]) => (
+                                <div key={String(l)} style={{ ...CARD, background: "var(--bg)", padding: "0.6rem 0.75rem" }}>
+                                    <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginBottom: "0.2rem" }}>{l}</div>
+                                    <div style={{ fontSize: vurgu ? "1rem" : "0.88rem", fontWeight: 600, color: vurgu ? "var(--gold)" : "var(--text)" }}>{v}</div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Rapor metni */}
+                    <div style={CARD}>
+                        <p style={{ fontSize: "0.72rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.75rem" }}>Analist Raporu</p>
+                        <p style={{ fontSize: "0.85rem", lineHeight: 1.8, color: "var(--text)", whiteSpace: "pre-wrap" }}>{rapor}</p>
+                    </div>
+
+                    {/* Müvekkile gönder */}
+                    <div style={{ ...CARD, borderColor: "rgba(212,175,55,.4)" }}>
+                        <p style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.6rem" }}>Müvekkile Gönder</p>
+                        <div style={{ display: "flex", gap: "0.5rem", alignItems: "flex-end", flexWrap: "wrap" }}>
+                            <div style={{ flex: 1, minWidth: 160 }}>
+                                <label style={LBL}>Müvekkil Adı (opsiyonel)</label>
+                                <input value={muvekkil} onChange={e => setMuvekkil(e.target.value)}
+                                    placeholder="Mehmet Yılmaz" style={INP} />
+                            </div>
+                            <button onClick={raporPaylas} disabled={paylasYukleniyor}
+                                style={{ ...BTN, opacity: paylasYukleniyor ? 0.5 : 1, whiteSpace: "nowrap" }}>
+                                {paylasYukleniyor ? "Oluşturuluyor…" : "Link Oluştur"}
+                            </button>
+                        </div>
+
+                        {paylasLink && (
+                            <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                                <div style={{ fontSize: "0.78rem", fontFamily: "monospace", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 6, padding: "0.5rem 0.75rem", wordBreak: "break-all", color: "var(--text)" }}>
+                                    {paylasLink}
+                                </div>
+                                <div style={{ display: "flex", gap: "0.5rem" }}>
+                                    <button onClick={() => kopyala(paylasLink)}
+                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "#4ade80" : "var(--muted)", fontSize: "0.78rem" }}>
+                                        {linkKopyalandi ? "✓ Kopyalandı" : "📋 Linki Kopyala"}
+                                    </button>
+                                    <button onClick={() => window.open(paylasLink, "_blank")}
+                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: "var(--muted)", fontSize: "0.78rem" }}>
+                                        Önizle
+                                    </button>
+                                </div>
+                                <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>30 gün geçerli. Müvekkil linki açınca otomatik kaydedilir.</p>
+                            </div>
+                        )}
+                    </div>
+                </>
+            )}
+
+            {/* Geçmiş paylaşılan raporlar */}
+            <div style={CARD}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+                    <p style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--text)" }}>Paylaşılan Raporlar</p>
+                    <button onClick={listeYukle} disabled={listeYukleniyor}
+                        style={{ fontSize: "0.72rem", padding: "0.25rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: 4, color: "var(--muted)", cursor: "pointer" }}>
+                        {listeYukleniyor ? "…" : "Yenile"}
+                    </button>
+                </div>
+                {raporListesi.length === 0 ? (
+                    <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>Henüz paylaşılan rapor yok.</p>
+                ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                        {raporListesi.map(r => (
+                            <div key={r.link_id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.5rem 0.75rem", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 6 }}>
+                                <span style={{ width: 8, height: 8, borderRadius: "50%", background: r.aktif ? "var(--gold)" : "var(--muted)", flexShrink: 0 }} />
+                                <div style={{ flex: 1 }}>
+                                    <div style={{ fontSize: "0.83rem", color: "var(--text)", fontWeight: 500 }}>{r.muvekkil || "İsimsiz"}</div>
+                                    <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>{r.olusturma.slice(0,10)} · {r.goruntulenme} görüntülenme · {r.gecerlilik_gun} gün</div>
+                                </div>
+                                <button onClick={() => kopyala(`${API_BASE}/rapor/${r.link_id}`)}
+                                    style={{ fontSize: "0.72rem", padding: "0.25rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: 4, color: "var(--muted)", cursor: "pointer" }}>
+                                    Kopyala
+                                </button>
+                                {r.aktif === 1 && (
+                                    <button onClick={() => devreDisi(r.link_id)}
+                                        style={{ fontSize: "0.72rem", padding: "0.25rem 0.6rem", background: "transparent", border: "1px solid rgba(220,50,50,.4)", borderRadius: 4, color: "#f87171", cursor: "pointer" }}>
+                                        Kapat
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
 // ── Ana Bileşen ────────────────────────────────────────────────────────────────
 
-type EkonomiSekme = "hesaplama" | "zamanasimi" | "tercume";
+type EkonomiSekme = "hesaplama" | "zamanasimi" | "tercume" | "davaekonomisi";
 
 const ARAÇLAR: { id: EkonomiSekme; label: string }[] = [
-    { id: "hesaplama",  label: "Hesaplama Araçları" },
-    { id: "zamanasimi", label: "Zamanaşımı"         },
-    { id: "tercume",    label: "Çeviri"             },
+    { id: "hesaplama",    label: "Hesaplama Araçları" },
+    { id: "zamanasimi",   label: "Zamanaşımı"         },
+    { id: "tercume",      label: "Çeviri"             },
+    { id: "davaekonomisi", label: "Dava Ekonomisi"    },
 ];
 
 type HesaplamaSekme = "faiz" | "kidem" | "harc";
@@ -478,6 +702,10 @@ export default function EkonomiSekmesi() {
 
             {sekme === "tercume" && (
                 <TercumeArayi />
+            )}
+
+            {sekme === "davaekonomisi" && (
+                <AdaletMaliyetiRaporu />
             )}
         </div>
     );

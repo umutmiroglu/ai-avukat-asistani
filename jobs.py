@@ -425,8 +425,11 @@ async def radar_kontrol(ctx) -> None:
         logger.exception("radar_kontrol basarisiz: %s", e)
 
 
+from tasks.pipeline_tasks import run_pipeline_task
+
+
 class WorkerSettings:
-    functions = [process_job, process_toplu_sorgu, process_arabuluculuk, process_icra]
+    functions = [process_job, process_toplu_sorgu, process_arabuluculuk, process_icra, run_pipeline_task]
     cron_jobs = [
         cron(bildirim_kontrol, minute=set(range(60))),  # her dakika
         cron(radar_kontrol, hour=8, minute=0),          # her sabah 08:00

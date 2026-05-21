@@ -7,7 +7,9 @@ Günlük ARQ cron job tarafından çağrılır:
 3. AI özetler
 4. FCM push notification gönderir
 5. degisiklik_gecmisi tablosuna kaydeder
+6. (B8) Kullanıcının aktif davaları üzerindeki etkiyi analiz eder
 """
+import json
 import logging
 import re
 
@@ -90,6 +92,78 @@ def ai_ozet_uret(baslik: str, icerik: str, takip_madde: str) -> str:
         return f"Resmi Gazete'de '{takip_madde}' ile ilgili yayın çıktı: {baslik}"
 
 
+def dava_etki_analizi(
+    degisiklik_id: int,
+    degisiklik: dict,
+    kullanici: str,
+    davalar: list[dict],
+) -> None:
+    """
+    Bir mevzuat değişikliğinin kullanıcının aktif davalarına etkisini analiz eder.
+    litellm 70B kullanır (kısa analiz — pipeline gerekmez).
+    Sonuçları etki_analizi tablosuna kaydeder.
+    """
+    if not davalar:
+        return
+
+    dava_listesi = "\n".join(
+        f"- ID: {d['id']}, Ad: {d['ad']}, Açıklama: {d.get('aciklama', '')}"
+        for d in davalar[:20]
+    )
+
+    prompt = (
+        f"Resmi Gazete'de bir mevzuat değişikliği yayımlandı:\n"
+        f"Takip edilen madde: {degisiklik['madde']}\n"
+        f"Başlık: {degisiklik['baslik']}\n"
+        f"Özet: {degisiklik.get('ozet', '')}\n\n"
+        f"Avukatın aktif davaları:\n{dava_listesi}\n\n"
+        f"Her dava için etki seviyesini belirle:\n"
+        f"'kritik' — Değişiklik bu davayı doğrudan ve acil etkiliyor (hemen aksiyon şart).\n"
+        f"'onemli' — Değişiklik bu davayla ilgili ama acil değil (takip et).\n"
+        f"'bilgi'  — Dolaylı ilgi, bilinmesi yeterli.\n"
+        f"Etkilenmeyen davaları çıktıya ALMA.\n\n"
+        f"SADECE JSON, başka hiçbir şey:\n"
+        f'{{"etkilenen_davalar": [{{'
+        f'"dava_id": "...", "dava_adi": "...", '
+        f'"etki_seviyesi": "kritik|onemli|bilgi", '
+        f'"etki_aciklama": "...", "onerilen_aksiyon": "..."'
+        f'}}]}}'
+    )
+
+    try:
+        import litellm
+        resp = litellm.completion(
+            model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1000,
+            temperature=0.1,
+        )
+        cikti = resp.choices[0].message.content.strip()
+        if cikti.startswith("```"):
+            satirlar = cikti.split("\n")
+            cikti = "\n".join(
+                satirlar[1:-1] if satirlar[-1].startswith("```") else satirlar[1:]
+            ).strip()
+
+        analiz = json.loads(cikti)
+        import radar_db
+        for item in analiz.get("etkilenen_davalar", []):
+            seviye = item.get("etki_seviyesi", "")
+            if seviye not in ("kritik", "onemli", "bilgi"):
+                continue
+            radar_db.etki_analizi_kaydet(
+                degisiklik_id=degisiklik_id,
+                kullanici=kullanici,
+                dava_id=item.get("dava_id", ""),
+                dava_adi=item.get("dava_adi", ""),
+                etki_seviyesi=seviye,
+                etki_aciklama=item.get("etki_aciklama", ""),
+                onerilen_aksiyon=item.get("onerilen_aksiyon", ""),
+            )
+    except Exception as e:
+        logger.warning("Dava etki analizi basarisiz kullanici=%s: %s", kullanici, e)
+
+
 def radar_calistir() -> int:
     """
     Tüm takip listesini tarar, eşleşen değişiklikleri bildirir.
@@ -124,8 +198,25 @@ def radar_calistir() -> int:
                 resmi_gazete=yayin["link"],
             )
 
+            # Yeni kaydedilen değişikliğin id'sini al
+            son_kayitlar = radar_db.degisiklik_gecmisi(madde=takip["madde"], limit=1)
+            degisiklik_id = son_kayitlar[0]["id"] if son_kayitlar else None
+            degisiklik_bilgi = {
+                "madde": takip["madde"],
+                "baslik": yayin["baslik"],
+                "ozet": ozet,
+            }
+
             kullanicilar = radar_db.takip_kullanicilari(takip["madde"])
             for kullanici in kullanicilar:
+                # B8: Dava etki analizi
+                if degisiklik_id:
+                    try:
+                        davalar = dava_kasasi_db.davalari_listele(kullanici)
+                        dava_etki_analizi(degisiklik_id, degisiklik_bilgi, kullanici, davalar)
+                    except Exception as e:
+                        logger.warning("Etki analizi atlandı kullanici=%s: %s", kullanici, e)
+
                 try:
                     fcm_token = dava_kasasi_db.fcm_token_getir(kullanici)
                     if not fcm_token:

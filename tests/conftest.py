@@ -10,12 +10,14 @@ import types
 from unittest.mock import AsyncMock, MagicMock
 
 # ── 1. LiteLLM startup validation bypass ─────────────────────────────────────
+# .env önce yüklenir — gerçek key'ler varsa onlar kullanılır
+from dotenv import load_dotenv
+load_dotenv()
+
+# .env'de yoksa fallback değerler
 os.environ.setdefault("OPENAI_API_KEY", "NA")
 os.environ.setdefault("TOGETHERAI_API_KEY", "test_key")
 os.environ.setdefault("JWT_SECRET", "ci-test-secret-32-bytes-minimum!!")
-
-from dotenv import load_dotenv
-load_dotenv()
 
 
 # ── 2. crewai stub ────────────────────────────────────────────────────────────
