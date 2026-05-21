@@ -224,3 +224,58 @@ async def test_admin_revoke_ttl():
 
     call_args = mock_redis.set.call_args
     assert call_args[1]["ex"] == 7 * 86400
+
+
+# ── SSE endpoint blacklist testleri ──────────────────────────────────────────
+
+@pytest.mark.anyio
+async def test_sse_blacklist_logic_dava_events():
+    """SSE /dava endpoint: blacklisted token → check_blacklist raises 401."""
+    from auth import check_blacklist as _check_blacklist
+    from fastapi import HTTPException
+
+    mock_redis = AsyncMock()
+    mock_redis.get = AsyncMock(return_value="9999999999.0")  # future revoke time
+
+    token = create_token("ali", "stajyer")
+    import jwt as _jwt
+    import os
+    secret = os.getenv("JWT_SECRET", "degistir-bunu-production-da")
+    payload = _jwt.decode(token, secret, algorithms=["HS256"])
+    iat = payload.get("iat", 0)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await _check_blacklist("ali", iat, mock_redis)
+    assert exc_info.value.status_code == 401
+
+
+@pytest.mark.anyio
+async def test_sse_blacklist_logic_pipeline_events():
+    """SSE /pipeline endpoint: valid token (no revoke) → no exception."""
+    from auth import check_blacklist as _check_blacklist
+
+    mock_redis = AsyncMock()
+    mock_redis.get = AsyncMock(return_value=None)  # no blacklist entry
+
+    token = create_token("ali", "stajyer")
+    import jwt as _jwt
+    import os
+    secret = os.getenv("JWT_SECRET", "degistir-bunu-production-da")
+    payload = _jwt.decode(token, secret, algorithms=["HS256"])
+    iat = payload.get("iat", 0)
+
+    await _check_blacklist("ali", iat, mock_redis)  # must not raise
+
+
+@pytest.mark.anyio
+async def test_sse_blacklist_logic_ictihat_toplu():
+    """SSE /ictihat/toplu endpoint: iat < revoke_time → 401."""
+    from auth import check_blacklist as _check_blacklist
+    from fastapi import HTTPException
+
+    mock_redis = AsyncMock()
+    mock_redis.get = AsyncMock(return_value="9999999999.0")
+
+    with pytest.raises(HTTPException) as exc_info:
+        await _check_blacklist("ali", 1000, mock_redis)
+    assert exc_info.value.status_code == 401
