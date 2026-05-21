@@ -154,15 +154,14 @@ async def celiski_analiz(girdi: AnalizGirdi, request: Request):
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            avukat_id = payload.get("sub", "")
+            avukat_id = verify_token(auth_header[7:])
     except Exception:
         pass
 
     job_id = str(uuid.uuid4())
 
     try:
-        arq_pool = request.app.state.arq_pool
+        arq_pool = request.app.state.arq
         await arq_pool.enqueue_job(
             "run_pipeline_task",
             job_id=job_id,

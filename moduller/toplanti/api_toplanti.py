@@ -74,8 +74,7 @@ async def toplanti_olustur(girdi: ToplantıGirdi, request: Request):
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            avukat_id = payload.get("sub", "")
+            avukat_id = verify_token(auth_header[7:])
     except Exception:
         pass
 
@@ -114,8 +113,7 @@ async def toplanti_gecmis(request: Request, limit: int = 20):
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            avukat_id = payload.get("sub", "")
+            avukat_id = verify_token(auth_header[7:])
     except Exception:
         pass
 

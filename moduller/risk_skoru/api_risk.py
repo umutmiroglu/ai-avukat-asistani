@@ -120,8 +120,7 @@ async def risk_skoru_analiz(
         from auth import verify_token
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            payload = verify_token(auth_header[7:])
-            avukat_id = payload.get("sub", "")
+            avukat_id = verify_token(auth_header[7:])
     except Exception:
         pass
 
@@ -154,7 +153,7 @@ async def risk_skoru_analiz(
     job_id = str(uuid.uuid4())
 
     try:
-        arq_pool = request.app.state.arq_pool
+        arq_pool = request.app.state.arq
         await arq_pool.enqueue_job(
             "run_pipeline_task",
             job_id=job_id,
@@ -170,14 +169,6 @@ async def risk_skoru_analiz(
     except Exception as e:
         logger.exception("ARQ enqueue başarısız: %s", e)
         raise HTTPException(status_code=503, detail="İş kuyruğu kullanılamıyor.")
-
-    # Redis'e meta bilgi ekle
-    try:
-        r = request.app.state.arq_pool
-        # arq_pool üzerinden doğrudan Redis erişimi yok — pipeline_task kendisi yazacak
-        pass
-    except Exception:
-        pass
 
     logger.info("risk_skoru_analiz — job_id=%s, avukat=%s, metin_boy=%d",
                 job_id, avukat_id, len(sozlesme_metni))

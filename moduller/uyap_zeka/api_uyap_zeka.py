@@ -123,7 +123,7 @@ async def uyap_olay_al(olay: UyapOlay, request: Request):
         job_id = str(uuid.uuid4())
 
         try:
-            arq_pool = request.app.state.arq_pool
+            arq_pool = request.app.state.arq
             await arq_pool.enqueue_job(
                 "run_pipeline_task",
                 job_id=job_id,

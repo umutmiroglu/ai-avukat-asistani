@@ -33,7 +33,7 @@ def _auth():
 
 def _redis():
     from app import app as _app
-    return _app.state.redis_async
+    return _app.state.redis
 
 
 # ---------------------------------------------------------------------------
