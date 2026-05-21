@@ -103,6 +103,7 @@ from moduller.computable_law.api_computable_law import router as computable_law_
 from moduller.buro_zeka.api_buro_zeka import router as buro_zeka_router
 from moduller.uyap_zeka.api_uyap_zeka import router as uyap_zeka_router
 from moduller.dava_dna.api_dava_dna import router as dava_dna_router
+from moduller.muvekkil_portal.api_muvekkil_portal import router as muvekkil_portal_router
 
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
@@ -138,6 +139,7 @@ async def lifespan(app: FastAPI):
     import skills_db as _skills_db; _skills_db.init_db()
     import toplanti_db as _toplanti_db; _toplanti_db.init_db()
     import muvekkil_rapor_db as _mrdb_init; _mrdb_init.init_db()
+    import muvekkil_db as _mvkdb; _mvkdb.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     try:
         _redis_url = (
@@ -318,6 +320,7 @@ app.include_router(computable_law_router)
 app.include_router(buro_zeka_router)
 app.include_router(uyap_zeka_router)
 app.include_router(dava_dna_router)
+app.include_router(muvekkil_portal_router)
 
 
 async def _job_oku(r, job_id: str) -> Optional[dict]:

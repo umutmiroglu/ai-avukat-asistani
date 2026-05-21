@@ -59,10 +59,24 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - `POST /api/uslup/derin-analiz`: argüman sırası, atıf tercihi, ton, kapanış kalıpları vb.
   - `POST /api/uslup/uyum-skoru`: metin → 0-100 uyum skoru (uyumlu/uyumsuz özellikler)
   - `GET /api/uslup/metrik-gecmisi`: evrim takibi için son 12 snapshot
-- **B3** UYAP Zeka Katmanı — ☐ beklemede (Chrome extension entegrasyonu)
+- **B3** UYAP Zeka Katmanı ✅ TAMAMLANDI (2026-05-21)
+  - `chrome-extension/content.js`: olay tespiti (yeni_dava/duruşma/karar) + `background.js`: POST `/api/uyap/olay`
+  - `moduller/uyap_zeka/api_uyap_zeka.py`: 4 endpoint (olay/aktiviteler/aktivite/durum), auth düzeltildi
+  - `uyap_aktivite_db.py`: SQLite aktivite deposu
+  - `desktop/src/UyapZekaSekmesi.tsx`: aktivite listesi + rapor görüntüleme
+  - Testler: 10/10 PASSED (`test_uyap_zeka.py`), 4/4 PASSED (`test_uyap_aktar.py`)
 - **B4** Dava DNA Haritası — ☐ beklemede (React Flow görselleştirme)
 
-### 🔄 Aşama 4 — Yüksek Zorluk Grup 1 (devam ediyor)
+### 🔄 Aşama 5 — Yüksek Zorluk Grup 2 (devam ediyor)
+- **A4** Müvekkil Portalı ✅ TAMAMLANDI (2026-05-21)
+  - `muvekkil_db.py`: SQLite (muvekkillerr + muvekkil_davalar + muvekkil_belgeler tabloları)
+  - `moduller/muvekkil_portal/api_muvekkil_portal.py`: 13 endpoint (davet, auth/giris, davalar, belgeler, AI asistan, Jinja2 web portal)
+  - Magic link JWT: ayrı `rol="muvekkil"` claim, avukat JWT'sinden bağımsız, 30 gün geçerli
+  - Web portal: `/portal/giris/{token}` → cookie → `/portal/davalar` + `/portal/dava/{id}` (Tailwind CDN, mobil uyumlu)
+  - `desktop/src/MuvekkilPortalSekmesi.tsx`: 3 alt sekme (Müvekkiller/Davalar/Belgeler), davet linki oluştur, belge gönder
+  - Testler: 19 test geçiyor
+
+### 🔄 Aşama 4 — Yüksek Zorluk Grup 1 (TAMAMLANDI)
 - **A1** Kazanma Olasılığı Analizi ✅ TAMAMLANDI (2026-05-21)
   - `kazanma_db.py`: SQLite tahminler tablosu (UUID PK, tahmin_dogru doğruluk takibi)
   - `moduller/kazanma/api_kazanma.py`: 6 endpoint (analiz/sonuç/kaydet/geçmiş/gerçek-sonuç/doğruluk)
@@ -80,7 +94,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - Veri kaynakları: `finans_db`, `kazanma_db`, `skills_db`, PostgreSQL `job_history` — hata toleranslı
 
 ### Test Durumu (2026-05-21)
-124 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22) + test_kazanma (20) + test_computable_law (22) + test_buro_zeka (16)
+143 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22) + test_kazanma (20) + test_computable_law (22) + test_buro_zeka (16) + test_muvekkil_portal (19)
 
 ---
 

@@ -28,6 +28,7 @@ import SkillsSekmesi from "./SkillsSekmesi";
 import KazanmaSekmesi from "./KazanmaSekmesi";
 import ComputableLawSekmesi from "./ComputableLawSekmesi";
 import BuroZekaSekmesi from "./BuroZekaSekmesi";
+import MuvekkilPortalSekmesi from "./MuvekkilPortalSekmesi";
 import UyapZekaSekmesi from "./UyapZekaSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
@@ -83,6 +84,12 @@ const Icons = {
     Skills:         () => ico(["M13 2L3 14h9l-1 8 10-12h-9l1-8z"]),
     Kazanma:        () => ico(["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"]),
     ComputableLaw:  () => ico(["M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z", "M8 12h8", "M12 8v8"]),
+    MuvekkilPortal: () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            <line x1="19" y1="11" x2="23" y2="11"/><line x1="21" y1="9" x2="21" y2="13"/>
+        </svg>
+    ),
     BuroZeka: () => (
         <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
             <rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/><line x1="7" y1="8" x2="7" y2="8.01"/><polyline points="11 8 17 8"/><line x1="7" y1="12" x2="7" y2="12.01"/><polyline points="11 12 17 12"/>
@@ -133,6 +140,7 @@ const SEKMELER = [
     { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
     { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını R1→Sonnet pipeline ile analiz edin" },
     { id: "computable_law", label: "Computable Law", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına çevir, davaları adım adım değerlendir" },
+    { id: "muvekkil_portal", label: "Müvekkil Portal", Icon: Icons.MuvekkilPortal, aciklama: "Müvekkillere dava portalı davet et, belge paylaş, dava durumu bildir" },
     { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve AI koç haftalık analiz raporu" },
     { id: "uyap_zeka", label: "UYAP Zeka",         Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
     { id: "dava_dna",  label: "Dava DNA",           Icon: Icons.DavaDna,  aciklama: "Belge yükle, AI ile zaman çizelgesi ve delil haritası çıkar" },
@@ -296,6 +304,7 @@ export default function Dashboard() {
                         {aktifSekme === "skills"       && <SkillsSekmesi />}
                         {aktifSekme === "kazanma"       && <KazanmaSekmesi />}
                         {aktifSekme === "computable_law" && <ComputableLawSekmesi />}
+                        {aktifSekme === "muvekkil_portal" && <MuvekkilPortalSekmesi />}
                         {aktifSekme === "buro_zeka"    && <BuroZekaSekmesi />}
                         {aktifSekme === "uyap_zeka"   && <UyapZekaSekmesi />}
                         {aktifSekme === "dava_dna"    && <DavaDnaSekmesi />}
