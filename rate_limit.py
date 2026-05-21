@@ -53,5 +53,5 @@ def _limit_al(tier: str, kategori: str) -> int:
 
 def _redis_key(username: str, kategori: str) -> str:
     now = datetime.now(timezone.utc)
-    dk = now.strftime("%Y-%m-%d%H:%M")
+    dk = now.strftime("%Y-%m-%dT%H:%M")
     return f"rl:{username}:{kategori}:{dk}"
