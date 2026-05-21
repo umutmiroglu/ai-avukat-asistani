@@ -98,6 +98,7 @@ from moduller.adversarial.api_adversarial import router as adversarial_router
 from moduller.arabuluculuk_koc.api_arabuluculuk_koc import router as arb_koc_router
 from moduller.mevzuat_zeka.api_mevzuat_zeka import router as mevzuat_zeka_router
 from moduller.skills.api_skills import router as skills_router
+from moduller.kazanma.api_kazanma import router as kazanma_router
 
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
@@ -308,6 +309,7 @@ app.include_router(adversarial_router)
 app.include_router(arb_koc_router)
 app.include_router(mevzuat_zeka_router)
 app.include_router(skills_router)
+app.include_router(kazanma_router)
 
 
 async def _job_oku(r, job_id: str) -> Optional[dict]:

@@ -1,0 +1,533 @@
+/**
+ * KazanmaSekmesi.tsx — A1: Kazanma Olasılığı Analizi
+ *
+ * 1. Dava özeti + dava türü + delil durumu gir
+ * 2. Pipeline başlat (ARQ + R1→Sonnet)
+ * 3. Skor dairesi + güven aralığı + kritik faktörler + içtihat listesi
+ * 4. Dava bitince gerçek sonucu gir → model doğruluğu takibi
+ */
+import { useEffect, useState } from "react";
+import { API_BASE, useAuth } from "./AuthContext";
+
+// ── Tipler ──────────────────────────────────────────────────────────────────
+
+interface KritikFaktor {
+    faktor: string;
+    etki: "pozitif" | "negatif";
+    agirlik: number;
+}
+
+interface IctihatRef {
+    karar_no:  string;
+    mahkeme:   string;
+    benzerlik: number;
+    ozet:      string;
+}
+
+interface KazanmaAnaliz {
+    kazanma_olasiligi:    number;
+    guven_araligi_alt:    number;
+    guven_araligi_ust:    number;
+    kritik_faktorler:     KritikFaktor[];
+    risk_faktorleri:      string[];
+    ictihat_referanslari: IctihatRef[];
+    strateji_onerisi:     string;
+    genel_degerlendirme:  string;
+}
+
+interface TahminKayit {
+    id:                   string;
+    dava_ozeti:           string;
+    dava_turu:            string;
+    kazanma_olasiligi:    number;
+    guven_araligi_alt:    number;
+    guven_araligi_ust:    number;
+    gercek_sonuc:         string;
+    tahmin_dogru:         number | null;
+    tarih:                string;
+}
+
+// ── Yardımcı ────────────────────────────────────────────────────────────────
+
+const INP: React.CSSProperties = {
+    width: "100%", background: "var(--bg)", border: "1px solid var(--border)",
+    borderRadius: "6px", color: "var(--text)", fontSize: "0.875rem",
+    padding: "0.55rem 0.75rem", outline: "none", boxSizing: "border-box",
+};
+
+function skorRengi(skor: number): string {
+    if (skor >= 70) return "#4ade80";
+    if (skor >= 50) return "#facc15";
+    return "#f87171";
+}
+
+function skorEtiket(skor: number): string {
+    if (skor >= 70) return "Lehine";
+    if (skor >= 50) return "Belirsiz";
+    return "Aleyhine";
+}
+
+function SkorDairesi({ skor, alt, ust }: { skor: number; alt: number; ust: number }) {
+    const renk   = skorRengi(skor);
+    const etiket = skorEtiket(skor);
+    const r = 52;
+    const cevre = 2 * Math.PI * r;
+    const dolu  = (skor / 100) * cevre;
+
+    return (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem" }}>
+            <div style={{ position: "relative", width: 130, height: 130 }}>
+                <svg width={130} height={130} style={{ transform: "rotate(-90deg)" }}>
+                    <circle cx={65} cy={65} r={r} fill="none" stroke="var(--border)" strokeWidth={10} />
+                    <circle
+                        cx={65} cy={65} r={r} fill="none"
+                        stroke={renk} strokeWidth={10}
+                        strokeDasharray={`${dolu} ${cevre - dolu}`}
+                        strokeLinecap="round"
+                        style={{ transition: "stroke-dasharray 0.6s ease" }}
+                    />
+                </svg>
+                <div style={{
+                    position: "absolute", inset: 0,
+                    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                }}>
+                    <span style={{ fontSize: "1.9rem", fontWeight: 700, color: renk, lineHeight: 1 }}>
+                        {skor}%
+                    </span>
+                    <span style={{ fontSize: "0.7rem", color: "var(--muted)", marginTop: "0.1rem" }}>
+                        {etiket}
+                    </span>
+                </div>
+            </div>
+            <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
+                Güven aralığı: %{alt} – %{ust}
+            </p>
+        </div>
+    );
+}
+
+// ── Ana Bileşen ──────────────────────────────────────────────────────────────
+
+export default function KazanmaSekmesi() {
+    const { token } = useAuth();
+
+    // Form
+    const [davaOzeti, setDavaOzeti] = useState("");
+    const [davaTuru,  setDavaTuru]  = useState("");
+    const [deliller,  setDeliller]  = useState("");
+    const [ekBilgi,   setEkBilgi]   = useState("");
+
+    // Pipeline
+    const [yukleniyor,  setYukleniyor]  = useState(false);
+    const [jobId,       setJobId]       = useState<string | null>(null);
+    const [adimlar,     setAdimlar]     = useState<string[]>([]);
+    const [analiz,      setAnaliz]      = useState<KazanmaAnaliz | null>(null);
+    const [hata,        setHata]        = useState<string | null>(null);
+    const [kaydedildi,  setKaydedildi]  = useState(false);
+
+    // Geçmiş
+    const [gecmis,      setGecmis]      = useState<TahminKayit[]>([]);
+    const [dogruluk,    setDogruluk]    = useState<{ toplam: number; dogru: number; oran: number | null } | null>(null);
+    const [aktifSekme,  setAktifSekme]  = useState<"analiz" | "gecmis">("analiz");
+
+    // Gerçek sonuç
+    const [seciliTahmin,   setSeciliTahmin]   = useState<string | null>(null);
+    const [gercekSonuc,    setGercekSonuc]    = useState("kazandi");
+    const [sonucYukleniyor, setSonucYukleniyor] = useState(false);
+
+    useEffect(() => {
+        if (aktifSekme === "gecmis") gecmisYukle();
+    }, [aktifSekme]);
+
+    // Polling
+    useEffect(() => {
+        if (!jobId || analiz) return;
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch(`${API_BASE}/api/kazanma/sonuc/${jobId}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const veri = await res.json();
+                if (veri.adimlar) setAdimlar(veri.adimlar);
+                if (veri.durum === "tamamlandi" && veri.analiz) {
+                    setAnaliz(veri.analiz);
+                    setYukleniyor(false);
+                    clearInterval(interval);
+                } else if (veri.durum === "hata") {
+                    setHata(veri.hata || "Bilinmeyen hata.");
+                    setYukleniyor(false);
+                    clearInterval(interval);
+                }
+            } catch { /* ağ hatası — tekrar dene */ }
+        }, 2000);
+        return () => clearInterval(interval);
+    }, [jobId, analiz]);
+
+    async function analizBaslat() {
+        if (!davaOzeti.trim() || yukleniyor) return;
+        setYukleniyor(true); setHata(null); setAnaliz(null);
+        setJobId(null); setAdimlar([]); setKaydedildi(false);
+        try {
+            const res = await fetch(`${API_BASE}/api/kazanma/analiz`, {
+                method:  "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body:    JSON.stringify({ dava_ozeti: davaOzeti, dava_turu: davaTuru, deliller, ek_bilgi: ekBilgi }),
+            });
+            if (!res.ok) throw new Error((await res.json()).detail ?? "Başlatılamadı.");
+            const { job_id } = await res.json();
+            setJobId(job_id);
+        } catch (e) {
+            setHata(e instanceof Error ? e.message : "Hata."); setYukleniyor(false);
+        }
+    }
+
+    async function analizKaydet() {
+        if (!analiz || kaydedildi) return;
+        await fetch(`${API_BASE}/api/kazanma/kaydet`, {
+            method:  "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body:    JSON.stringify({ dava_ozeti: davaOzeti, dava_turu: davaTuru, analiz }),
+        });
+        setKaydedildi(true);
+        gecmisYukle();
+    }
+
+    async function gecmisYukle() {
+        const [gRes, dRes] = await Promise.all([
+            fetch(`${API_BASE}/api/kazanma/gecmis`,   { headers: { Authorization: `Bearer ${token}` } }),
+            fetch(`${API_BASE}/api/kazanma/dogruluk`, { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
+        setGecmis(await gRes.json());
+        setDogruluk(await dRes.json());
+    }
+
+    async function gercekSonucGonder(tahminId: string) {
+        setSonucYukleniyor(true);
+        try {
+            await fetch(`${API_BASE}/api/kazanma/${tahminId}/gercek-sonuc`, {
+                method:  "PATCH",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body:    JSON.stringify({ gercek_sonuc: gercekSonuc }),
+            });
+            setSeciliTahmin(null);
+            gecmisYukle();
+        } finally { setSonucYukleniyor(false); }
+    }
+
+    // ── Render ──────────────────────────────────────────────────────────────
+
+    return (
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+
+            {/* Sekme navigasyonu */}
+            <div style={{ display: "flex", gap: "0.25rem", borderBottom: "1px solid var(--border)" }}>
+                {(["analiz", "gecmis"] as const).map(s => (
+                    <button
+                        key={s}
+                        onClick={() => setAktifSekme(s)}
+                        style={{
+                            padding: "0.4rem 0.875rem", fontSize: "0.78rem", cursor: "pointer",
+                            border: "none", borderBottom: aktifSekme === s ? "2px solid var(--gold)" : "2px solid transparent",
+                            background: "transparent",
+                            color: aktifSekme === s ? "var(--gold)" : "var(--muted)",
+                            fontWeight: aktifSekme === s ? 600 : 400,
+                        }}
+                    >
+                        {s === "analiz" ? "🎯 Analiz" : "📋 Geçmiş"}
+                    </button>
+                ))}
+            </div>
+
+            {/* ── Analiz Sekmesi ─────────────────────────────────────────── */}
+            {aktifSekme === "analiz" && (
+                <>
+                    {/* Form */}
+                    <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.875rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+                        <div>
+                            <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                Dava Özeti *
+                            </label>
+                            <textarea
+                                rows={4}
+                                value={davaOzeti}
+                                onChange={e => setDavaOzeti(e.target.value)}
+                                placeholder="Taraflar, olay, talep, hukuki dayanak… (en az 30 karakter)"
+                                style={{ ...INP, resize: "vertical" }}
+                            />
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" }}>
+                            <div>
+                                <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                    Dava Türü
+                                </label>
+                                <input value={davaTuru} onChange={e => setDavaTuru(e.target.value)} placeholder="Kira / İş / Ticaret / Tazminat…" style={INP} />
+                            </div>
+                            <div>
+                                <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                    Ek Bilgi
+                                </label>
+                                <input value={ekBilgi} onChange={e => setEkBilgi(e.target.value)} placeholder="Mahkeme, aşama, tarih…" style={INP} />
+                            </div>
+                        </div>
+                        <div>
+                            <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                Delil Durumu
+                            </label>
+                            <textarea
+                                rows={2}
+                                value={deliller}
+                                onChange={e => setDeliller(e.target.value)}
+                                placeholder="Sözleşme, fatura, tanık, yazışmalar…"
+                                style={{ ...INP, resize: "vertical" }}
+                            />
+                        </div>
+                        {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+                        <button
+                            onClick={analizBaslat}
+                            disabled={yukleniyor || davaOzeti.trim().length < 30}
+                            style={{
+                                alignSelf: "flex-start", padding: "0.5rem 1.4rem",
+                                background: "var(--gold)", color: "#0f1117",
+                                border: "none", borderRadius: "6px", fontSize: "0.875rem", fontWeight: 600,
+                                cursor: yukleniyor || davaOzeti.trim().length < 30 ? "not-allowed" : "pointer",
+                                opacity: yukleniyor || davaOzeti.trim().length < 30 ? 0.5 : 1,
+                            }}
+                        >
+                            {yukleniyor ? "⏳ Analiz yapılıyor…" : "🎯 Kazanma Analizi Yap"}
+                        </button>
+                    </div>
+
+                    {/* İlerleme */}
+                    {yukleniyor && adimlar.length > 0 && (
+                        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
+                            {adimlar.map((a, i) => (
+                                <p key={i} style={{ fontSize: "0.78rem", color: "var(--muted)", lineHeight: 1.6 }}>
+                                    {i === adimlar.length - 1 ? "▶ " : "✓ "}{a}
+                                </p>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Sonuç */}
+                    {analiz && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
+
+                            {/* Skor + güven + genel değerlendirme */}
+                            <div style={{
+                                background: "var(--surface)", border: `1px solid ${skorRengi(analiz.kazanma_olasiligi)}44`,
+                                borderRadius: "8px", padding: "1rem",
+                                display: "flex", gap: "1.5rem", alignItems: "flex-start",
+                            }}>
+                                <SkorDairesi
+                                    skor={analiz.kazanma_olasiligi}
+                                    alt={analiz.guven_araligi_alt}
+                                    ust={analiz.guven_araligi_ust}
+                                />
+                                <div style={{ flex: 1 }}>
+                                    <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.3rem" }}>
+                                        Genel Değerlendirme
+                                    </p>
+                                    <p style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.6, marginBottom: "0.75rem" }}>
+                                        {analiz.genel_degerlendirme}
+                                    </p>
+                                    <div style={{ padding: "0.6rem 0.75rem", background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.3)", borderRadius: "6px" }}>
+                                        <p style={{ fontSize: "0.7rem", color: "var(--gold)", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                            Strateji Önerisi
+                                        </p>
+                                        <p style={{ fontSize: "0.82rem", color: "var(--text)", lineHeight: 1.5 }}>
+                                            {analiz.strateji_onerisi}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Kritik faktörler */}
+                            {analiz.kritik_faktorler.length > 0 && (
+                                <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                    <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.5rem" }}>
+                                        Kritik Faktörler
+                                    </p>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                                        {analiz.kritik_faktorler.map((f, i) => (
+                                            <div key={i} style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                                                <span style={{ fontSize: "0.8rem", flexShrink: 0 }}>
+                                                    {f.etki === "pozitif" ? "✅" : "⚠️"}
+                                                </span>
+                                                <div style={{ flex: 1 }}>
+                                                    <p style={{ fontSize: "0.82rem", color: "var(--text)" }}>{f.faktor}</p>
+                                                </div>
+                                                {/* Ağırlık barı */}
+                                                <div style={{ width: 60, height: 4, background: "var(--border)", borderRadius: 2, flexShrink: 0 }}>
+                                                    <div style={{
+                                                        height: "100%", borderRadius: 2,
+                                                        width: `${(f.agirlik / 10) * 100}%`,
+                                                        background: f.etki === "pozitif" ? "#4ade80" : "#f87171",
+                                                    }} />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Risk faktörleri */}
+                            {analiz.risk_faktorleri.length > 0 && (
+                                <div style={{ background: "rgba(248,113,113,0.04)", border: "1px solid rgba(248,113,113,0.2)", borderRadius: "8px", padding: "0.75rem" }}>
+                                    <p style={{ fontSize: "0.7rem", color: "#f87171", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                        ⚠️ Risk Faktörleri
+                                    </p>
+                                    {analiz.risk_faktorleri.map((r, i) => (
+                                        <p key={i} style={{ fontSize: "0.8rem", color: "var(--text)", lineHeight: 1.6 }}>• {r}</p>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* İçtihat referansları */}
+                            {analiz.ictihat_referanslari.length > 0 && (
+                                <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                    <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.5rem" }}>
+                                        📚 İçtihat Referansları
+                                    </p>
+                                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                        {analiz.ictihat_referanslari.map((ic, i) => (
+                                            <div key={i} style={{ padding: "0.5rem 0.65rem", background: "rgba(255,255,255,0.02)", borderRadius: "5px", border: "1px solid var(--border)" }}>
+                                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.2rem" }}>
+                                                    <span style={{ fontSize: "0.78rem", color: "var(--gold)", fontWeight: 600 }}>
+                                                        {ic.mahkeme} — {ic.karar_no}
+                                                    </span>
+                                                    <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
+                                                        %{ic.benzerlik} benzer
+                                                    </span>
+                                                </div>
+                                                <p style={{ fontSize: "0.78rem", color: "var(--text)", lineHeight: 1.5 }}>{ic.ozet}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Kaydet butonu */}
+                            <div style={{ display: "flex", gap: "0.75rem" }}>
+                                <button
+                                    onClick={analizKaydet}
+                                    disabled={kaydedildi}
+                                    style={{
+                                        padding: "0.4rem 1rem", fontSize: "0.8rem",
+                                        background: kaydedildi ? "transparent" : "rgba(201,168,76,0.15)",
+                                        border: "1px solid rgba(201,168,76,0.4)", borderRadius: "5px",
+                                        color: kaydedildi ? "var(--muted)" : "var(--gold)",
+                                        cursor: kaydedildi ? "default" : "pointer",
+                                    }}
+                                >
+                                    {kaydedildi ? "✓ Geçmişe Kaydedildi" : "💾 Geçmişe Kaydet"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+
+            {/* ── Geçmiş Sekmesi ─────────────────────────────────────────── */}
+            {aktifSekme === "gecmis" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
+
+                    {/* Doğruluk istatistiği */}
+                    {dogruluk && dogruluk.toplam > 0 && (
+                        <div style={{
+                            background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.3)",
+                            borderRadius: "8px", padding: "0.75rem",
+                            display: "flex", gap: "1.5rem", alignItems: "center",
+                        }}>
+                            <div style={{ textAlign: "center" }}>
+                                <p style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--gold)" }}>
+                                    %{dogruluk.oran ?? "—"}
+                                </p>
+                                <p style={{ fontSize: "0.7rem", color: "var(--muted)" }}>Tahmin Doğruluğu</p>
+                            </div>
+                            <p style={{ fontSize: "0.82rem", color: "var(--text)", lineHeight: 1.5 }}>
+                                Son {dogruluk.toplam} sonuçlanan davada {dogruluk.dogru} doğru tahmin.
+                            </p>
+                        </div>
+                    )}
+
+                    {gecmis.length === 0 ? (
+                        <div style={{ padding: "2rem", textAlign: "center", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px" }}>
+                            <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Henüz kayıtlı tahmin yok.</p>
+                        </div>
+                    ) : (
+                        gecmis.map(t => (
+                            <div key={t.id} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
+                                    <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+                                        <span style={{ fontSize: "1.2rem", fontWeight: 700, color: skorRengi(t.kazanma_olasiligi) }}>
+                                            %{t.kazanma_olasiligi}
+                                        </span>
+                                        {t.dava_turu && (
+                                            <span style={{ fontSize: "0.72rem", padding: "0.15rem 0.5rem", background: "rgba(255,255,255,0.06)", borderRadius: "4px", color: "var(--muted)" }}>
+                                                {t.dava_turu}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                                        {t.gercek_sonuc !== "bekliyor" && (
+                                            <span style={{
+                                                fontSize: "0.72rem", padding: "0.15rem 0.5rem", borderRadius: "4px",
+                                                background: t.gercek_sonuc === "kazandi" ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.12)",
+                                                color: t.gercek_sonuc === "kazandi" ? "#4ade80" : "#f87171",
+                                            }}>
+                                                {t.gercek_sonuc} {t.tahmin_dogru === 1 ? "✓" : t.tahmin_dogru === 0 ? "✗" : ""}
+                                            </span>
+                                        )}
+                                        {t.gercek_sonuc === "bekliyor" && (
+                                            <button
+                                                onClick={() => setSeciliTahmin(seciliTahmin === t.id ? null : t.id)}
+                                                style={{
+                                                    fontSize: "0.72rem", padding: "0.15rem 0.5rem",
+                                                    background: "transparent", border: "1px solid var(--border)",
+                                                    borderRadius: "4px", color: "var(--muted)", cursor: "pointer",
+                                                }}
+                                            >
+                                                Sonucu Gir
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                <p style={{ fontSize: "0.8rem", color: "var(--text)", lineHeight: 1.5, marginBottom: "0.2rem" }}>
+                                    {t.dava_ozeti}
+                                </p>
+                                <p style={{ fontSize: "0.68rem", color: "var(--muted)" }}>{t.tarih.slice(0, 10)}</p>
+
+                                {seciliTahmin === t.id && (
+                                    <div style={{ marginTop: "0.6rem", display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                                        <select
+                                            value={gercekSonuc}
+                                            onChange={e => setGercekSonuc(e.target.value)}
+                                            style={{ ...INP, width: "auto", padding: "0.3rem 0.5rem" }}
+                                        >
+                                            <option value="kazandi">Kazandı</option>
+                                            <option value="kaybetti">Kaybetti</option>
+                                            <option value="uzlasma">Uzlaşma</option>
+                                        </select>
+                                        <button
+                                            onClick={() => gercekSonucGonder(t.id)}
+                                            disabled={sonucYukleniyor}
+                                            style={{
+                                                padding: "0.3rem 0.8rem", fontSize: "0.78rem",
+                                                background: "var(--gold)", color: "#0f1117",
+                                                border: "none", borderRadius: "5px", fontWeight: 600,
+                                                cursor: sonucYukleniyor ? "not-allowed" : "pointer",
+                                                opacity: sonucYukleniyor ? 0.5 : 1,
+                                            }}
+                                        >
+                                            Kaydet
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}

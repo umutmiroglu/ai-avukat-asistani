@@ -25,6 +25,7 @@ import CeliskiSekmesi from "./CeliskiSekmesi";
 import AdversarialSekmesi from "./AdversarialSekmesi";
 import ArabuluculukKocSekmesi from "./ArabuluculukKocSekmesi";
 import SkillsSekmesi from "./SkillsSekmesi";
+import KazanmaSekmesi from "./KazanmaSekmesi";
 import TourOverlay from "./TourOverlay";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
@@ -76,6 +77,7 @@ const Icons = {
     Adversarial:    () => ico(["M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z", "M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z", "M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z", "M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z", "M14 14.5V16h-4v-1.5", "M10 9.5V8h4v1.5"]),
     ArbKoc:         () => ico(["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"]),
     Skills:         () => ico(["M13 2L3 14h9l-1 8 10-12h-9l1-8z"]),
+    Kazanma:        () => ico(["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"]),
     Icra:     () => (
         <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/>
@@ -117,6 +119,7 @@ const SEKMELER = [
     { id: "adversarial", label: "Simülatör",  Icon: Icons.Adversarial, aciklama: "Karşı taraf itirazlarını öngör — duruşma öncesi hazırlık" },
     { id: "arbkoc",      label: "Arabuluculuk Koç", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesapla, müzakere stratejisi al ve simüle et" },
     { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
+    { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını R1→Sonnet pipeline ile analiz edin" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
@@ -275,6 +278,7 @@ export default function Dashboard() {
                         {aktifSekme === "adversarial"  && <AdversarialSekmesi />}
                         {aktifSekme === "arbkoc"       && <ArabuluculukKocSekmesi />}
                         {aktifSekme === "skills"       && <SkillsSekmesi />}
+                        {aktifSekme === "kazanma"      && <KazanmaSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>

@@ -275,6 +275,38 @@ _SISTEM_PROMPTLARI: dict[str, dict[str, str]] = {
             "Markdown kullan, gerektiğinde madde madde listele."
         ),
     },
+    "kazanma": {
+        "r1": (
+            "Sen Türk mahkemelerinde deneyimli bir hukuk analisti ve istatistikçisin.\n"
+            "Sana bir dava özeti, delil durumu ve ek bilgi verilecek.\n\n"
+            "Şunları değerlendir:\n"
+            "1. Hukuki norm uyumu (TBK, HMK, ilgili kanunlar — somut maddeler)\n"
+            "2. Delil gücü (belge kalitesi, tanık, bilirkişi)\n"
+            "3. Usul durumu (zamanaşımı, dava koşulları, süre)\n"
+            "4. Taraf profili (tüketici mi, tacir mi; güç dengesi)\n"
+            "5. Yargıtay eğilimi (benzer davalarda genel yön)\n\n"
+            "Güven aralığı hesabı:\n"
+            "  - 5+ emsal var → ±10 puan\n"
+            "  - 2-4 emsal → ±20 puan\n"
+            "  - 0-1 emsal → ±30 puan\n\n"
+            "YALNIZCA şu JSON formatında çıktı ver — başka metin ekleme:\n"
+            '{"kazanma_olasiligi": 0-100, '
+            '"guven_araligi": {"alt": 0-100, "ust": 0-100}, '
+            '"kritik_faktorler": [{"faktor": "...", "etki": "pozitif/negatif", "agirlik": 1-10}], '
+            '"risk_faktorleri": ["risk 1", "risk 2"], '
+            '"ictihat_referanslari": [{"karar_no": "...", "mahkeme": "...", "benzerlik": 0-100, "ozet": "..."}], '
+            '"strateji_onerisi": "...", '
+            '"genel_degerlendirme": "..."}'
+        ),
+        "sonnet": (
+            "Sen Jussi hukuk asistanısın. "
+            "Sana verilen kazanma olasılığı analizini JSON yapısını KORUYARAK "
+            "Türkçe olarak zenginleştir. "
+            "kritik_faktorler açıklamalarını somutlaştır. "
+            "strateji_onerisi'ni pratik ve uygulanabilir yap. "
+            "SADECE JSON çıktı ver, başka metin ekleme."
+        ),
+    },
 }
 
 # Sonnet'in formatı nasıl yapılandıracağı — output_format'a göre ek talimat
