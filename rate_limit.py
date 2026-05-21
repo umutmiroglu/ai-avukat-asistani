@@ -55,3 +55,59 @@ def _redis_key(username: str, kategori: str) -> str:
     now = datetime.now(timezone.utc)
     dk = now.strftime("%Y-%m-%dT%H:%M")
     return f"rl:{username}:{kategori}:{dk}"
+
+
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        path = request.url.path
+
+        if _muaf_mi(path):
+            return await call_next(request)
+
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return await call_next(request)
+
+        token = auth_header[7:]
+        try:
+            info = verify_token_tier(token)
+            username = info["sub"]
+            tier = info["tier"]
+        except Exception:
+            return await call_next(request)
+
+        kategori = _kategori_belirle(request.method, path)
+        limit = _limit_al(tier, kategori)
+        key = _redis_key(username, kategori)
+
+        r = getattr(getattr(request.app, "state", None), "redis", None)
+        if r is None:
+            return await call_next(request)
+
+        try:
+            count = await r.incr(key)
+            if count == 1:
+                await r.expire(key, 60)
+        except Exception:
+            logger.warning("Rate limit Redis erişim hatası — fail open: key=%s", key)
+            return await call_next(request)
+
+        if count > limit:
+            now = datetime.now(timezone.utc)
+            kalan = 60 - now.second
+            body: dict = {
+                "hata": f"Çok fazla istek. {kalan} saniye sonra tekrar deneyin."
+            }
+            if tier in ("stajyer", "solo_pro"):
+                body["upgrade_notu"] = (
+                    "Solo Pro planına geçerek limitinizi artırabilirsiniz."
+                    if tier == "stajyer"
+                    else "Büro Standard planına geçerek limitinizi artırabilirsiniz."
+                )
+            return JSONResponse(
+                status_code=429,
+                content=body,
+                headers={"Retry-After": str(kalan)},
+            )
+
+        return await call_next(request)
