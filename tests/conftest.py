@@ -71,6 +71,29 @@ def _stub_arq():
 _stub_arq()
 
 
+# ── 4a. psycopg2 stub — db.py modül düzeyinde import eder ────────────────────
+def _stub_psycopg2():
+    if "psycopg2" in sys.modules:
+        return
+    stub = types.ModuleType("psycopg2")
+    stub.connect = MagicMock()
+    stub.OperationalError = Exception
+    stub.DatabaseError = Exception
+    stub.InterfaceError = Exception
+    stub.__spec__ = importlib.machinery.ModuleSpec("psycopg2", None)
+    sys.modules["psycopg2"] = stub
+    extras = types.ModuleType("psycopg2.extras")
+    extras.__spec__ = importlib.machinery.ModuleSpec("psycopg2.extras", None)
+    sys.modules["psycopg2.extras"] = extras
+    pool_mod = types.ModuleType("psycopg2.pool")
+    pool_mod.ThreadedConnectionPool = MagicMock
+    pool_mod.__spec__ = importlib.machinery.ModuleSpec("psycopg2.pool", None)
+    sys.modules["psycopg2.pool"] = pool_mod
+
+
+_stub_psycopg2()
+
+
 # ── 4. redis stub ─────────────────────────────────────────────────────────────
 def _stub_redis():
     if "redis" in sys.modules and hasattr(sys.modules["redis"], "asyncio"):
