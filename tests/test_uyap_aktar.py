@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 @pytest.fixture
 def client():
     mock_redis = AsyncMock()
+    mock_redis.incr = AsyncMock(return_value=1)   # RateLimitMiddleware int karşılaştırması için
+    mock_redis.expire = AsyncMock(return_value=1)
     mock_arq = AsyncMock()
     with patch("router.Router"), \
          patch("app.aioredis.from_url", return_value=mock_redis), \

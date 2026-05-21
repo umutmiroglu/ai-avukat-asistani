@@ -30,6 +30,8 @@ if not hasattr(_arq_conn, "RedisSettings"):
 @pytest.fixture
 def client():
     mock_redis_async = AsyncMock()
+    mock_redis_async.incr = AsyncMock(return_value=1)
+    mock_redis_async.expire = AsyncMock(return_value=1)
     mock_redis_sync = MagicMock()
     mock_arq = AsyncMock()
     with patch("router.Router"), \
