@@ -114,15 +114,15 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 - Agentlar `calistir()` içinde tanımlanır — modül düzeyinde değil.
 - `time.sleep()` kullanma.
 
-## Genel Durum (2026-05-19)
+## Genel Durum (2026-05-22)
 
 | Bileşen | Durum |
 |---------|-------|
-| Backend testleri (`pytest tests/`) | ✅ 161/161 PASSED, 3 skipped |
+| Backend testleri (`pytest tests/`) | ✅ 507/520 PASSED, 5 skipped (13 LLM kalite testi API çağrısı gerektiriyor) |
 | Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
 | VPS `api.jussi.tr` | ⚠️ DOWN — kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
-| Son pull | 2026-05-19 — E40-E47 (Arabuluculuk/İcra/Radar/Maverick/HomeScreen/Profil/Dark-Light/Tour) |
+| Son pull | 2026-05-22 — B3+B4+A6 (UYAP Zeka/Dava DNA/E-Tebligat) |
 | **Güvenlik Denetimi** | ✅ TÜM P0 KAPATILDI (2026-05-19) — Beta lansmanı hazır |
 
 **✅ P0 Güvenlik Bulguları — Tümü kapatıldı (2026-05-19):**

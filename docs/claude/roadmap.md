@@ -65,7 +65,11 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - `uyap_aktivite_db.py`: SQLite aktivite deposu
   - `desktop/src/UyapZekaSekmesi.tsx`: aktivite listesi + rapor görüntüleme
   - Testler: 10/10 PASSED (`test_uyap_zeka.py`), 4/4 PASSED (`test_uyap_aktar.py`)
-- **B4** Dava DNA Haritası — ☐ beklemede (React Flow görselleştirme)
+- **B4** Dava DNA Haritası ✅ TAMAMLANDI (2026-05-22)
+  - `dava_dna_db.py`: SQLite DNA deposu (timeline/parties/evidence_map JSON)
+  - `moduller/dava_dna/api_dava_dna.py`: 6 endpoint (yukle, olustur, durum, getir, liste, sil), auth+boyut kontrolü eklendi
+  - `_auth_kullanici()` fix: `verify_token()` doğrudan string döner (dict değil)
+  - Testler: 13/13 PASSED (`tests/test_dava_dna.py`)
 
 ### ✅ Aşama 5 — Yüksek Zorluk Grup 2 (TAMAMLANDI)
 - **A4** Müvekkil Portalı ✅ TAMAMLANDI (2026-05-21)
