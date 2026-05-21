@@ -35,11 +35,13 @@ class LoginGirdi(BaseModel):
 
 
 def create_token(username: str, tier: str = "stajyer") -> str:
-    """JWT access token üretir; payload'a tier ekler."""
+    """JWT access token üretir; payload'a tier ve iat ekler."""
+    now = datetime.now(timezone.utc)
     payload = {
         "sub": username,
         "tier": tier,
-        "exp": datetime.now(timezone.utc) + timedelta(days=TOKEN_EXPIRE_DAYS),
+        "iat": int(now.timestamp()),
+        "exp": now + timedelta(days=TOKEN_EXPIRE_DAYS),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
 
@@ -55,7 +57,11 @@ def verify_token_tier(token: str) -> dict:
                 detail="Geçersiz token.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        return {"sub": sub, "tier": payload.get("tier", "stajyer")}
+        return {
+            "sub": sub,
+            "tier": payload.get("tier", "stajyer"),
+            "iat": payload.get("iat", 0),
+        }
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -68,6 +74,22 @@ def verify_token_tier(token: str) -> dict:
             detail="Geçersiz token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+async def check_blacklist(username: str, iat: int, redis) -> None:
+    """Token iat değeri revoke zamanından önceyse 401 fırlatır. Redis hatası → fail open."""
+    try:
+        revoke_time = await redis.get(f"bl:user:{username}")
+        if revoke_time and iat < float(revoke_time):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Oturum sonlandırıldı. Lütfen tekrar giriş yapın.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.warning("Blacklist Redis erişim hatası — fail open: user=%s", username)
 
 
 def verify_token(token: str) -> str:
