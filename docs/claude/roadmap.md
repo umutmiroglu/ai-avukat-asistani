@@ -27,7 +27,52 @@
 ### Hedef Kullanıcı — "Emre"
 Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + ChatGPT = 4.050 TRY/ay. Satış mesajı: "Jussi Solo Pro ile 1.500 TRY'ye aynı işi yapıyorsun, üstelik içtihat entegre."
 
-## Tamamlanan Özellik Grupları
+## 18 Özellik Geliştirme Planı — Durum (2026-05-21)
+
+### ✅ Aşama 0 — Altyapı (TAMAMLANDI)
+- `services/model_router.py`: task_type bazlı model yönlendirme (sohbet→70B, analiz→pipeline)
+- `services/pipeline_service.py`: R1→Sonnet async pipeline (skill, celiski, adversarial, risk_skoru vb. task type'ları)
+- `tasks/pipeline_tasks.py`: ARQ async pipeline task şablonu
+- `moduller/_template/`: yeni modül şablonu (backend + frontend)
+
+### ✅ Aşama 1 — Hızlı Kazanımlar (TAMAMLANDI)
+- **A7** Hukuki Çeviri — `moduller/ceviri/api_ceviri.py` + `CeviriSekmesi.tsx` (12 dil, 70B)
+- **A8** Video Konferans — `moduller/toplanti/api_toplanti.py` + `VideoKonferansSekmesi.tsx` + `toplanti_db.py`
+- **B5** Risk Skoru — `moduller/risk_skoru/api_risk.py` + `RiskSkoruSekmesi.tsx` (TBK/TTK pipeline)
+- **B7** Müvekkil Raporu — `muvekkil_rapor_db.py` + `/api/muvekkil-rapor/` endpoint altyapısı
+
+### ✅ Aşama 2 — Orta Zorluk Grup 1 (TAMAMLANDI)
+- **A2** Çelişki Tespiti — `moduller/celiski/api_celiski.py` + `CeliskiSekmesi.tsx` (pipeline, çoklu belge)
+- **B2** Adversarial Simülatör — `moduller/adversarial/api_adversarial.py` + `AdversarialSekmesi.tsx`
+- **B6** Arabuluculuk Koç — `moduller/arabuluculuk_koc/api_arabuluculuk_koc.py` + `ArabuluculukKocSekmesi.tsx` (BATNA/ZOPA)
+- **B8** Mevzuat Değişiklik Zekası — `moduller/mevzuat_zeka/api_mevzuat_zeka.py` + `RadarSekmesi.tsx` (etki analizi, dava eşleştirme)
+  - `radar_db.py`: `etki_analizi` tablosu + CRUD (`etki_analizi_kaydet`, `etkilenen_davalar` vb.)
+  - `radar.py`: `dava_etki_analizi()` — litellm 70B ile dava etkisi (kritik/önemli/bilgi)
+
+### ✅ Aşama 3 — Orta Zorluk Grup 2 (KISMEN TAMAMLANDI)
+- **A3** Skills / Beceri Sistemi — `skills_db.py` + `moduller/skills/api_skills.py` + `SkillsSekmesi.tsx`
+  - Skill tipleri: `prompt | template | kural`; `hazir_skilllar_yukle()` 4 hazır şablon
+  - `_parametre_doldur()` + `_eksik_parametreler()` — `{param}` ikamesi + eksik tespit
+  - Pipeline entegrasyonu: prompt skill → ARQ enqueue (task_type="skill"), poll via `/api/skills/calistir/{job_id}`
+- **B9** Yazım DNA'sı — `uslup_db.py` genişletildi + `UslupSekmesi.tsx` (3 alt sekme)
+  - `derin_metrik` sütun migrasyonu + `uslup_metrik_gecmisi` tablosu
+  - `POST /api/uslup/derin-analiz`: argüman sırası, atıf tercihi, ton, kapanış kalıpları vb.
+  - `POST /api/uslup/uyum-skoru`: metin → 0-100 uyum skoru (uyumlu/uyumsuz özellikler)
+  - `GET /api/uslup/metrik-gecmisi`: evrim takibi için son 12 snapshot
+- **B3** UYAP Zeka Katmanı — ☐ beklemede (Chrome extension entegrasyonu)
+- **B4** Dava DNA Haritası — ☐ beklemede (React Flow görselleştirme)
+
+### ☐ Aşama 4 — Yüksek Zorluk Grup 1 (sıradaki)
+- **A1** Kazanma Olasılığı Analizi (Yargıtay içtihat DB + pipeline)
+- **B1** Computable Law Stüdyosu (decision tree → React Flow)
+- **B10** Büro Zeka Paneli (PostgreSQL analitik + AI koç haftalık rapor)
+
+### Test Durumu (2026-05-21)
+66 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22)
+
+---
+
+## Tamamlanan Özellik Grupları (önceki aşamalar)
 
 ### ✅ Grup A — Arama, Filtreleme & Atıf
 

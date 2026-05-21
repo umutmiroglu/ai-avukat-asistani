@@ -2,17 +2,48 @@
 
 ## Modüler Yapı — moduller/
 
-4 bağımsız modül, her biri kendi `api.py` endpoint dosyasıyla:
+Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `app.py`'e `include_router()` ile eklenir.
 
 ```
 moduller/
-  ictihat_motoru/    → yargi_arama.py (emsal_getir()), notion_yazici.py, varlik_cikarici.py, jussi_mutalaa.py
+  # Orijinal 4 modül
+  ictihat_motoru/    → yargi_arama.py, notion_yazici.py, varlik_cikarici.py, jussi_mutalaa.py
   dava_ekonomisi/    → veri_getirici.py (Yahoo/CoinGecko), rapor_uretici.py, api_ekonomi.py
-  dilekce_kontrolu/  → katman1_prosedur.py (HMK), katman2_strateji.py (Anti-Hakim), api_kontrol.py
+  dilekce_kontrolu/  → katman1_prosedur.py (HMK), katman2_strateji.py, api_kontrol.py
   hukuki_asistan/    → rag_arama.py, sohbet_motoru.py, mevzuat_yukleyici.py, api_asistan.py
+
+  # 18 Özellik — Aşama 1-3 (2026-05-21)
+  ceviri/            → api_ceviri.py   (A7: 12 dil hukuki çeviri, 70B)
+  toplanti/          → api_toplanti.py (A8: Jitsi video konferans, toplanti_db.py)
+  risk_skoru/        → api_risk.py     (B5: sözleşme risk analizi, pipeline, /api/risk-skoru)
+  celiski/           → api_celiski.py  (A2: belgeler arası çelişki, pipeline)
+  adversarial/       → api_adversarial.py (B2: dava simülatörü, pipeline)
+  arabuluculuk_koc/  → api_arabuluculuk_koc.py (B6: BATNA/ZOPA, /api/arb-koc/)
+  mevzuat_zeka/      → api_mevzuat_zeka.py (B8: etki analizi, /api/mevzuat/etki-analizi)
+  skills/            → api_skills.py   (A3: beceri sistemi, /api/skills, skills_db.py)
+
+  _template/         → yeni modül şablonu (api_template.py + README.md)
 ```
 
-Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `app.py`'e `include_router()` ile eklenir.
+## Pipeline Altyapısı — services/ + tasks/
+
+```
+services/
+  model_router.py   → task_type → model seçimi (sohbet→70B, analiz/pipeline→R1→Sonnet)
+  pipeline_service.py → reasoning_pipeline(prompt, context, task_type, output_format)
+                        → R1 sistem promptları + Sonnet formatlama promptları
+                        task_type'lar: celiski, adversarial, risk_skoru, arabuluculuk_koc,
+                                       kazanma, skill, (genişletilebilir)
+
+tasks/
+  pipeline_tasks.py → ARQ @job: run_pipeline_task(job_id, task_type, prompt, context, kullanici)
+                      Her task_type için (_GOREV_ACIKLAMALARI) başlangıç/bitiş mesajı
+```
+
+**Pipeline çalışma akışı:**
+1. Endpoint → `redis_async.enqueue(run_pipeline_task, ...)` → `job_id` döner
+2. Frontend `GET /api/skills/calistir/{job_id}` veya modül endpoint'i ile poll eder
+3. Worker process → `pipeline_service.reasoning_pipeline()` → Redis'e sonuç yazar
 
 ## Büro Profili — buro_profil.py
 
@@ -37,13 +68,17 @@ Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `
 - `icra_hesap.py`'den `toplam_alacak_hesapla()` + `YASAL_FAIZ_ORANLARI` içe aktarır
 - Endpoint: `POST /api/icra`; ARQ job; Redis key prefix `icra:{id}`
 
-## Mevzuat Değişiklik Radar — radar.py
+## Mevzuat Değişiklik Radar — radar.py (B8 ile genişletildi)
 
 `radar.py` + `radar_db.py` — Resmi Gazete RSS tarayıcısı:
 - `radar_calistir()` — günlük ARQ cron job (`jobs.py`'de `radar_kontrol`, her sabah 08:00) tarafından çağrılır
 - `madde_esle(baslik, madde)` — regex ile Resmi Gazete başlığını kullanıcının takip listesiyle eşleştirir
 - Eşleşme bulunca AI özet üretir, FCM push notification gönderir, `radar_db`'ye kaydeder
-- Endpoints: `GET/POST/DELETE /api/radar/takipler`, `GET /api/radar/gecmis`
+- Endpoints: `GET/POST/DELETE /api/radar/takipler`, `GET /api/radar/gecmis`, `GET /api/radar/gecmis-zengin`
+- **B8 eklentisi** — `dava_etki_analizi(degisiklik_id, degisiklik, kullanici, davalar)`:
+  - litellm 70B (ARQ değil, synchronous) ile her kullanıcının aktif davalarını değişiklikle karşılaştırır
+  - JSON: `{etkilenen_davalar: [{dava_id, dava_adi, etki_seviyesi: kritik/onemli/bilgi, etki_aciklama, onerilen_aksiyon}]}`
+  - `radar_db.etki_analizi` tablosuna kaydeder; `/api/mevzuat/etki-analizi` endpoint'leri ile okunur
 
 ## Belge RAG — belge_rag.py
 
@@ -55,9 +90,30 @@ Her modülün `api_*.py` dosyası bağımsız FastAPI `APIRouter` döndürür; `
 |-------|--------|
 | `koleksiyonlar_db.py` | İçtihat koleksiyonları (klasörler + karar kayıtları) |
 | `politika_db.py` | Büro politikaları CRUD (C25 PolitikaSekmesi backend) |
-| `uslup_db.py` | Üslup profili örnekleri + çıkarılan profil metni (C22 UslupSekmesi) |
+| `uslup_db.py` | Üslup profili + örnekler + **derin_metrik** (argüman sırası/ton/atıf) + `uslup_metrik_gecmisi` evrim tablosu (B9) |
+| `skills_db.py` | Beceri sistemi CRUD (A3) — prompt/template/kural tipleri, `hazir_skilllar_yukle()`, soft delete |
+| `muvekkil_rapor_db.py` | Müvekkil paylaşım linkleri (B7) — UUID link, şifre, görüntülenme sayacı |
+| `toplanti_db.py` | Video konferans toplantı kayıtları (A8) — oda_id, link, süre |
 | `icra_hesap.py` | İcra hesaplama yardımcıları — `toplam_alacak_hesapla()`, `YASAL_FAIZ_ORANLARI` dict |
 | `notifications.py` | Firebase Admin SDK FCM sarmalayıcı — `bildirim_gonder(token, baslik, govde)` |
+
+## Skills Sistemi — skills_db.py + moduller/skills/ (A3)
+
+- Tablo: `skills` (id, kullanici, ad, aciklama, tip, prompt_sablonu, parametreler JSON, kullanim_sayisi, aktif)
+- `tip` değerleri: `"prompt"` (AI pipeline), `"template"` (statik ikame), `"kural"` (büro politikası)
+- `_parametre_doldur(sablon, params)` — `{param}` placeholder ikamesi
+- `_eksik_parametreler(sablon, verilen)` — regex ile eksik param tespiti
+- Execution: template/kural → sync dönüş; prompt → ARQ enqueue (task_type="skill") → job_id → poll `/api/skills/calistir/{job_id}`
+- `kullanim_guncelle(skill_id)` — çalıştırıldıkça sayaç artar; liste kullanim_sayisi DESC sıralı
+
+## Yazım DNA'sı — uslup_db.py genişletmesi (B9)
+
+- `derin_metrik` sütunu: `ALTER TABLE ... ADD COLUMN` migration (try/except idempotent)
+- `derin_metrik_guncelle(metrik_dict)` — profil güncelle; `metrik_snapshot_kaydet()` — evrim için snapshot
+- `metrik_gecmisi()` — son 12 snapshot, `id DESC` sıralı
+- Endpoint `POST /api/uslup/derin-analiz`: 70B ile argüman_sirasi/atif_tercihi/ton/kapanış_kalıpları/tekrarlanan_ifadeler çıkarır
+- Endpoint `POST /api/uslup/uyum-skoru`: verilen metni profile karşı 0-100 puanlar
+- `UslupSekmesi.tsx`: 3 alt sekme (Örnekler / Derin DNA / Uyum Kontrolü)
 
 ## Web API — app.py Detayları
 
