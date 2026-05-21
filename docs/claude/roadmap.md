@@ -67,7 +67,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - Testler: 10/10 PASSED (`test_uyap_zeka.py`), 4/4 PASSED (`test_uyap_aktar.py`)
 - **B4** Dava DNA Haritası — ☐ beklemede (React Flow görselleştirme)
 
-### 🔄 Aşama 5 — Yüksek Zorluk Grup 2 (devam ediyor)
+### ✅ Aşama 5 — Yüksek Zorluk Grup 2 (TAMAMLANDI)
 - **A4** Müvekkil Portalı ✅ TAMAMLANDI (2026-05-21)
   - `muvekkil_db.py`: SQLite (muvekkillerr + muvekkil_davalar + muvekkil_belgeler tabloları)
   - `moduller/muvekkil_portal/api_muvekkil_portal.py`: 13 endpoint (davet, auth/giris, davalar, belgeler, AI asistan, Jinja2 web portal)
@@ -75,6 +75,12 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - Web portal: `/portal/giris/{token}` → cookie → `/portal/davalar` + `/portal/dava/{id}` (Tailwind CDN, mobil uyumlu)
   - `desktop/src/MuvekkilPortalSekmesi.tsx`: 3 alt sekme (Müvekkiller/Davalar/Belgeler), davet linki oluştur, belge gönder
   - Testler: 19 test geçiyor
+- **A6** E-Tebligat Yönetimi ✅ TAMAMLANDI (2026-05-21)
+  - `etebligat_db.py`: SQLite (etebligatlar + etebligat_loglar tabloları), `bekleyen_sureler()` sorgusu
+  - `services/etebligat_service.py`: `sure_hesapla()` HMK/İİK 9 kategori, `PttKatmani` stub (PTT_API_KEY yoksa), `ai_siniflandir()` 70B
+  - `moduller/etebligat/api_etebligat.py`: 8 endpoint (liste, ekle, getir, isle, bekleyen-sureler, gonder, siniflandir, sure-hesapla)
+  - `desktop/src/EtebligatSekmesi.tsx`: 3 sekme (Gelen/Giden/Gönder), `BekleyenUyarilar` üst kartı, renk-kodlu süre badge'leri, AI sınıflandır butonu
+  - Testler: 22 geçiyor (5 endpoint + 10 db + 6 süre motoru + 1 skip)
 
 ### 🔄 Aşama 4 — Yüksek Zorluk Grup 1 (TAMAMLANDI)
 - **A1** Kazanma Olasılığı Analizi ✅ TAMAMLANDI (2026-05-21)
@@ -94,7 +100,7 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - Veri kaynakları: `finans_db`, `kazanma_db`, `skills_db`, PostgreSQL `job_history` — hata toleranslı
 
 ### Test Durumu (2026-05-21)
-143 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22) + test_kazanma (20) + test_computable_law (22) + test_buro_zeka (16) + test_muvekkil_portal (19)
+165 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22) + test_kazanma (20) + test_computable_law (22) + test_buro_zeka (16) + test_muvekkil_portal (19) + test_etebligat (22)
 
 ---
 
