@@ -36,3 +36,11 @@ node_modules/
 # VPS mirror — kendi git reposu var, submodule değil
 app/
 mobile/ios/Runner/GoogleService-Info.plist
+
+# Claude Code yerel dosyaları (araç tarafından üretilir)
+.agents/
+.claude/skills/
+.claude/worktrees/
+.claude/settings.local.json
+.superpowers/brainstorm/
+skills-lock.json
