@@ -142,6 +142,10 @@ async def lifespan(app: FastAPI):
     import muvekkil_rapor_db as _mrdb_init; _mrdb_init.init_db()
     import muvekkil_db as _mvkdb; _mvkdb.init_db()
     import etebligat_db as _etdb; _etdb.init_db()
+    import kazanma_db as _kzdb; _kzdb.init_db()
+    import computable_law_db as _cldb; _cldb.init_db()
+    import uyap_aktivite_db as _uadb; _uadb.init_db()
+    import dava_dna_db as _dddb; _dddb.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     try:
         _redis_url = (

@@ -124,3 +124,6 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
         except Exception:
             d[alan] = []
     return d
+
+
+init_db()

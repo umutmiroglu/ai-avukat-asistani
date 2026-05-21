@@ -176,3 +176,6 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
     d["risk_faktorleri"]      = json.loads(d["risk_faktorleri"]  or "[]")
     d["ictihat_referanslari"] = json.loads(d["ictihat_referanslari"] or "[]")
     return d
+
+
+init_db()
