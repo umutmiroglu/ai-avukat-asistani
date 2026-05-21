@@ -14,6 +14,7 @@ import re
 import uuid
 from typing import Optional
 
+import kvkk as _kvkk
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -99,13 +100,17 @@ async def kazanma_analiz_baslat(
     """
     job_id = str(uuid.uuid4())
 
-    prompt_parcalari = [f"Dava Özeti:\n{girdi.dava_ozeti}"]
+    dava_ozeti = _kvkk.anonimize(girdi.dava_ozeti)
+    deliller   = _kvkk.anonimize(girdi.deliller) if girdi.deliller else ""
+    ek_bilgi   = _kvkk.anonimize(girdi.ek_bilgi) if girdi.ek_bilgi else ""
+
+    prompt_parcalari = [f"Dava Özeti:\n{dava_ozeti}"]
     if girdi.dava_turu:
         prompt_parcalari.append(f"Dava Türü: {girdi.dava_turu}")
-    if girdi.deliller:
-        prompt_parcalari.append(f"Mevcut Deliller:\n{girdi.deliller}")
-    if girdi.ek_bilgi:
-        prompt_parcalari.append(f"Ek Bilgi:\n{girdi.ek_bilgi}")
+    if deliller:
+        prompt_parcalari.append(f"Mevcut Deliller:\n{deliller}")
+    if ek_bilgi:
+        prompt_parcalari.append(f"Ek Bilgi:\n{ek_bilgi}")
 
     prompt = "\n\n".join(prompt_parcalari)
 

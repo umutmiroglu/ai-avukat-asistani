@@ -19,6 +19,7 @@ import logging
 import uuid
 from typing import Optional
 
+import kvkk as _kvkk
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -123,6 +124,9 @@ async def arb_koc_analiz(request: Request, girdi: AnalizGirdi):
         raise HTTPException(status_code=503, detail="İş kuyruğu hazır değil.")
 
     job_id = str(uuid.uuid4())
+    girdi.dava_ozeti = _kvkk.anonimize(girdi.dava_ozeti)
+    if girdi.karsi_taraf_pozisyonu:
+        girdi.karsi_taraf_pozisyonu = _kvkk.anonimize(girdi.karsi_taraf_pozisyonu)
     prompt, context = _analiz_prompt_olustur(girdi)
 
     await arq.enqueue_job(
@@ -190,6 +194,8 @@ async def arb_koc_simule(request: Request, girdi: SimuleGirdi):
         raise HTTPException(status_code=503, detail="İş kuyruğu hazır değil.")
 
     job_id = str(uuid.uuid4())
+    if girdi.ek_baglam:
+        girdi.ek_baglam = _kvkk.anonimize(girdi.ek_baglam)
     prompt, context = _simule_prompt_olustur(girdi)
 
     await arq.enqueue_job(

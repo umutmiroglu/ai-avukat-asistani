@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
 
+import kvkk as _kvkk
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -108,6 +109,8 @@ async def adversarial_baslat(request: Request, girdi: BaslatGirdi):
     job_id = str(uuid.uuid4())
     session_id = str(uuid.uuid4())
 
+    girdi.dava_ozeti = _kvkk.anonimize(girdi.dava_ozeti)
+    girdi.argumanlar = _kvkk.anonimize(girdi.argumanlar)
     prompt, context = _prompt_olustur(girdi)
 
     # Oturum meta verisini Redis'e yaz
@@ -201,7 +204,7 @@ async def adversarial_yeni_arguman(request: Request, girdi: YeniArgumanGirdi):
 
     # Önceki argümanları çek ve yenisini ekle
     argumanlar_listesi: list = json.loads(oturum.get("argumanlar_listesi", "[]"))
-    argumanlar_listesi.append(girdi.yeni_arguman)
+    argumanlar_listesi.append(_kvkk.anonimize(girdi.yeni_arguman))
     tur_no = len(argumanlar_listesi)
 
     mod = oturum.get("mod", "karsi_taraf")

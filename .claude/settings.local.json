@@ -156,7 +156,8 @@
       "Bash(/Users/asliozdemir/Library/Python/3.9/bin/weasyprint ~/Desktop/Jussi-Denetim-Raporu-20260519.html ~/Desktop/Jussi-Denetim-Raporu-20260519.pdf)",
       "Bash(brew info *)",
       "Bash(DYLD_LIBRARY_PATH=/opt/homebrew/lib /Users/asliozdemir/Library/Python/3.9/bin/weasyprint ~/Desktop/Jussi-Denetim-Raporu-20260519.html ~/Desktop/Jussi-Denetim-Raporu-20260519.pdf)",
-      "Bash(DYLD_LIBRARY_PATH=/opt/homebrew/lib /Users/asliozdemir/Library/Python/3.9/bin/weasyprint /tmp/jussi-rapor-pdf.html ~/Desktop/Jussi-Denetim-Raporu-20260519.pdf)"
+      "Bash(DYLD_LIBRARY_PATH=/opt/homebrew/lib /Users/asliozdemir/Library/Python/3.9/bin/weasyprint /tmp/jussi-rapor-pdf.html ~/Desktop/Jussi-Denetim-Raporu-20260519.pdf)",
+      "Bash(ls *.py)"
     ]
   }
 }

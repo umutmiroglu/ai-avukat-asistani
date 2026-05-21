@@ -42,6 +42,7 @@ _GOREV_ACIKLAMALARI: dict[str, tuple[str, str, str]] = {
     "arabuluculuk_simule": ("Karşı taraf tepkisi simüle ediliyor...", "Simülasyon tamamlandı."),
     "skill":               ("Skill çalıştırılıyor...",             "Skill tamamlandı."),
     "kazanma":             ("Dava analizi yapılıyor...",           "Kazanma analizi hazır."),
+    "computable_law":      ("Karar ağacı çıkarılıyor...",         "Karar ağacı hazır."),
 }
 
 

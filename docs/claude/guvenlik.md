@@ -45,10 +45,13 @@ Dockerfile'a `USER appuser` eklendi, Redis'e `requirepass` eklendi.
 ### ✅ K-2 — Paddle Webhook Replay Saldırısı (KAPATILDI)
 `paddle.py`'e 5 dakika timestamp penceresi eklendi.
 
-### K-5 — KVKK Anonimleştirme Tutarsızlığı
-`kvkk.py`'deki `anonimize()` yalnızca 2 yerde çağrılıyor. 11+ LLM endpoint'i ham PII'yi Together AI sunucularına iletiyor — KVKK m.12 ihlali riski.
-
-**Düzeltme**: FastAPI middleware olarak tüm `/api/` POST gövdelerine uygula.
+### ✅ K-5 — KVKK Anonimleştirme Tutarsızlığı (KAPATILDI 2026-05-21)
+Her modülde endpoint bazlı `anonimize()` eklendi (B seçeneği — hedefli):
+- `moduller/adversarial/api_adversarial.py` — `dava_ozeti`, `argumanlar`, `yeni_arguman`
+- `moduller/arabuluculuk_koc/api_arabuluculuk_koc.py` — `dava_ozeti`, `karsi_taraf_pozisyonu`, `ek_baglam`
+- `moduller/ceviri/api_ceviri.py` — `metin`
+- `moduller/kazanma/api_kazanma.py` — `dava_ozeti`, `deliller`, `ek_bilgi`
+- `moduller/skills/api_skills.py` — `dolu_prompt` (prompt tip, ARQ'ya gönderilmeden önce)
 
 ### ✅ Frontend Memory Leak (KAPATILDI)
 `DilekceSekmesi.tsx`: `useEffect` unmount cleanup eklendi.

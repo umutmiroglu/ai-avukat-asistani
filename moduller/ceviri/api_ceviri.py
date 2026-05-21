@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Literal
 
+import kvkk as _kvkk
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -183,7 +184,8 @@ async def ceviri_yap(girdi: CeviriGirdi, request: Request):
             detail="Metin 8000 karakteri aşıyor. Lütfen parçalara bölün.",
         )
 
-    cikti, model, sure = await _cevir(girdi.metin, girdi.kaynak_dil, girdi.hedef_dil)
+    metin_anon = _kvkk.anonimize(girdi.metin)
+    cikti, model, sure = await _cevir(metin_anon, girdi.kaynak_dil, girdi.hedef_dil)
 
     ceviri_id = str(uuid.uuid4())
     bitis = datetime.now(timezone.utc).isoformat()

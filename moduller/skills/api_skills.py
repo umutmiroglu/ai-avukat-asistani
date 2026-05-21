@@ -22,6 +22,7 @@ import re
 import uuid
 from typing import Optional
 
+import kvkk as _kvkk
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -231,7 +232,7 @@ async def skill_calistir(
         "run_pipeline_task",
         job_id=job_id,
         task_type="skill",
-        prompt=dolu_prompt,
+        prompt=_kvkk.anonimize(dolu_prompt),
         context="",
         output_format="markdown",
     )

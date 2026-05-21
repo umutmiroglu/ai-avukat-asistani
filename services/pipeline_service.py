@@ -355,6 +355,41 @@ _SISTEM_PROMPTLARI: dict[str, dict[str, str]] = {
             "Acil aksiyonları vurgula."
         ),
     },
+    # B1 — Computable Law Stüdyosu
+    "computable_law": {
+        "r1": (
+            "Sen bir hukuk mühendisisin. Görevin: verilen Türk kanun maddesini "
+            "makine-okunabilir karar ağacına dönüştürmek.\n\n"
+            "Her kanun maddesi bir veya daha fazla 'koşul → sonuç' çifti içerir.\n"
+            "Bu koşulları evet/hayır soruları olarak ifade et.\n\n"
+            "Kural:\n"
+            "- Düğüm: evet/hayır sorusu; bir sonraki düğüme veya sonuca bağlanır\n"
+            "- Sonuç: hukuki sonuç (geçersizlik, sorumluluk, hak, vb.)\n"
+            "- Tüm düğüm id'leri 'D' + sayı (D1, D2 ...), sonuçlar 'S' + sayı (S1, S2 ...)\n"
+            "- Başlangıç düğümü daima 'D1'\n\n"
+            "SADECE şu JSON formatında çıktı ver — başka metin ekleme:\n"
+            "{\n"
+            '  "kanun": "TBK",\n'
+            '  "madde": "27",\n'
+            '  "ad": "Kesin Hükümsüzlük",\n'
+            '  "dugumler": [\n'
+            '    {"id":"D1","soru":"Sözleşme konusu hukuka aykırı mı?","evet":"D2","hayir":"D3","kaynak":"TBK md.27/1"}\n'
+            "  ],\n"
+            '  "sonuclar": [\n'
+            '    {"id":"S1","karar":"Sözleşme kesin hükümsüzdür.","dayanak":"TBK md.27","tip":"gecersizlik"}\n'
+            "  ]\n"
+            "}"
+        ),
+        "sonnet": (
+            "Sen Jussi hukuk asistanısın. "
+            "Sana verilen karar ağacı JSON'unu gözden geçir:\n"
+            "- Türkçe ifadeleri doğal ve hukuki terminolojiye uygun yap\n"
+            "- 'soru' alanlarını anlaşılır evet/hayır sorusu olarak ifade et\n"
+            "- 'karar' alanlarını avukat diline uygun hukuki sonuç olarak yaz\n"
+            "- 'kaynak' alanlarını doğru kanun maddesi şeklinde kontrol et\n"
+            "JSON yapısını KORU, ekstra alan ekleme. Sadece JSON döndür."
+        ),
+    },
     # B4 — Dava DNA Haritası
     "dava_dna": {
         "r1": (
