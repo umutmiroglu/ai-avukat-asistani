@@ -109,7 +109,7 @@ async def require_auth(
             headers={"WWW-Authenticate": "Bearer"},
         )
     info = verify_token_tier(credentials.credentials)
-    redis = getattr(request.app.state, "redis", None)
+    redis = getattr(getattr(getattr(request, "app", None), "state", None), "redis", None)
     if redis is not None:
         await check_blacklist(info["sub"], info["iat"], redis)
     return info["sub"]
@@ -127,7 +127,7 @@ async def require_auth_info(
             headers={"WWW-Authenticate": "Bearer"},
         )
     info = verify_token_tier(credentials.credentials)
-    redis = getattr(request.app.state, "redis", None)
+    redis = getattr(getattr(getattr(request, "app", None), "state", None), "redis", None)
     if redis is not None:
         await check_blacklist(info["sub"], info["iat"], redis)
     return info
