@@ -14,7 +14,9 @@ import json
 import re
 import uuid
 
+import yaml
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 router = APIRouter()
@@ -297,3 +299,46 @@ def agac_sil(
     silindi = _cldb.agac_sil(agac_id, kullanici)
     if not silindi:
         raise HTTPException(404, "Karar ağacı bulunamadı.")
+
+
+@router.get("/api/computable-law/agac/{agac_id}/export")
+def agac_export(
+    agac_id: str,
+    format: str = "json",
+    kullanici: str = Depends(_auth()),
+):
+    """
+    Karar ağacını JSON veya YAML olarak export eder.
+    ?format=json (varsayılan) veya ?format=yaml
+    """
+    import computable_law_db as _cldb
+    _cldb.init_db()
+    agac = _cldb.agac_getir(agac_id)
+    if agac is None or agac["kullanici"] != kullanici:
+        raise HTTPException(404, "Karar ağacı bulunamadı.")
+
+    export_veri = {
+        "kanun":       agac["kanun"],
+        "madde":       agac["madde"],
+        "ad":          agac["ad"],
+        "madde_metni": agac["madde_metni"],
+        "dugumler":    agac["dugumler"],
+        "sonuclar":    agac["sonuclar"],
+    }
+
+    if format.lower() == "yaml":
+        icerik = yaml.dump(export_veri, allow_unicode=True, default_flow_style=False)
+        dosya_adi = f"{agac['kanun']}_md{agac['madde']}_agac.yaml".replace(" ", "_")
+        return Response(
+            content=icerik,
+            media_type="application/x-yaml",
+            headers={"Content-Disposition": f'attachment; filename="{dosya_adi}"'},
+        )
+
+    icerik = json.dumps(export_veri, ensure_ascii=False, indent=2)
+    dosya_adi = f"{agac['kanun']}_md{agac['madde']}_agac.json".replace(" ", "_")
+    return Response(
+        content=icerik,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{dosya_adi}"'},
+    )

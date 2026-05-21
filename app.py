@@ -100,6 +100,7 @@ from moduller.mevzuat_zeka.api_mevzuat_zeka import router as mevzuat_zeka_router
 from moduller.skills.api_skills import router as skills_router
 from moduller.kazanma.api_kazanma import router as kazanma_router
 from moduller.computable_law.api_computable_law import router as computable_law_router
+from moduller.buro_zeka.api_buro_zeka import router as buro_zeka_router
 from moduller.uyap_zeka.api_uyap_zeka import router as uyap_zeka_router
 from moduller.dava_dna.api_dava_dna import router as dava_dna_router
 
@@ -314,6 +315,7 @@ app.include_router(mevzuat_zeka_router)
 app.include_router(skills_router)
 app.include_router(kazanma_router)
 app.include_router(computable_law_router)
+app.include_router(buro_zeka_router)
 app.include_router(uyap_zeka_router)
 app.include_router(dava_dna_router)
 

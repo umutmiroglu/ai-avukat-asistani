@@ -27,6 +27,7 @@ import ArabuluculukKocSekmesi from "./ArabuluculukKocSekmesi";
 import SkillsSekmesi from "./SkillsSekmesi";
 import KazanmaSekmesi from "./KazanmaSekmesi";
 import ComputableLawSekmesi from "./ComputableLawSekmesi";
+import BuroZekaSekmesi from "./BuroZekaSekmesi";
 import UyapZekaSekmesi from "./UyapZekaSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
@@ -82,6 +83,11 @@ const Icons = {
     Skills:         () => ico(["M13 2L3 14h9l-1 8 10-12h-9l1-8z"]),
     Kazanma:        () => ico(["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"]),
     ComputableLaw:  () => ico(["M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z", "M8 12h8", "M12 8v8"]),
+    BuroZeka: () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/><line x1="7" y1="8" x2="7" y2="8.01"/><polyline points="11 8 17 8"/><line x1="7" y1="12" x2="7" y2="12.01"/><polyline points="11 12 17 12"/>
+        </svg>
+    ),
     UyapZeka: () => ico(["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"]),
     DavaDna:  () => ico(["M3 3l4.5 4.5", "M20.5 3l-4.5 4.5", "M12 3v4", "M3 21l4.5-4.5", "M20.5 21l-4.5-4.5", "M12 21v-4", "M7.5 7.5c0 2.5 4.5 4.5 4.5 4.5s4.5-2 4.5-4.5", "M7.5 16.5c0-2.5 4.5-4.5 4.5-4.5s4.5 2 4.5 4.5"]),
     Icra:     () => (
@@ -127,6 +133,7 @@ const SEKMELER = [
     { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
     { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını R1→Sonnet pipeline ile analiz edin" },
     { id: "computable_law", label: "Computable Law", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına çevir, davaları adım adım değerlendir" },
+    { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve AI koç haftalık analiz raporu" },
     { id: "uyap_zeka", label: "UYAP Zeka",         Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
     { id: "dava_dna",  label: "Dava DNA",           Icon: Icons.DavaDna,  aciklama: "Belge yükle, AI ile zaman çizelgesi ve delil haritası çıkar" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
@@ -289,6 +296,7 @@ export default function Dashboard() {
                         {aktifSekme === "skills"       && <SkillsSekmesi />}
                         {aktifSekme === "kazanma"       && <KazanmaSekmesi />}
                         {aktifSekme === "computable_law" && <ComputableLawSekmesi />}
+                        {aktifSekme === "buro_zeka"    && <BuroZekaSekmesi />}
                         {aktifSekme === "uyap_zeka"   && <UyapZekaSekmesi />}
                         {aktifSekme === "dava_dna"    && <DavaDnaSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}

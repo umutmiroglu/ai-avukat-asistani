@@ -68,11 +68,19 @@ Solo avukat, 34 yaşında, Ankara, İş ve Ticaret Hukuku. Şu an Lexpera + Chat
   - `moduller/kazanma/api_kazanma.py`: 6 endpoint (analiz/sonuç/kaydet/geçmiş/gerçek-sonuç/doğruluk)
   - `services/pipeline_service.py`: "kazanma" task_type — JSON çıktı (olasilik, güven, faktörler, içtihat)
   - `desktop/src/KazanmaSekmesi.tsx`: SVG arc skoru dairesi, polling, geçmiş ve model doğruluk istatistiği
-- **B1** Computable Law Stüdyosu — ☐ beklemede (decision tree → React Flow)
-- **B10** Büro Zeka Paneli — ☐ beklemede (PostgreSQL analitik + AI koç haftalık rapor)
+- **B1** Computable Law Stüdyosu ✅ TAMAMLANDI (2026-05-21)
+  - `computable_law_db.py`: SQLite ağaç deposu (dugumler/sonuclar JSON)
+  - `moduller/computable_law/api_computable_law.py`: 6 endpoint (analiz, sonuç, listele, getir, değerlendir, sil)
+  - `desktop/src/ComputableLawSekmesi.tsx`: React Flow görsel, 3 sekme (Stüdyo/Kütüphane/Değerlendir)
+  - `_dava_gec()`: pure Python karar ağacı traversal — evet/hayır sorularla adım adım
+- **B10** Büro Zeka Paneli ✅ TAMAMLANDI (2026-05-21)
+  - `moduller/buro_zeka/api_buro_zeka.py`: 5 endpoint (ozet, aktivite, ai-insight, sonuç, son-insight)
+  - `services/pipeline_service.py`: "buro_zeka" task_type — finans+kazanma+skill+aktivite metrikleri
+  - `desktop/src/BuroZekaSekmesi.tsx`: 2 sekme (Dashboard metrikler / AI Koç insight), saglik badge, aksiyonlar listesi
+  - Veri kaynakları: `finans_db`, `kazanma_db`, `skills_db`, PostgreSQL `job_history` — hata toleranslı
 
 ### Test Durumu (2026-05-21)
-86 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22) + test_kazanma (20)
+124 test geçiyor — test_model_router + test_ceviri + test_risk_skoru + test_muvekkil_rapor + test_celiski + test_adversarial + test_arabuluculuk_koc + test_mevzuat_zeka (20) + test_skills (24) + test_yazim_dna (22) + test_kazanma (20) + test_computable_law (22) + test_buro_zeka (16)
 
 ---
 

@@ -50,6 +50,11 @@ class TestComputableLawEndpointler:
         yollar = {r.path for r in router.routes}
         assert "/api/computable-law/agac/{agac_id}" in yollar
 
+    def test_export_path_exist(self):
+        from moduller.computable_law.api_computable_law import router
+        yollar = {r.path for r in router.routes}
+        assert "/api/computable-law/agac/{agac_id}/export" in yollar
+
     def test_pydantic_madde_girdi_valid(self):
         from moduller.computable_law.api_computable_law import MaddeAnalizGirdi
         g = MaddeAnalizGirdi(
@@ -283,6 +288,63 @@ class TestJsonHelpers:
         assert isinstance(cikis["dugumler"], list)
         assert isinstance(cikis["sonuclar"], list)
         assert cikis["ad"] == ""
+
+
+# ===========================================================================
+# TestExport — JSON/YAML export
+# ===========================================================================
+
+class TestExport:
+
+    def _kayitli_agac(self):
+        import computable_law_db as _cldb
+        f = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        f.close()
+        original = _cldb._DB_PATH
+        _cldb._DB_PATH = f.name
+        _cldb.init_db()
+        kayit = _cldb.agac_kaydet(
+            kullanici="av",
+            ad="TBK 27",
+            kanun="TBK",
+            madde="27",
+            madde_metni="Hukuka aykırı sözleşmeler geçersizdir.",
+            dugumler=[{"id": "D1", "soru": "Hukuka aykırı mı?", "evet": "S1", "hayir": "S2"}],
+            sonuclar=[
+                {"id": "S1", "karar": "Geçersiz", "dayanak": "TBK 27", "tip": "gecersizlik"},
+                {"id": "S2", "karar": "Geçerli",  "dayanak": "TBK 27", "tip": "hak"},
+            ],
+        )
+        return _cldb, f.name, original, kayit
+
+    def test_export_json_format(self):
+        import yaml as _yaml
+        _cldb, db_yolu, original, kayit = self._kayitli_agac()
+        try:
+            from moduller.computable_law.api_computable_law import agac_export
+            resp = agac_export(agac_id=kayit["id"], format="json", kullanici="av")
+            assert resp.media_type == "application/json"
+            parsed = json.loads(resp.body)
+            assert parsed["kanun"] == "TBK"
+            assert isinstance(parsed["dugumler"], list)
+        finally:
+            _cldb._DB_PATH = original
+            try: os.unlink(db_yolu)
+            except Exception: pass
+
+    def test_export_yaml_format(self):
+        import yaml as _yaml
+        _cldb, db_yolu, original, kayit = self._kayitli_agac()
+        try:
+            from moduller.computable_law.api_computable_law import agac_export
+            resp = agac_export(agac_id=kayit["id"], format="yaml", kullanici="av")
+            assert "yaml" in resp.media_type
+            parsed = _yaml.safe_load(resp.body)
+            assert parsed["kanun"] == "TBK"
+        finally:
+            _cldb._DB_PATH = original
+            try: os.unlink(db_yolu)
+            except Exception: pass
 
 
 # ===========================================================================
