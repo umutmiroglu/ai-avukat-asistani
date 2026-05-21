@@ -656,9 +656,9 @@ async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] 
             raw_token = auth_header[7:]
     if raw_token is None:
         raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
-    mevcut_kullanici = verify_token(raw_token)
-    _raw_payload = jwt.decode(raw_token, JWT_SECRET, algorithms=[ALGORITHM])
-    await check_blacklist(mevcut_kullanici, _raw_payload.get("iat", 0), request.app.state.redis)
+    _token_info = verify_token_tier(raw_token)
+    mevcut_kullanici = _token_info["sub"]
+    await check_blacklist(mevcut_kullanici, _token_info["iat"], request.app.state.redis)
 
     r = request.app.state.redis
     job_kullanici = await r.hget(f"job:{job_id}", "kullanici")
@@ -863,10 +863,10 @@ async def pipeline_events(
             raw_token = auth_header[7:]
     if raw_token is None:
         raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
-    _pipe_user = verify_token(raw_token)
-    _raw_payload = jwt.decode(raw_token, JWT_SECRET, algorithms=[ALGORITHM])
+    _token_info = verify_token_tier(raw_token)
+    _pipe_user = _token_info["sub"]
     r = request.app.state.redis
-    await check_blacklist(_pipe_user, _raw_payload.get("iat", 0), r)
+    await check_blacklist(_pipe_user, _token_info["iat"], r)
 
     async def generator():
         gonderilen = 0
@@ -1218,10 +1218,10 @@ async def ictihat_toplu_events(
             raw_token = auth_header[7:]
     if raw_token is None:
         raise HTTPException(status_code=401, detail="Yetkilendirme gerekli.")
-    mevcut_kullanici = verify_token(raw_token)
+    _token_info = verify_token_tier(raw_token)
+    mevcut_kullanici = _token_info["sub"]
     r = request.app.state.redis
-    _raw_payload = jwt.decode(raw_token, JWT_SECRET, algorithms=[ALGORITHM])
-    await check_blacklist(mevcut_kullanici, _raw_payload.get("iat", 0), r)
+    await check_blacklist(mevcut_kullanici, _token_info["iat"], r)
 
     job_kullanici = await r.hget(f"toplu:{job_id}", "kullanici")
     if job_kullanici is None:
