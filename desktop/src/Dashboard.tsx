@@ -26,6 +26,8 @@ import AdversarialSekmesi from "./AdversarialSekmesi";
 import ArabuluculukKocSekmesi from "./ArabuluculukKocSekmesi";
 import SkillsSekmesi from "./SkillsSekmesi";
 import KazanmaSekmesi from "./KazanmaSekmesi";
+import UyapZekaSekmesi from "./UyapZekaSekmesi";
+import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
@@ -78,6 +80,8 @@ const Icons = {
     ArbKoc:         () => ico(["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2", "M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "M23 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"]),
     Skills:         () => ico(["M13 2L3 14h9l-1 8 10-12h-9l1-8z"]),
     Kazanma:        () => ico(["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"]),
+    UyapZeka: () => ico(["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71", "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"]),
+    DavaDna:  () => ico(["M3 3l4.5 4.5", "M20.5 3l-4.5 4.5", "M12 3v4", "M3 21l4.5-4.5", "M20.5 21l-4.5-4.5", "M12 21v-4", "M7.5 7.5c0 2.5 4.5 4.5 4.5 4.5s4.5-2 4.5-4.5", "M7.5 16.5c0-2.5 4.5-4.5 4.5-4.5s4.5 2 4.5 4.5"]),
     Icra:     () => (
         <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/>
@@ -120,6 +124,8 @@ const SEKMELER = [
     { id: "arbkoc",      label: "Arabuluculuk Koç", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesapla, müzakere stratejisi al ve simüle et" },
     { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
     { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını R1→Sonnet pipeline ile analiz edin" },
+    { id: "uyap_zeka", label: "UYAP Zeka",         Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
+    { id: "dava_dna",  label: "Dava DNA",           Icon: Icons.DavaDna,  aciklama: "Belge yükle, AI ile zaman çizelgesi ve delil haritası çıkar" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
@@ -279,6 +285,8 @@ export default function Dashboard() {
                         {aktifSekme === "arbkoc"       && <ArabuluculukKocSekmesi />}
                         {aktifSekme === "skills"       && <SkillsSekmesi />}
                         {aktifSekme === "kazanma"      && <KazanmaSekmesi />}
+                        {aktifSekme === "uyap_zeka"   && <UyapZekaSekmesi />}
+                        {aktifSekme === "dava_dna"    && <DavaDnaSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>

@@ -68,8 +68,37 @@ async function apiGonder(meta, pdfler, baseUrl, jwt) {
     throw sonHata;
 }
 
+// ── B3: UYAP Zeka — Olay Gönderici ──────────────────────────────────────
+async function uyapOlayGonder(olay, baseUrl, jwt) {
+    const res = await fetch(`${baseUrl}/api/uyap/olay`, {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${jwt}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(olay),
+    });
+    if (!res.ok) throw new Error(`API ${res.status}`);
+    return res.json();
+}
+
 // ── Mesaj Dinleyici ───────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((mesaj, _sender, yanit) => {
+    // B3: UYAP Zeka olayı
+    if (mesaj.action === "uyapOlay") {
+        (async () => {
+            const jwt = await jwtAl();
+            if (!jwt) return;  // Giriş yapılmamışsa sessizce geç
+            const baseUrl = await apiBase();
+            try {
+                await uyapOlayGonder(mesaj.olay, baseUrl, jwt);
+            } catch (e) {
+                // Olay kaydedilemese de kullanıcıyı engelleme
+            }
+        })();
+        return false;  // Sync yanıt (content.js yanıt beklemez)
+    }
+
     if (mesaj.action !== "kasayaEkle") return false;
 
     (async () => {

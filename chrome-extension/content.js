@@ -179,9 +179,119 @@ function gonder(anonMeta, pdfler) {
     );
 }
 
+// ── B3: UYAP Zeka — Otomatik Olay Tespiti ────────────────────────────────
+
+/**
+ * UYAP sayfasındaki URL ve DOM değişikliklerini izler.
+ * Yeni dava, duruşma tarihi, karar gibi olayları tespit edip
+ * Jussi backend'ine bildirir.
+ */
+
+function uyapOlayGonder(olay) {
+    chrome.runtime.sendMessage({ action: "uyapOlay", olay }, () => {
+        if (chrome.runtime.lastError) {
+            // Sessizce devam et — olay kayıp olsa da kullanıcıyı engelleme
+        }
+    });
+}
+
+function uyapKararTespitEt() {
+    // Karar sayfası göstergeleri
+    const kararEl = document.querySelector(
+        ".karar-sonucu, #kararDetay, [data-karar-tipi], .mahkeme-karari"
+    );
+    if (!kararEl) return;
+
+    const kararMetni = kararEl.innerText.trim();
+    if (!kararMetni || kararMetni.length < 10) return;
+
+    const meta = metaVeriCek();
+    uyapOlayGonder({
+        olay_tipi: "karar",
+        dava_no: meta.esas_no,
+        mahkeme: meta.mahkeme,
+        aciklama: kararMetni.slice(0, 500),
+        ek_veri: { url: location.href },
+    });
+}
+
+function uyapDurusmaTespitEt() {
+    // Duruşma tarihi belirlendi göstergeleri
+    const durusmaEl = document.querySelector(
+        ".durusma-tayin, #durusmaTarihiAtandi, [data-durusma-yeni], .durusma-bildirim"
+    );
+    if (!durusmaEl) return;
+
+    const durusmaMetni = durusmaEl.innerText.trim();
+    if (!durusmaMetni) return;
+
+    const meta = metaVeriCek();
+    uyapOlayGonder({
+        olay_tipi: "durusma_tarihi",
+        dava_no: meta.esas_no,
+        mahkeme: meta.mahkeme,
+        aciklama: durusmaMetni.slice(0, 300),
+        ek_veri: { durusma_tarihi: meta.durusma_tar, url: location.href },
+    });
+}
+
+function uyapYeniDavaTespitEt() {
+    // Yeni dava oluşturma sayfası göstergesi
+    const yeniDavaEl = document.querySelector(
+        ".dava-acildi, #yeniDavaOnay, [data-dava-yeni='true']"
+    );
+    if (!yeniDavaEl) return;
+
+    const meta = metaVeriCek();
+    if (!meta.esas_no) return;
+
+    uyapOlayGonder({
+        olay_tipi: "yeni_dava",
+        dava_no: meta.esas_no,
+        mahkeme: meta.mahkeme,
+        aciklama: `Yeni dava: ${meta.dava_turu || "Belirtilmemiş"}`,
+        ek_veri: {
+            davaci: meta.davaci,
+            davali: meta.davali,
+            dava_turu: meta.dava_turu,
+            url: location.href,
+        },
+    });
+}
+
+// URL değişimlerini izle (SPA navigasyonu)
+let _sonUrl = location.href;
+let _olaySayac = {};
+
+const _urlGozlemci = new MutationObserver(() => {
+    if (location.href === _sonUrl) return;
+    _sonUrl = location.href;
+    _olaySayac = {};  // Yeni sayfa — sayaçları sıfırla
+
+    // Kısa gecikmeyle DOM'un yüklenmesini bekle
+    setTimeout(() => {
+        uyapKararTespitEt();
+        uyapDurusmaTespitEt();
+        uyapYeniDavaTespitEt();
+    }, 1500);
+});
+
+_urlGozlemci.observe(document.body, { childList: true, subtree: true });
+
 // ── Başlat ────────────────────────────────────────────────────────────────
 if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", butonOlustur);
+    document.addEventListener("DOMContentLoaded", () => {
+        butonOlustur();
+        // İlk yüklemede de olay tespiti yap
+        setTimeout(() => {
+            uyapKararTespitEt();
+            uyapDurusmaTespitEt();
+        }, 2000);
+    });
 } else {
     butonOlustur();
+    setTimeout(() => {
+        uyapKararTespitEt();
+        uyapDurusmaTespitEt();
+    }, 2000);
 }
