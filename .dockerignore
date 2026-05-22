@@ -1,9 +1,28 @@
+# Runtime veri / geçici dosyalar
 chroma_db/
 uploads/
 *.db
-.venv/
-venv/
+.env
+
+# Python cache
 __pycache__/
 *.pyc
-.env
+*.pyo
+.pytest_cache/
+
+# Geliştirme ortamı
+.venv/
+venv/
 .git/
+.gitignore
+
+# Test dosyaları (prod image'da gereksiz)
+tests/
+
+# Frontend kaynak kodları (Tauri build artifact değil)
+desktop/
+mobile/
+chrome-extension/
+
+# Dokümantasyon
+docs/

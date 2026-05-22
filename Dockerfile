@@ -1,26 +1,50 @@
-FROM python:3.11-slim
+# ─── Stage 1: builder ────────────────────────────────────────────────────────
+# build-essential (gcc, g++, make) yalnızca burada — final image'a taşınmaz.
+FROM python:3.11-slim AS builder
 
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     ca-certificates \
     curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements-prod.txt .
+
+# CPU-only torch — CUDA paketleri (~2 GB) atlanır
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
+# --no-deps: pip freeze çıktısı, tüm geçişli bağımlılıkları içerir
+RUN pip install --no-cache-dir --no-deps -r requirements-prod.txt
+
+# chromadb: crewai her güncellemede 1.1.1'e düşürür → elle pin
+RUN pip install --no-cache-dir "chromadb>=1.3.5,<2.0.0"
+
+# litellm: crewai 1.14.4 artık bundle etmiyor
+RUN pip install --no-cache-dir litellm
+
+# ─── Stage 2: runtime ────────────────────────────────────────────────────────
+# Yalnızca tesseract (OCR) + ca-certificates + derlenmiş venv kopyalanır.
+# build-essential, gcc, header dosyaları final image'da yoktur.
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-tur \
+    ca-certificates \
     && update-ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Container escape = yalnızca appuser, VPS root değil
+# Non-root user (güvenlik gereksinimi — K-0)
 RUN useradd --system --no-create-home --shell /bin/false appuser
 
+# Builder aşamasında derlenmiş sanal ortamı kopyala
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
 WORKDIR /app
-
-COPY requirements.txt .
-# CPU-only torch — CUDA paketlerini (~2GB) atlar; requirements.txt'te pin yok
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-RUN pip install --no-cache-dir --no-deps -r requirements.txt
-RUN pip install --no-cache-dir "chromadb>=1.3.5,<2.0.0"
-RUN pip install --no-cache-dir litellm
-
 COPY . .
 RUN chown -R appuser:appuser /app
 
