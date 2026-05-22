@@ -512,7 +512,7 @@ export default function DilekceSekmesi() {
 
     // ── Render: Tamamlandı ───────────────────────────────────────────────────
 
-    return (
+    return (<>
         <div style={{ maxWidth: "900px", margin: "0 auto" }}>
             {/* Sonuç sekme başlıkları + stüdyo araçları */}
             <div style={{
@@ -971,5 +971,5 @@ export default function DilekceSekmesi() {
             </p>
         </div>
         <ToastContainer />
-    );
+    </>);
 }

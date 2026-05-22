@@ -236,7 +236,7 @@ export default function UslupSekmesi() {
 
     const dm = profil?.derin_metrik;
 
-    return (
+    return (<>
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
 
             {/* Aktif profil özeti */}
@@ -640,5 +640,5 @@ export default function UslupSekmesi() {
             )}
         </div>
         <ToastContainer />
-    );
+    </>);
 }

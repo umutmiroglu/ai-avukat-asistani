@@ -199,7 +199,7 @@ export default function PolitikaSekmesi() {
 
     // ── Render ──────────────────────────────────────────────────────────────
 
-    return (
+    return (<>
         <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
 
             {/* Alt Sekme Tab Bar */}
@@ -513,5 +513,5 @@ export default function PolitikaSekmesi() {
             )}
         </div>
         <ToastContainer />
-    );
+    </>);
 }

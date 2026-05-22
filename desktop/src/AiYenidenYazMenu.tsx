@@ -105,7 +105,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
 
     const hicSecilenYok = !secilenMetin.trim();
 
-    return (
+    return (<>
         <div
             ref={menuRef}
             style={{
@@ -209,5 +209,5 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
             )}
         </div>
         <ToastContainer />
-    );
+    </>);
 }
