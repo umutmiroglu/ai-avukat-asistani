@@ -9,6 +9,7 @@ import time
 import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
 
@@ -28,31 +29,6 @@ def _risk_tieri_cikar(metin: str) -> dict:
         return {"tier": None, "yuzde": None}
     return {"tier": m.group(1).upper(), "yuzde": int(m.group(2))}
 
-
-def _bekle(_):
-    pass  # Groq TPM limiti icin gerekiyordu; Gemini'de rate limit yok
-
-
-def _yargi_mcp_baglanti(tool_names: list[str]):
-    """
-    Yargi-MCP STDIO sunucusuna baglanir, istenen araclari dondurur.
-    Basarisiz olursa bos liste dondurur (ChromaDB fallback).
-    Donenler: (adapter | None, [tool, ...])
-    """
-    try:
-        from mcp import StdioServerParameters
-        from crewai_tools import MCPServerAdapter
-        adapter = MCPServerAdapter(
-            StdioServerParameters(command="yargi-mcp", args=[]),
-            *tool_names,
-            connect_timeout=30,
-        )
-        araclar = adapter.tools
-        print(f"[Yargi MCP] {len(araclar)} canli mahkeme karari araci baglandi.")
-        return adapter, araclar
-    except Exception as hata:
-        print(f"[UYARI] Yargi MCP baglanamaadi ({hata}) — sadece ChromaDB kullaniliyor.")
-        return None, []
 
 
 def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | None = None) -> str:

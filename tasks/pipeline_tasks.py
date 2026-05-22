@@ -22,12 +22,10 @@ import sys
 from datetime import datetime, timezone
 
 sys.path.insert(0, ".")
+from config import JOB_TTL_BASARILI, JOB_TTL_HATA  # noqa: E402
 from services.pipeline_service import reasoning_pipeline  # noqa: E402
 
 logger = logging.getLogger(__name__)
-
-# TTL — 7 gün
-_TTL = 86400 * 7
 
 # Görev tipi → Türkçe açıklama (SSE mesajları için)
 _GOREV_ACIKLAMALARI: dict[str, tuple[str, str, str]] = {
@@ -90,7 +88,7 @@ async def run_pipeline_task(
             "hata": "",
         },
     )
-    await r.expire(f"pipe:{job_id}", _TTL)
+    await r.expire(f"pipe:{job_id}", JOB_TTL_HATA)  # işlenirken bile hata TTL — iptal/çöküş durumu
 
     try:
         await adim_ekle(baslangic)
@@ -120,8 +118,8 @@ async def run_pipeline_task(
                 "hata":         "",
             },
         )
-        await r.expire(f"pipe:{job_id}", _TTL)
-        await r.expire(f"pipe:{job_id}:adimlar", _TTL)
+        await r.expire(f"pipe:{job_id}", JOB_TTL_BASARILI)
+        await r.expire(f"pipe:{job_id}:adimlar", JOB_TTL_BASARILI)
 
         logger.info(
             "run_pipeline_task tamamlandi — job_id=%s, task=%s, sure=%.1fs",
@@ -145,5 +143,5 @@ async def run_pipeline_task(
                 "sonuc": "",
             },
         )
-        await r.expire(f"pipe:{job_id}", _TTL)
-        await r.expire(f"pipe:{job_id}:adimlar", _TTL)
+        await r.expire(f"pipe:{job_id}", JOB_TTL_HATA)
+        await r.expire(f"pipe:{job_id}:adimlar", JOB_TTL_HATA)

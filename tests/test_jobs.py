@@ -1,0 +1,337 @@
+"""
+tests/test_jobs.py — ARQ worker fonksiyonları için birim testleri.
+
+Test edilen:
+  - process_job: hata yolu (Router lazy import nedeniyle)
+  - process_toplu_sorgu: başarı ve hata yolları
+  - run_pipeline_task: başarı ve hata yolları (TTL optimize)
+
+LLM çağrıları mock'lanır — testler hızlı ve deterministik.
+
+PyO3 notu:
+  litellm → tokenizers PyO3 C extension'ı test oturumu boyunca bir kez
+  yüklenir (conftest.py'de). Bu, patch.dict(sys.modules) bağlamları içinde
+  modüllerin kaldırılıp yeniden yüklenmesini önler; ikinci init PyO3 hatası
+  fırlatırdı. conftest.py zaten bu yüklemeyi garanti eder.
+"""
+
+import sys
+import pytest
+from unittest.mock import AsyncMock, MagicMock, patch
+
+
+# ---------------------------------------------------------------------------
+# Yardımcı — sahte ARQ context
+# ---------------------------------------------------------------------------
+
+def _arq_ctx(redis=None):
+    """ARQ ctx sözlüğü üretir (ctx['redis'] async mock)."""
+    if redis is None:
+        redis = AsyncMock()
+        redis.hset = AsyncMock()
+        redis.expire = AsyncMock()
+        redis.rpush = AsyncMock()
+        redis.hgetall = AsyncMock(return_value={})
+    return {"redis": redis}
+
+
+# ---------------------------------------------------------------------------
+# process_job
+# ---------------------------------------------------------------------------
+
+class TestProcessJob:
+    """process_job — hata yolu testi (Router lazy import nedeniyle)."""
+
+    @pytest.fixture
+    def anyio_backend(self):
+        return "asyncio"
+
+    @pytest.mark.anyio
+    async def test_hatali_job_durum_hata_ve_ttl(self):
+        """Router import hatası → durum=hata, TTL=JOB_TTL_HATA."""
+        from config import JOB_TTL_HATA
+
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        # router → None: process_job içindeki lazy import başarısız olur
+        with patch.dict(sys.modules, {"router": None}):
+            from jobs import process_job
+            await process_job(
+                ctx,
+                job_id="fail-job-456",
+                dava_metni="Test dava",
+                kullanici="test_avukat",
+            )
+
+        assert mock_redis.hset.called
+        expire_calls = mock_redis.expire.call_args_list
+        ttl_values = [call.args[1] for call in expire_calls if len(call.args) >= 2]
+        assert JOB_TTL_HATA in ttl_values, \
+            f"JOB_TTL_HATA ({JOB_TTL_HATA}) expire'da bulunamadı: {ttl_values}"
+
+
+# ---------------------------------------------------------------------------
+# process_toplu_sorgu
+# ---------------------------------------------------------------------------
+
+class TestProcessTopluSorgu:
+    """process_toplu_sorgu — asyncio.get_running_loop() kullandığı için sadece asyncio."""
+
+    @pytest.fixture
+    def anyio_backend(self):
+        return "asyncio"
+
+    @pytest.mark.anyio
+    async def test_basarili_toplu_sorgu(self):
+        """Başarılı toplu sorgu → durum=tamamlandi, TTL=JOB_TTL_BASARILI."""
+        from config import JOB_TTL_BASARILI
+
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        mock_emsal = {"esas_no": "2023/1234", "karar": "Davacı lehine"}
+
+        # emsal_getir run_in_executor ile sync çağrılır → MagicMock kullan
+        mock_yargi_arama = MagicMock()
+        mock_yargi_arama.emsal_getir = MagicMock(return_value=mock_emsal)
+
+        with patch.dict(sys.modules, {"moduller.ictihat_motoru.yargi_arama": mock_yargi_arama}):
+            from jobs import process_toplu_sorgu
+            await process_toplu_sorgu(
+                ctx,
+                job_id="toplu-001",
+                esas_numaralari=["2023/1234", "2023/5678"],
+                daire="11. HD",
+            )
+
+        expire_calls = mock_redis.expire.call_args_list
+        ttl_values = [call.args[1] for call in expire_calls if len(call.args) >= 2]
+        assert JOB_TTL_BASARILI in ttl_values
+
+    @pytest.mark.anyio
+    async def test_hatali_toplu_sorgu(self):
+        """İş seviyesinde hata → TTL=JOB_TTL_HATA."""
+        from config import JOB_TTL_HATA
+
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        with patch.dict(sys.modules, {"moduller.ictihat_motoru.yargi_arama": None}):
+            from jobs import process_toplu_sorgu
+            await process_toplu_sorgu(
+                ctx,
+                job_id="toplu-err",
+                esas_numaralari=["2023/err"],
+                daire=None,
+            )
+
+        expire_calls = mock_redis.expire.call_args_list
+        ttl_values = [call.args[1] for call in expire_calls if len(call.args) >= 2]
+        assert JOB_TTL_HATA in ttl_values
+
+
+# ---------------------------------------------------------------------------
+# run_pipeline_task
+# ---------------------------------------------------------------------------
+
+class TestRunPipelineTask:
+    """
+    run_pipeline_task — services.pipeline_service.reasoning_pipeline mock'lanır.
+    litellm conftest.py'de önceden yüklendiği için bu testlerde PyO3 hatası olmaz.
+    """
+
+    @pytest.fixture
+    def anyio_backend(self):
+        return "asyncio"
+
+    @pytest.fixture(autouse=True)
+    def _mock_pipeline_service(self):
+        """
+        services.pipeline_service'i mock ile değiştirir; test sonrası geri yükler.
+        tasks.pipeline_tasks bu servisi module-level import eder, bu yüzden
+        tasks.pipeline_tasks da temizlenip yeniden yüklenir.
+        """
+        mock_svc = MagicMock()
+        mock_svc.reasoning_pipeline = AsyncMock()
+
+        # Önceki cache'leri kaydet
+        prev_svc = sys.modules.pop("services.pipeline_service", None)
+        prev_router = sys.modules.pop("services.model_router", None)
+        prev_tasks = sys.modules.pop("tasks.pipeline_tasks", None)
+
+        # Mock servis yerleştir
+        sys.modules["services.pipeline_service"] = mock_svc
+        sys.modules["services.model_router"] = MagicMock()
+
+        yield
+
+        # Teardown: test sonrası geri yükle
+        sys.modules.pop("services.pipeline_service", None)
+        sys.modules.pop("services.model_router", None)
+        sys.modules.pop("tasks.pipeline_tasks", None)
+
+        if prev_svc is not None:
+            sys.modules["services.pipeline_service"] = prev_svc
+        if prev_router is not None:
+            sys.modules["services.model_router"] = prev_router
+        if prev_tasks is not None:
+            sys.modules["tasks.pipeline_tasks"] = prev_tasks
+
+    @pytest.mark.anyio
+    async def test_basarili_pipeline_ttl(self):
+        """Başarılı pipeline → JOB_TTL_BASARILI ile expire."""
+        from config import JOB_TTL_BASARILI
+
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        mock_result = {
+            "output": "Analiz tamamlandı.",
+            "reasoning": "Adım adım düşünüldü.",
+            "model": "test-model",
+            "duration_r1": 5.0,
+            "duration_sonnet": 3.0,
+            "duration_total": 8.0,
+        }
+
+        from tasks.pipeline_tasks import run_pipeline_task
+        with patch("tasks.pipeline_tasks.reasoning_pipeline", AsyncMock(return_value=mock_result)):
+            await run_pipeline_task(
+                ctx,
+                job_id="pipe-001",
+                task_type="analiz",
+                prompt="Test prompt",
+                context="",
+                user_id="test_user",
+            )
+
+        expire_calls = mock_redis.expire.call_args_list
+        ttl_values = [call.args[1] for call in expire_calls if len(call.args) >= 2]
+        assert JOB_TTL_BASARILI in ttl_values, \
+            f"Başarılı pipeline JOB_TTL_BASARILI ({JOB_TTL_BASARILI}) kullanmalı: {ttl_values}"
+
+    @pytest.mark.anyio
+    async def test_hatali_pipeline_ttl(self):
+        """Hatalı pipeline → JOB_TTL_HATA ile expire."""
+        from config import JOB_TTL_HATA
+
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        from tasks.pipeline_tasks import run_pipeline_task
+        with patch("tasks.pipeline_tasks.reasoning_pipeline",
+                   AsyncMock(side_effect=RuntimeError("LLM timeout"))):
+            await run_pipeline_task(
+                ctx,
+                job_id="pipe-err",
+                task_type="risk",
+                prompt="Test",
+                context="",
+            )
+
+        expire_calls = mock_redis.expire.call_args_list
+        ttl_values = [call.args[1] for call in expire_calls if len(call.args) >= 2]
+        assert JOB_TTL_HATA in ttl_values
+
+    @pytest.mark.anyio
+    async def test_isleniyor_durumu_hata_ttl_aliyor(self):
+        """İşleniyor anında (başlamadan) hata TTL ile expire — crash koruması."""
+        from config import JOB_TTL_HATA
+
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        from tasks.pipeline_tasks import run_pipeline_task
+        with patch("tasks.pipeline_tasks.reasoning_pipeline",
+                   AsyncMock(return_value={"output": "ok", "duration_total": 1})):
+            await run_pipeline_task(
+                ctx,
+                job_id="pipe-init",
+                task_type="kazanma",
+                prompt="Test",
+            )
+
+        # İlk expire çağrısı JOB_TTL_HATA olmalı (işleniyor aşaması)
+        first_expire = mock_redis.expire.call_args_list[0]
+        assert first_expire.args[1] == JOB_TTL_HATA
+
+
+# ---------------------------------------------------------------------------
+# config sabitleri
+# ---------------------------------------------------------------------------
+
+class TestConfig:
+
+    def test_job_ttl_basarili_1_saat(self):
+        """Başarılı job TTL 1 saat (3600 sn)."""
+        from config import JOB_TTL_BASARILI
+        assert JOB_TTL_BASARILI == 3600
+
+    def test_job_ttl_hata_24_saat(self):
+        """Hata job TTL 24 saat (86400 sn)."""
+        from config import JOB_TTL_HATA
+        assert JOB_TTL_HATA == 86400
+
+    def test_blacklist_ttl_8_gun(self):
+        """Blacklist TTL 8 gün (token ömrü + 1 gün tampon)."""
+        from config import BLACKLIST_TTL
+        assert BLACKLIST_TTL == 86400 * 8
+
+    def test_login_limit_degerleri(self):
+        from config import LOGIN_LIMIT, LOGIN_WINDOW
+        assert LOGIN_LIMIT == 10
+        assert LOGIN_WINDOW == 60
+
+
+# ---------------------------------------------------------------------------
+# crews/common.py
+# ---------------------------------------------------------------------------
+
+class TestCrewsCommon:
+
+    def test_bekle_hicbir_sey_yapmaz(self):
+        """bekle() no-op — argümanla çağrılabilir."""
+        from crews.common import bekle
+        result = bekle("herhangi bir argüman")
+        assert result is None
+
+    def test_yargi_mcp_baglanti_hata_durumunda_bos_liste(self):
+        """MCP bağlantısı başarısız → (None, []) döner."""
+        from crews.common import yargi_mcp_baglanti
+
+        mock_mcp = MagicMock()
+        mock_crewai_tools = MagicMock()
+        mock_crewai_tools.MCPServerAdapter.side_effect = RuntimeError("bağlantı reddedildi")
+
+        with patch.dict(sys.modules, {"mcp": mock_mcp, "crewai_tools": mock_crewai_tools}):
+            adapter, araclar = yargi_mcp_baglanti(["test_tool"])
+        assert adapter is None
+        assert araclar == []
+
+    def test_yargi_mcp_baglanti_import_hatasi(self):
+        """mcp modülü import edilemiyor → (None, []) döner."""
+        from crews.common import yargi_mcp_baglanti
+
+        with patch.dict(sys.modules, {"mcp": None}):
+            adapter, araclar = yargi_mcp_baglanti(["tool1"])
+        assert adapter is None
+        assert araclar == []

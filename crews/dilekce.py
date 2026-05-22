@@ -38,6 +38,7 @@ def atif_haritasi_cikar(metin: str) -> dict:
             harita[etiket] = cumle
     return harita
 from crewai import Agent, Crew, Process, Task
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci
 
@@ -105,31 +106,6 @@ def dossier_to_docx(dossier_text: str) -> bytes:
     buf.seek(0)
     return buf.read()
 
-
-def _bekle(_):
-    pass  # Rate limit icin gerekiyordu; Together AI'da gerekmiyor
-
-
-def _yargi_mcp_baglanti(tool_names: list):
-    """
-    Yargi-MCP STDIO sunucusuna baglanir, istenen araclari dondurur.
-    Basarisiz olursa bos liste dondurur (ChromaDB fallback).
-    Donenler: (adapter | None, [tool, ...])
-    """
-    try:
-        from mcp import StdioServerParameters
-        from crewai_tools import MCPServerAdapter
-        adapter = MCPServerAdapter(
-            StdioServerParameters(command="yargi-mcp", args=[]),
-            *tool_names,
-            connect_timeout=30,
-        )
-        araclar = adapter.tools
-        print(f"[Yargi MCP] {len(araclar)} canli mahkeme karari araci baglandi.")
-        return adapter, araclar
-    except Exception as hata:
-        print(f"[UYARI] Yargi MCP baglanamadi ({hata}) — sadece ChromaDB kullaniliyor.")
-        return None, []
 
 
 def _alan_degerini_al(dava_metni: str, etiket: str) -> str:

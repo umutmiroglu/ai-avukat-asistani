@@ -13,6 +13,8 @@ import os
 import re
 from datetime import datetime, timezone
 
+from config import JOB_TTL_BASARILI, JOB_TTL_HATA, NOTIFICATION_WINDOW_H
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -139,9 +141,8 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
                 "hata": "",
             },
         )
-        # 7 günlük TTL — demo için yeterli
-        await r.expire(f"job:{job_id}", 86400 * 7)
-        await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
+        await r.expire(f"job:{job_id}", JOB_TTL_BASARILI)
+        await r.expire(f"job:{job_id}:adimlar", JOB_TTL_BASARILI)
 
     except Exception as e:
         logger.exception("process_job basarisiz: job_id=%s hata=%s", job_id, e)
@@ -155,8 +156,8 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
                 "bolumler": "",
             },
         )
-        await r.expire(f"job:{job_id}", 86400 * 7)
-        await r.expire(f"job:{job_id}:adimlar", 86400 * 7)
+        await r.expire(f"job:{job_id}", JOB_TTL_HATA)
+        await r.expire(f"job:{job_id}:adimlar", JOB_TTL_HATA)
 
 
 async def process_toplu_sorgu(
@@ -251,8 +252,8 @@ async def process_toplu_sorgu(
                 "hata": "",
             },
         )
-        await r.expire(f"toplu:{job_id}", 86400 * 7)
-        await r.expire(f"toplu:{job_id}:adimlar", 86400 * 7)
+        await r.expire(f"toplu:{job_id}", JOB_TTL_BASARILI)
+        await r.expire(f"toplu:{job_id}:adimlar", JOB_TTL_BASARILI)
 
     except Exception as e:
         logger.exception("process_toplu_sorgu basarisiz: job_id=%s hata=%s", job_id, e)
@@ -264,8 +265,8 @@ async def process_toplu_sorgu(
                 "bitis": datetime.now(timezone.utc).isoformat(),
             },
         )
-        await r.expire(f"toplu:{job_id}", 86400 * 7)
-        await r.expire(f"toplu:{job_id}:adimlar", 86400 * 7)
+        await r.expire(f"toplu:{job_id}", JOB_TTL_HATA)
+        await r.expire(f"toplu:{job_id}:adimlar", JOB_TTL_HATA)
 
 
 async def bildirim_kontrol(ctx) -> None:
@@ -348,7 +349,7 @@ async def process_arabuluculuk(
             "bitis": datetime.now(timezone.utc).isoformat(),
             "hata": "",
         })
-        r_sync.expire(f"arb:{job_id}", 86400 * 7)
+        r_sync.expire(f"arb:{job_id}", JOB_TTL_BASARILI)
 
     except Exception as e:
         logger.exception("process_arabuluculuk basarisiz: job_id=%s", job_id)
@@ -357,7 +358,7 @@ async def process_arabuluculuk(
             "hata": str(e),
             "bitis": datetime.now(timezone.utc).isoformat(),
         })
-        r_sync.expire(f"arb:{job_id}", 86400 * 7)
+        r_sync.expire(f"arb:{job_id}", JOB_TTL_HATA)
 
 
 async def process_icra(
@@ -402,7 +403,7 @@ async def process_icra(
             "bitis": datetime.now(timezone.utc).isoformat(),
             "hata": "",
         })
-        r_sync.expire(f"icra:{job_id}", 86400 * 7)
+        r_sync.expire(f"icra:{job_id}", JOB_TTL_BASARILI)
 
     except Exception as e:
         logger.exception("process_icra basarisiz: job_id=%s", job_id)
@@ -411,7 +412,7 @@ async def process_icra(
             "hata": str(e),
             "bitis": datetime.now(timezone.utc).isoformat(),
         })
-        r_sync.expire(f"icra:{job_id}", 86400 * 7)
+        r_sync.expire(f"icra:{job_id}", JOB_TTL_HATA)
 
 
 async def radar_kontrol(ctx) -> None:

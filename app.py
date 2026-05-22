@@ -27,6 +27,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
 
+from config import BLACKLIST_TTL, JOB_TTL_BASARILI, JOB_TTL_HATA, LOGIN_LIMIT, LOGIN_WINDOW
+
 logger = logging.getLogger(__name__)
 
 import redis as sync_redis
@@ -58,7 +60,7 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 
 from router import Router
 import kvkk as _kvkk
-from auth import LoginGirdi, check_login, create_token, require_auth, verify_token
+from auth import LoginGirdi, check_login, check_blacklist, create_token, require_auth, verify_token, verify_token_tier
 import koleksiyonlar_db as _kdb
 import dava_kasasi_db as _dkdb
 import politika_db as _pdb
@@ -369,8 +371,8 @@ def _sahiplik_dogrula(job_kullanici: Optional[str], mevcut: str, job_id: str) ->
         raise HTTPException(status_code=404, detail="Dava bulunamadi.")
 
 
-_LOGIN_LIMIT = 10   # dakika başına maksimum deneme
-_LOGIN_WINDOW = 60  # saniye
+_LOGIN_LIMIT = LOGIN_LIMIT
+_LOGIN_WINDOW = LOGIN_WINDOW
 
 
 @app.post("/api/auth/login")
@@ -389,6 +391,20 @@ async def login(girdi: LoginGirdi, request: Request):
     if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
     return {"token": create_token(girdi.username, tier), "username": girdi.username, "tier": tier}
+
+
+@app.post("/api/auth/logout")
+async def logout(request: Request, kullanici: str = Depends(require_auth)):
+    """
+    Mevcut kullanıcının tüm token'larını geçersiz kılar.
+    Redis'e bl:user:{username} = şimdiki zaman yazar.
+    Bu andan önceki iat'a sahip her token reddedilir.
+    """
+    now = datetime.now(timezone.utc).timestamp()
+    r = request.app.state.redis
+    await r.set(f"bl:user:{kullanici}", str(now), ex=BLACKLIST_TTL)
+    logger.info("logout — kullanici=%s, revoke_time=%.0f", kullanici, now)
+    return {"mesaj": "Oturum başarıyla sonlandırıldı."}
 
 
 @app.post("/api/dava", status_code=202)
@@ -729,6 +745,17 @@ def admin_tier_guncelle(username: str, girdi: TierGuncelleGirdi, mevcut: str = D
     return {"username": username, "tier": girdi.tier}
 
 
+@app.post("/api/admin/kullanici/{username}/revoke")
+async def admin_token_iptal(username: str, request: Request, mevcut: str = Depends(require_auth)):
+    """Belirtilen kullanıcının tüm aktif token'larını geçersiz kılar. Yalnızca admin."""
+    _admin_gerektir(mevcut)
+    now = datetime.now(timezone.utc).timestamp()
+    r = request.app.state.redis
+    await r.set(f"bl:user:{username}", str(now), ex=BLACKLIST_TTL)
+    logger.info("admin_revoke — hedef=%s, admin=%s, revoke_time=%.0f", username, mevcut, now)
+    return {"mesaj": f"{username} kullanıcısının token'ları iptal edildi."}
+
+
 @app.get("/api/kullanici/ben")
 def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
     """Giriş yapmış kullanıcının bilgilerini ve kullanım istatistiklerini döner."""
@@ -803,7 +830,7 @@ async def pipeline_baslat(
             "sonuc": "", "hata": "",
         },
     )
-    await r.expire(f"pipe:{job_id}", 86400 * 7)
+    await r.expire(f"pipe:{job_id}", JOB_TTL_HATA)  # işlenirken — başarı/hata gelince güncellenir
 
     arq_pool = request.app.state.arq
     await arq_pool.enqueue_job(
@@ -1140,7 +1167,7 @@ async def ictihat_toplu_basla(
             "hata": "",
         },
     )
-    await r.expire(f"toplu:{job_id}", 86400 * 7)
+    await r.expire(f"toplu:{job_id}", JOB_TTL_HATA)
 
     arq_pool = request.app.state.arq
     await arq_pool.enqueue_job(
@@ -3686,7 +3713,7 @@ async def yeni_arabuluculuk(
             "hata": "",
         },
     )
-    await r.expire(f"arb:{job_id}", 86400 * 7)
+    await r.expire(f"arb:{job_id}", JOB_TTL_HATA)
 
     arq_pool = request.app.state.arq
     await arq_pool.enqueue_job(
@@ -3743,7 +3770,7 @@ async def yeni_icra(
         "baslangic": datetime.now(timezone.utc).isoformat(),
         "sonuc": "", "hata": "",
     })
-    await r.expire(f"icra:{job_id}", 86400 * 7)
+    await r.expire(f"icra:{job_id}", JOB_TTL_HATA)
     await request.app.state.arq.enqueue_job(
         "process_icra", job_id,
         girdi.alacakli, girdi.borclu, girdi.anapara,

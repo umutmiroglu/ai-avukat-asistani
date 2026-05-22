@@ -13,10 +13,6 @@ from crews.llms import llm_analiz
 from icra_hesap import toplam_alacak_hesapla, YASAL_FAIZ_ORANLARI
 
 
-def _bekle():
-    pass
-
-
 def calistir(
     alacakli: str,
     borçlu: str,
@@ -100,7 +96,6 @@ def calistir(
         agent=uzman,
     )
 
-    _bekle()
     _bildir("Haciz talepnamesi hazırlanıyor...")
 
     haciz_gorevi = Task(

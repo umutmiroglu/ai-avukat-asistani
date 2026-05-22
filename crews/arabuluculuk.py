@@ -11,10 +11,6 @@ from crewai import Agent, Crew, Process, Task
 from crews.llms import llm_analiz
 
 
-def _bekle():
-    pass  # Together AI'da rate limit yok
-
-
 def calistir(
     taraf1: str,
     taraf2: str,
@@ -90,7 +86,6 @@ def calistir(
         agent=uzman,
     )
 
-    _bekle()
     _bildir("Müzakere stratejisi oluşturuluyor...")
 
     strateji_gorevi = Task(
@@ -119,7 +114,6 @@ def calistir(
         context=[basvuru_gorevi],
     )
 
-    _bekle()
     _bildir("Anlaşma tutanak taslağı hazırlanıyor...")
 
     tutanak_gorevi = Task(

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import jwt
-from fastapi import Depends, HTTPException, Query, status
+from fastapi import Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
@@ -98,6 +98,7 @@ def verify_token(token: str) -> str:
 
 
 async def require_auth(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
 ) -> str:
     """FastAPI dependency — str (username) döner. Mevcut endpoint'lerle uyumlu."""
@@ -107,10 +108,15 @@ async def require_auth(
             detail="Yetkilendirme gerekli.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return verify_token(credentials.credentials)
+    info = verify_token_tier(credentials.credentials)
+    redis = getattr(request.app.state, "redis", None)
+    if redis is not None:
+        await check_blacklist(info["sub"], info["iat"], redis)
+    return info["sub"]
 
 
 async def require_auth_info(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
 ) -> dict:
     """FastAPI dependency — {'sub': username, 'tier': tier} döner."""
@@ -120,7 +126,11 @@ async def require_auth_info(
             detail="Yetkilendirme gerekli.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return verify_token_tier(credentials.credentials)
+    info = verify_token_tier(credentials.credentials)
+    redis = getattr(request.app.state, "redis", None)
+    if redis is not None:
+        await check_blacklist(info["sub"], info["iat"], redis)
+    return info
 
 
 def check_login(username: str, password: str) -> Optional[str]:

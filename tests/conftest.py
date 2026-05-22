@@ -19,6 +19,15 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 os.environ.setdefault("TOGETHERAI_API_KEY", "test_key")
 os.environ.setdefault("JWT_SECRET", "ci-test-secret-32-bytes-minimum!!")
 
+# ── 1b. PyO3 modülü ön-yükleme ────────────────────────────────────────────────
+# litellm → tokenizers (PyO3 C extension) ilk kez buradan yüklenir.
+# Aksi halde patch.dict(sys.modules) bu modülleri bağlamdan temizleyebilir;
+# ikinci import girişimi "may only be initialized once" hatasına yol açar.
+try:
+    import litellm  # noqa: F401
+except Exception:
+    pass  # Yüklenemezse testler zaten başka nedenle başarısız olur
+
 
 # ── 2. crewai stub ────────────────────────────────────────────────────────────
 def _stub_crewai():
