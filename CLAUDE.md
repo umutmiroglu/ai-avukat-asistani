@@ -114,16 +114,66 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 - Agentlar `calistir()` içinde tanımlanır — modül düzeyinde değil.
 - `time.sleep()` kullanma.
 
-## Genel Durum (2026-05-22)
+## Genel Durum (2026-05-24)
 
 | Bileşen | Durum |
 |---------|-------|
-| Backend testleri (`pytest tests/`) | ✅ 507/520 PASSED, 5 skipped (13 LLM kalite testi API çağrısı gerektiriyor) |
+| Backend testleri (`pytest tests/`) | ✅ 572 passed, 13 skipped (LLM kalite — kredi/endpoint), 4 skipped (diğer) |
 | Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
 | VPS `api.jussi.tr` | ⚠️ DOWN — kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
-| Son pull | 2026-05-22 — B3+B4+A6 (UYAP Zeka/Dava DNA/E-Tebligat) |
-| **Güvenlik Denetimi** | ✅ TÜM P0 KAPATILDI (2026-05-19) — Beta lansmanı hazır |
+| **Güvenlik Denetimi** | ✅ TÜM P0+P1 KAPATILDI — Beta lansmanı hazır |
+| **P2 Teknik Borç** | ✅ TAMAMLANDI (2026-05-24) |
+| **A5 WhatsApp AI** | ✅ TAMAMLANDI — sadece Meta API credentials kaldı |
+| **Frontend Testler** | ✅ 75+ Vitest smoke test (27 sekme) |
+| **Chrome Ext Testler** | ✅ 30 Jest test (content.js + background.js) |
+
+### Son Oturumda Tamamlananlar (2026-05-24)
+
+**P2 Teknik Borç:**
+- ✅ `moduller/finans/finans_db.py` — f-string SQL → allowlist frozenset (`_MUVEKKIL_IZIN` vb.)
+- ✅ `tests/test_yargilama.py` — 18 test (crew yapısı, BOZ gerekçe, MCP, allow_delegation)
+- ✅ `tests/test_nihai.py` — 17 test (2 agent + 3 task, BOZ inject, adapter.stop cleanup)
+- ✅ `desktop/vitest.config.ts` + `desktop/src/test/` — 27 sekme smoke test (75+ test)
+
+**A5 WhatsApp AI Asistanı:**
+- ✅ `moduller/whatsapp/api_whatsapp.py` — 9 endpoint, HMAC-SHA256, IDOR koruması, KVKK
+- ✅ `moduller/whatsapp/whatsapp_db.py` — 3 tablo: wa_konusmalar, wa_mesajlar, wa_ayarlar
+- ✅ `desktop/src/WhatsAppSekmesi.tsx` — 2 panel layout, AI öneri onay kutusu, polling
+- ✅ async fix: `_ai_onerisi_uret` → `asyncio.to_thread()` (blocking sync → thread pool)
+- ✅ `jobs.py` — `whatsapp_mesaj_temizle` cron (ayın 1'i, 03:00)
+- ⚠️ **Kalan:** Meta Business API credentials (business.facebook.com — ~15 dk)
+
+**Proje Yapısı:**
+- ✅ 19 root dosyası `moduller/` altına taşındı (`git mv` ile, history korundu)
+- ✅ Chrome Extension Jest test suite — 30 test
+
+**Test Altyapısı:**
+- ✅ `tests/conftest.py` — `_stub_crewai` gerçek crewai yüklüyse import eder
+- ✅ `tests/conftest.py` — `_auto_skip_llm_errors` fixture: litellm credit/dedicated endpoint → skip
+- ✅ `services/model_router.py` — `BadRequestError`'da retry yapılmaz (fatal hata)
+
+### Modül Dosya Konumları (2026-05-24 sonrası)
+
+Root'tan `moduller/` altına taşınan dosyalar:
+```
+moduller/dava_kasasi/    ← belge_rag.py, dava_kasasi_db.py
+moduller/buro_profil/    ← buro_profil.py
+moduller/computable_law/ ← computable_law_db.py
+moduller/dava_dna/       ← dava_dna_db.py
+moduller/etebligat/      ← etebligat_db.py
+moduller/finans/         ← finans_db.py
+moduller/icra/           ← icra_hesap.py
+moduller/kazanma/        ← kazanma_db.py
+moduller/ictihat_motoru/ ← koleksiyonlar_db.py
+moduller/muvekkil_portal/← muvekkil_db.py, muvekkil_rapor_db.py
+moduller/dilekce_kontrolu/← politika_db.py, uslup_db.py
+moduller/mevzuat_zeka/   ← radar.py, radar_db.py
+moduller/skills/         ← skills_db.py
+moduller/toplanti/       ← toplanti_db.py
+moduller/uyap_zeka/      ← uyap_aktivite_db.py
+moduller/whatsapp/       ← whatsapp_db.py, api_whatsapp.py (YENİ — A5)
+```
 
 **✅ P0 Güvenlik Bulguları — Tümü kapatıldı (2026-05-19):**
 - ✅ KRİTİK-0 — API key'ler rotate edildi, git geçmişi temizlendi
@@ -133,7 +183,14 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 - ✅ K-6 Dev araçları — `requirements.txt`'ten çıkarıldı
 - ✅ DevOps — `USER appuser` + Redis `requirepass` eklendi
 
-**Açık P1 Bulguları (beta kalite):** bkz. `@docs/claude/guvenlik.md`
+### Açık Görevler (kod dışı)
+
+| Görev | Açıklama |
+|-------|----------|
+| VPS kurtarma | SSH → git pull → docker-compose build --no-cache api worker → up -d |
+| Meta WhatsApp API | business.facebook.com → token + phone_id + verify_token + app_secret → `.env` |
+| EV Kod İmzalama | Windows Defender false positive — ~$300-500/yıl |
+| PostgreSQL yedek | pg_dump + cron + S3 (VPS üzerinde) |
 
 ## Deployment
 
