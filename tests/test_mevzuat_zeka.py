@@ -61,7 +61,7 @@ class TestRadarDbEtkiAnalizi:
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()
         os.environ["RADAR_DB_PATH"] = self._tmp.name
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         radar_db._DB_PATH = self._tmp.name
         radar_db.init_db()
 
@@ -73,7 +73,7 @@ class TestRadarDbEtkiAnalizi:
             pass
 
     def _kaydet_degisiklik(self) -> int:
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         radar_db.degisiklik_kaydet(
             madde="TBK md.27",
             baslik="TBK'da Değişiklik",
@@ -84,7 +84,7 @@ class TestRadarDbEtkiAnalizi:
         return kayitlar[0]["id"]
 
     def test_etki_analizi_kaydet_ve_listele(self):
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         did = self._kaydet_degisiklik()
         radar_db.etki_analizi_kaydet(
             degisiklik_id=did,
@@ -101,7 +101,7 @@ class TestRadarDbEtkiAnalizi:
         assert liste[0]["etki_seviyesi"] == "kritik"
 
     def test_etki_seviyesi_sorgu(self):
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         did = self._kaydet_degisiklik()
         radar_db.etki_analizi_kaydet(
             degisiklik_id=did,
@@ -126,13 +126,13 @@ class TestRadarDbEtkiAnalizi:
         assert seviye == "kritik"
 
     def test_etki_seviyesi_yok(self):
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         did = self._kaydet_degisiklik()
         seviye = radar_db.degisiklik_etki_seviyesi(did, "yabanci_user")
         assert seviye is None
 
     def test_etkilenen_davalar_listele(self):
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         did = self._kaydet_degisiklik()
         for i, seviye in enumerate(["kritik", "bilgi", "onemli"]):
             radar_db.etki_analizi_kaydet(
@@ -150,7 +150,7 @@ class TestRadarDbEtkiAnalizi:
         assert davalar[0]["etki_seviyesi"] == "kritik"
 
     def test_farkli_kullanicilar_izole(self):
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         did = self._kaydet_degisiklik()
         radar_db.etki_analizi_kaydet(did, "user_a", "d1", "Dava A", "kritik", "", "")
         radar_db.etki_analizi_kaydet(did, "user_b", "d2", "Dava B", "onemli", "", "")
@@ -165,28 +165,28 @@ class TestMaddeEsle:
     """radar.madde_esle() mantığını test eder."""
 
     def test_kanun_adi_esleşiyor(self):
-        from radar import madde_esle
+        from moduller.mevzuat_zeka.radar import madde_esle
         assert madde_esle("İş Kanunu'nda Değişiklik Yapıldı", "İş Kanunu") is True
 
     def test_kanun_adi_eslesmiyor(self):
-        from radar import madde_esle
+        from moduller.mevzuat_zeka.radar import madde_esle
         assert madde_esle("Vergi Kanunu Değişikliği", "İş Kanunu md.17") is False
 
     def test_madde_no_ile_eslesme(self):
-        from radar import madde_esle
+        from moduller.mevzuat_zeka.radar import madde_esle
         assert madde_esle("4857 Sayılı İş Kanunu Madde 17 Değişikliği", "İş Kanunu md.17") is True
 
     def test_tbk_genel_degisiklik(self):
-        from radar import madde_esle
+        from moduller.mevzuat_zeka.radar import madde_esle
         # Genel TBK değişikliği — md olmasa bile kanun adı eşleşirse bildir
         assert madde_esle("TBK'da Değişiklik", "TBK md.27") is True
 
     def test_farkli_kanun_eslesmemeli(self):
-        from radar import madde_esle
+        from moduller.mevzuat_zeka.radar import madde_esle
         assert madde_esle("TTK'da Değişiklik", "TBK md.27") is False
 
     def test_bos_baslik(self):
-        from radar import madde_esle
+        from moduller.mevzuat_zeka.radar import madde_esle
         assert madde_esle("", "TBK md.27") is False
 
 
@@ -279,8 +279,8 @@ class TestDavaEtkiAnaliziGercek:
         """dava_etki_analizi gerçek LLM çağrısı yapıyor ve kayıt oluşturuyor mu?"""
         import tempfile
         import os as _os
-        import radar_db
-        from radar import dava_etki_analizi
+        from moduller.mevzuat_zeka import radar_db
+        from moduller.mevzuat_zeka.radar import dava_etki_analizi
 
         # Geçici DB kur
         tmp_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
@@ -325,8 +325,8 @@ class TestDavaEtkiAnaliziGercek:
         """Dava listesi boşsa analiz yapılmaz, hata fırlatmaz."""
         import tempfile
         import os as _os
-        import radar_db
-        from radar import dava_etki_analizi
+        from moduller.mevzuat_zeka import radar_db
+        from moduller.mevzuat_zeka.radar import dava_etki_analizi
 
         tmp_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         tmp_db.close()

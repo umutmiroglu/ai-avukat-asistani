@@ -94,7 +94,7 @@ async def skill_olustur(girdi: SkillOlusturGirdi, kullanici: str = Depends(_auth
     """Yeni skill oluşturur."""
     if girdi.tip not in ("prompt", "template", "kural"):
         raise HTTPException(status_code=400, detail="Geçersiz tip. prompt | template | kural olmalı.")
-    import skills_db
+    from moduller.skills import skills_db
     skill = skills_db.skill_olustur(
         kullanici=kullanici,
         ad=girdi.ad,
@@ -110,7 +110,7 @@ async def skill_olustur(girdi: SkillOlusturGirdi, kullanici: str = Depends(_auth
 @router.get("/api/skills")
 async def skill_listele(kullanici: str = Depends(_auth())):
     """Kullanıcının tüm aktif skill'lerini döndürür."""
-    import skills_db
+    from moduller.skills import skills_db
     return skills_db.skill_listele(kullanici)
 
 
@@ -140,7 +140,7 @@ async def skill_calistir_durum(job_id: str, request: Request, kullanici: str = D
 @router.get("/api/skills/{skill_id}")
 async def skill_getir(skill_id: int, kullanici: str = Depends(_auth())):
     """Tek skill getirir."""
-    import skills_db
+    from moduller.skills import skills_db
     skill = skills_db.skill_getir(skill_id, kullanici)
     if not skill:
         raise HTTPException(status_code=404, detail="Skill bulunamadı.")
@@ -154,7 +154,7 @@ async def skill_guncelle(
     kullanici: str = Depends(_auth()),
 ):
     """Skill günceller."""
-    import skills_db
+    from moduller.skills import skills_db
     if girdi.tip and girdi.tip not in ("prompt", "template", "kural"):
         raise HTTPException(status_code=400, detail="Geçersiz tip.")
     skill = skills_db.skill_guncelle(
@@ -174,7 +174,7 @@ async def skill_guncelle(
 @router.delete("/api/skills/{skill_id}", status_code=204)
 async def skill_sil(skill_id: int, kullanici: str = Depends(_auth())):
     """Skill'i siler (soft delete)."""
-    import skills_db
+    from moduller.skills import skills_db
     silindi = skills_db.skill_sil(skill_id, kullanici)
     if not silindi:
         raise HTTPException(status_code=404, detail="Skill bulunamadı.")
@@ -198,7 +198,7 @@ async def skill_calistir(
     - "prompt" tipi: ARQ kuyruğuna ekler, job_id döner.
       Durum: GET /api/skills/calistir/{job_id}
     """
-    import skills_db
+    from moduller.skills import skills_db
     skill = skills_db.skill_getir(skill_id, kullanici)
     if not skill:
         raise HTTPException(status_code=404, detail="Skill bulunamadı.")
@@ -248,7 +248,7 @@ async def skill_calistir(
 @router.post("/api/skills/hazir-yukle", status_code=201)
 async def hazir_skilllar_yukle(kullanici: str = Depends(_auth())):
     """Kullanıcının skill listesi boşsa hazır şablonları yükler."""
-    import skills_db
+    from moduller.skills import skills_db
     yuklendi = skills_db.hazir_skilllar_yukle(kullanici)
     if yuklendi == 0:
         return {"mesaj": "Hazır skill'ler zaten yüklü.", "yuklendi": 0}

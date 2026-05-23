@@ -204,8 +204,8 @@ def test_risk_cikar_bulunamadi():
 
 def test_buro_profil_olustur(tmp_path, monkeypatch):
     """Profil oluşturma ve okuma çalışmalı."""
-    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
-    import buro_profil as bp
+    monkeypatch.setattr("moduller.buro_profil.buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    from moduller.buro_profil import buro_profil as bp
     bp.init_db()
     bp.profil_kaydet(
         kullanici="avukat",
@@ -222,8 +222,8 @@ def test_buro_profil_olustur(tmp_path, monkeypatch):
 
 def test_buro_profil_sistem_prompt(tmp_path, monkeypatch):
     """profil_sistem_prompt() büro bilgilerini içermeli."""
-    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
-    import buro_profil as bp
+    monkeypatch.setattr("moduller.buro_profil.buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    from moduller.buro_profil import buro_profil as bp
     bp.init_db()
     bp.profil_kaydet("avukat", buro_adi="Test Bürosu", yargi_bolgesi="Ankara")
     prompt = bp.profil_sistem_prompt("avukat")
@@ -233,16 +233,16 @@ def test_buro_profil_sistem_prompt(tmp_path, monkeypatch):
 
 def test_buro_profil_yok(tmp_path, monkeypatch):
     """Profil yoksa profil_getir() None dönmeli."""
-    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
-    import buro_profil as bp
+    monkeypatch.setattr("moduller.buro_profil.buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    from moduller.buro_profil import buro_profil as bp
     bp.init_db()
     assert bp.profil_getir("olmayan") is None
 
 
 def test_buro_profil_guncelle(tmp_path, monkeypatch):
     """profil_kaydet tekrar çağrılınca güncellenmeli (upsert)."""
-    monkeypatch.setattr("buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
-    import buro_profil as bp
+    monkeypatch.setattr("moduller.buro_profil.buro_profil._DB_PATH", str(tmp_path / "buro_test.db"))
+    from moduller.buro_profil import buro_profil as bp
     bp.init_db()
     bp.profil_kaydet("avukat", buro_adi="Eski Ad")
     bp.profil_kaydet("avukat", buro_adi="Yeni Ad")

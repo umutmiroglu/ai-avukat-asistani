@@ -39,12 +39,12 @@ class TestMuvekkilRaporDB:
     @pytest.fixture(autouse=True)
     def gecici_db(self, tmp_path, monkeypatch):
         """Her test için temiz, geçici SQLite DB kullan."""
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         monkeypatch.setattr(_db, "_DB_DOSYA", tmp_path / "test_rapor.db")
         _db.init_db()
 
     def test_rapor_kaydet_ve_bul(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         link_id = str(uuid.uuid4())
         hesaplamalar = {"talep": 100000, "faiz": 23400}
         olusturma = datetime.now(timezone.utc).isoformat()
@@ -67,12 +67,12 @@ class TestMuvekkilRaporDB:
         assert kayit["aktif"] == 1
 
     def test_bulunamayan_link_none_doner(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         kayit = _db.rapor_bul("olmayan-link-id")
         assert kayit is None
 
     def test_goruntulenme_artirimi(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         link_id = str(uuid.uuid4())
         _db.rapor_kaydet(
             link_id=link_id,
@@ -90,7 +90,7 @@ class TestMuvekkilRaporDB:
         assert kayit["goruntulenme"] == 3
 
     def test_devre_disi_bırakma(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         link_id = str(uuid.uuid4())
         _db.rapor_kaydet(
             link_id=link_id,
@@ -106,7 +106,7 @@ class TestMuvekkilRaporDB:
         assert kayit["aktif"] == 0
 
     def test_yanlıs_avukat_devre_disi_yapamaz(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         link_id = str(uuid.uuid4())
         _db.rapor_kaydet(
             link_id=link_id,
@@ -122,7 +122,7 @@ class TestMuvekkilRaporDB:
         assert kayit["aktif"] == 1  # Hâlâ aktif
 
     def test_avukat_raporlari_listesi(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         avukat_id = "test-avukat"
         for i in range(3):
             _db.rapor_kaydet(
@@ -137,7 +137,7 @@ class TestMuvekkilRaporDB:
         assert len(raporlar) == 3
 
     def test_baska_avukatin_raporlari_gorunmuyor(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         _db.rapor_kaydet(
             link_id=str(uuid.uuid4()),
             avukat_id="avukat-A",
@@ -150,7 +150,7 @@ class TestMuvekkilRaporDB:
         assert len(raporlar) == 0
 
     def test_hesaplamalar_json_olarak_saklanir(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         link_id = str(uuid.uuid4())
         hesaplamalar = {
             "talep": 500000,
@@ -195,7 +195,7 @@ class TestGecerlilikSuresi:
         assert datetime.now(timezone.utc) > bitis
 
     def test_varsayilan_gecerlilik_30_gun(self):
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         import inspect
         sig = inspect.signature(_db.rapor_kaydet)
         assert sig.parameters["gecerlilik_gun"].default == 30
@@ -211,7 +211,7 @@ class TestMuvekkilRaporEndpoints:
     @pytest.fixture
     def client(self, tmp_path, monkeypatch):
         """Test client — auth bypass + geçici SQLite DB."""
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         monkeypatch.setattr(_db, "_DB_DOSYA", tmp_path / "rapor_test.db")
         _db.init_db()
 
@@ -232,7 +232,7 @@ class TestMuvekkilRaporEndpoints:
 
     def test_paylas_endpoint_link_uretir(self, client, tmp_path, monkeypatch):
         """POST /api/dava-ekonomisi/paylas — UUID link üretmeli."""
-        import muvekkil_rapor_db as _db
+        from moduller.muvekkil_portal import muvekkil_rapor_db as _db
         monkeypatch.setattr(_db, "_DB_DOSYA", tmp_path / "rapor_test.db")
         _db.init_db()
 

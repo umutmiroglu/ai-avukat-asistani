@@ -24,7 +24,7 @@ def _router():
 
 
 def _db(tmp: pathlib.Path):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     etebligat_db._DB_PATH = str(tmp / "etebligat_test.db")
     etebligat_db.init_db()
     return etebligat_db

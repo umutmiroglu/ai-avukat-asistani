@@ -157,7 +157,12 @@
       "Bash(brew info *)",
       "Bash(DYLD_LIBRARY_PATH=/opt/homebrew/lib /Users/asliozdemir/Library/Python/3.9/bin/weasyprint ~/Desktop/Jussi-Denetim-Raporu-20260519.html ~/Desktop/Jussi-Denetim-Raporu-20260519.pdf)",
       "Bash(DYLD_LIBRARY_PATH=/opt/homebrew/lib /Users/asliozdemir/Library/Python/3.9/bin/weasyprint /tmp/jussi-rapor-pdf.html ~/Desktop/Jussi-Denetim-Raporu-20260519.pdf)",
-      "Bash(ls *.py)"
+      "Bash(ls *.py)",
+      "Bash(ls tests/test_computable*)",
+      "Bash(ls C:/Users/umutm/ai-avukat-asistanı/docker-compose*)",
+      "Bash(wsl --list --verbose)",
+      "Bash(psql -U jussi -d jussi -c \"SELECT username, tier FROM users LIMIT 10;\")",
+      "Bash(find /c/Users/umutm/ai-avukat-asistanı -name \"test_*.py\" -exec grep -l \"def test_\\\\|class Test\" {} \\\\;)"
     ]
   }
 }

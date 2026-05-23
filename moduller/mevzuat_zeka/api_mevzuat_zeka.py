@@ -47,7 +47,7 @@ async def etki_analizi_listele(kullanici: str = Depends(_auth())):
     Kullanıcının tüm dava etki analizlerini döndürür.
     Kritik → Önemli → Bilgi sırasıyla sıralanır.
     """
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     return radar_db.etki_analizi_listele(kullanici, limit=100)
 
 
@@ -57,7 +57,7 @@ async def degisiklik_etkilenen_davalar(
     kullanici: str = Depends(_auth()),
 ):
     """Belirli bir değişiklikten etkilenen davaları döndürür."""
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     return radar_db.degisiklik_etkilenen_davalar(degisiklik_id, kullanici)
 
 
@@ -70,9 +70,9 @@ async def etki_analizi_tetikle(
     Belirli bir mevzuat değişikliği için etki analizini manuel olarak tetikler.
     Mevcut analizleri silerek yeniden çalıştırır.
     """
-    import radar_db
-    import dava_kasasi_db
-    from radar import dava_etki_analizi
+    from moduller.mevzuat_zeka import radar_db
+    from moduller.dava_kasasi import dava_kasasi_db
+    from moduller.mevzuat_zeka.radar import dava_etki_analizi
 
     kayitlar = radar_db.degisiklik_gecmisi(limit=200)
     degisiklik = next((k for k in kayitlar if k["id"] == girdi.degisiklik_id), None)
@@ -104,7 +104,7 @@ async def radar_gecmis_zengin(kullanici: str = Depends(_auth())):
     Değişiklik geçmişini her kayıt için etki seviyesi bilgisiyle döndürür.
     Frontend'in 🔴/🟡/🟢 badge'leri göstermesi için kullanılır.
     """
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     kayitlar = radar_db.degisiklik_gecmisi(limit=50)
     for k in kayitlar:
         seviye = radar_db.degisiklik_etki_seviyesi(k["id"], kullanici)

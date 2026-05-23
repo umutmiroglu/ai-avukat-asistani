@@ -8,14 +8,14 @@ import pytest
 @pytest.fixture(autouse=True)
 def gecici_db(tmp_path, monkeypatch):
     db_yolu = str(tmp_path / "test.db")
-    monkeypatch.setattr("dava_kasasi_db._DB_PATH", db_yolu)
-    import dava_kasasi_db
+    monkeypatch.setattr("moduller.dava_kasasi.dava_kasasi_db._DB_PATH", db_yolu)
+    from moduller.dava_kasasi import dava_kasasi_db
     dava_kasasi_db.init_db()
     return db_yolu
 
 
 def test_durusma_olustur():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     d = db.durusma_olustur(
         kullanici="jussi",
         dava_adi="Örnek Dava",
@@ -29,7 +29,7 @@ def test_durusma_olustur():
 
 
 def test_durusmalari_listele():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.durusma_olustur("jussi", "Dava A", "Mah A", "2026-06-15T09:00:00")
     db.durusma_olustur("jussi", "Dava B", "Mah B", "2026-06-16T10:00:00")
     db.durusma_olustur("baska", "Dava C", "Mah C", "2026-06-17T11:00:00")
@@ -38,7 +38,7 @@ def test_durusmalari_listele():
 
 
 def test_durusma_guncelle():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     d = db.durusma_olustur("jussi", "Eski Ad", "Mah", "2026-06-15T09:00:00")
     db.durusma_guncelle(d["id"], "jussi", dava_adi="Yeni Ad", mahkeme="Yeni Mah")
     guncellenen = db.durusma_getir(d["id"], "jussi")
@@ -47,28 +47,28 @@ def test_durusma_guncelle():
 
 
 def test_durusma_sil():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     d = db.durusma_olustur("jussi", "Silinecek", "Mah", "2026-06-15T09:00:00")
     assert db.durusma_sil(d["id"], "jussi") is True
     assert db.durusma_getir(d["id"], "jussi") is None
 
 
 def test_fcm_token_kaydet_ve_getir():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.fcm_token_kaydet("jussi", "token_abc_123")
     token = db.fcm_token_getir("jussi")
     assert token == "token_abc_123"
 
 
 def test_fcm_token_guncelle():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.fcm_token_kaydet("jussi", "eski_token")
     db.fcm_token_kaydet("jussi", "yeni_token")  # upsert
     assert db.fcm_token_getir("jussi") == "yeni_token"
 
 
 def test_bildirim_flag_guncelle():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     d = db.durusma_olustur("jussi", "Dava", "Mah", "2026-06-15T09:00:00")
     db.bildirim_flag_guncelle(d["id"], alan="bildirim_1g")
     guncellenen = db.durusma_getir(d["id"], "jussi")
@@ -77,7 +77,7 @@ def test_bildirim_flag_guncelle():
 
 
 def test_bildirim_bekleyen_durusmalar_gecmis_atlanir():
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     from datetime import datetime, timezone, timedelta
     # Gelecekteki duruşma
     gelecek = (datetime.now(timezone.utc) + timedelta(hours=25)).strftime("%Y-%m-%dT%H:%M:%S")
@@ -154,8 +154,8 @@ def test_bildirim_gonder_hata(monkeypatch):
 
 def test_bildirim_kontrol_24h(tmp_path, monkeypatch):
     """24 saat sonraki duruşma için 24h bildirimi gönderir."""
-    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
-    import dava_kasasi_db as db
+    monkeypatch.setattr("moduller.dava_kasasi.dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.init_db()
 
     from datetime import datetime, timezone, timedelta
@@ -185,8 +185,8 @@ def test_bildirim_kontrol_24h(tmp_path, monkeypatch):
 
 def test_bildirim_kontrol_1h(tmp_path, monkeypatch):
     """1 saat sonraki duruşma için 1h bildirimi gönderir."""
-    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
-    import dava_kasasi_db as db
+    monkeypatch.setattr("moduller.dava_kasasi.dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.init_db()
 
     from datetime import datetime, timezone, timedelta
@@ -213,8 +213,8 @@ def test_bildirim_kontrol_1h(tmp_path, monkeypatch):
 
 def test_bildirim_kontrol_token_yoksa_atlar(tmp_path, monkeypatch):
     """FCM token kaydedilmemiş kullanıcı için bildirim gönderilmez."""
-    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
-    import dava_kasasi_db as db
+    monkeypatch.setattr("moduller.dava_kasasi.dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.init_db()
 
     from datetime import datetime, timezone, timedelta

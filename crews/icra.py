@@ -10,7 +10,7 @@ from datetime import date
 from crewai import Agent, Crew, Process, Task
 
 from crews.llms import llm_analiz
-from icra_hesap import toplam_alacak_hesapla, YASAL_FAIZ_ORANLARI
+from moduller.icra.icra_hesap import toplam_alacak_hesapla, YASAL_FAIZ_ORANLARI
 
 
 def calistir(

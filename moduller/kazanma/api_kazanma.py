@@ -138,7 +138,7 @@ async def kazanma_sonuc_getir(
     kullanici: str = Depends(_auth()),
 ):
     """Pipeline sonucunu döner. Tamamlandıysa DB'ye tahmin kaydeder."""
-    import kazanma_db as _kdb
+    from moduller.kazanma import kazanma_db as _kdb
 
     r = _arq()
     veri = await r.hgetall(f"pipe:{job_id}")
@@ -194,7 +194,7 @@ async def kazanma_kaydet(
     Frontend analizden memnun kaldıysa DB'ye tahmin kaydeder.
     Body: {dava_ozeti, dava_turu, analiz: {...}}
     """
-    import kazanma_db as _kdb
+    from moduller.kazanma import kazanma_db as _kdb
     _kdb.init_db()
 
     analiz = girdi.get("analiz", {})
@@ -214,7 +214,7 @@ def kazanma_gecmis(
     kullanici: str = Depends(_auth()),
 ):
     """Kullanıcının son 20 kazanma tahminini döner."""
-    import kazanma_db as _kdb
+    from moduller.kazanma import kazanma_db as _kdb
     _kdb.init_db()
     return _kdb.tahmin_listele(kullanici)
 
@@ -226,7 +226,7 @@ def gercek_sonuc_gir(
     kullanici: str = Depends(_auth()),
 ):
     """Dava sonuçlandığında gerçek sonucu kaydeder; model doğruluğunu hesaplar."""
-    import kazanma_db as _kdb
+    from moduller.kazanma import kazanma_db as _kdb
     _kdb.init_db()
 
     gecerli = {"kazandi", "kaybetti", "uzlasma", "bekliyor"}
@@ -244,6 +244,6 @@ def kazanma_dogruluk(
     kullanici: str = Depends(_auth()),
 ):
     """Son 20 tahmin için model doğruluk istatistiği döner."""
-    import kazanma_db as _kdb
+    from moduller.kazanma import kazanma_db as _kdb
     _kdb.init_db()
     return _kdb.dogruluk_istatistigi(kullanici)

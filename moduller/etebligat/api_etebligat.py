@@ -65,7 +65,7 @@ async def tebligat_listele(
     limit: int = Query(50, le=200),
     kullanici: str = Depends(_auth()),
 ):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     liste = etebligat_db.tebligat_listele(kullanici, yon=yon, durum=durum, limit=limit)
     return {"tebligatlar": liste, "toplam": len(liste)}
 
@@ -75,7 +75,7 @@ async def tebligat_ekle(
     req: TebligatEkleReq,
     kullanici: str = Depends(_auth()),
 ):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     from services.etebligat_service import sure_hesapla, ai_siniflandir
 
     kayit = etebligat_db.tebligat_ekle(
@@ -124,7 +124,7 @@ async def tebligat_ekle(
 
 @router.get("/api/etebligat/bekleyen-sureler")
 async def bekleyen_sureler(kullanici: str = Depends(_auth())):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     from services.etebligat_service import sure_hesapla
 
     liste = etebligat_db.bekleyen_sureler(kullanici)
@@ -152,7 +152,7 @@ async def bekleyen_sureler(kullanici: str = Depends(_auth())):
 
 @router.get("/api/etebligat/{tid}")
 async def tebligat_getir(tid: str, kullanici: str = Depends(_auth())):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     kayit = etebligat_db.tebligat_getir(tid)
     if not kayit or kayit.get("avukat_id") != kullanici:
         raise HTTPException(404, "Tebligat bulunamadı")
@@ -161,7 +161,7 @@ async def tebligat_getir(tid: str, kullanici: str = Depends(_auth())):
 
 @router.post("/api/etebligat/{tid}/isle")
 async def isle(tid: str, req: IsleReq, kullanici: str = Depends(_auth())):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     simdi = datetime.now(timezone.utc).isoformat()
     guncel = {"durum": "islendi", "islendi_tarihi": simdi}
     if req.ilgili_dava_id:
@@ -179,7 +179,7 @@ async def tebligat_gonder(
     kullanici: str = Depends(_auth()),
 ):
     from services.etebligat_service import ptt
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
 
     sonuc = await ptt.tebligat_gonder(req.alici, req.konu, req.icerik)
 
@@ -202,7 +202,7 @@ async def tebligat_gonder(
 
 @router.post("/api/etebligat/{tid}/siniflandir")
 async def siniflandir(tid: str, kullanici: str = Depends(_auth())):
-    import etebligat_db
+    from moduller.etebligat import etebligat_db
     from services.etebligat_service import ai_siniflandir, sure_hesapla
 
     kayit = etebligat_db.tebligat_getir(tid)

@@ -84,7 +84,7 @@ def _geçici_db() -> Generator:
         db_yolu = f.name
 
     original_db_path = None
-    import kazanma_db as _kdb
+    from moduller.kazanma import kazanma_db as _kdb
 
     original_db_path = _kdb._DB_PATH
     _kdb._DB_PATH = db_yolu
@@ -120,12 +120,12 @@ class TestKazanmaDb:
             genel_degerlendirme="Kuvvetli bir dava.",
         )
         veri.update(overrides)
-        import kazanma_db as kdb_module
+        from moduller.kazanma import kazanma_db as kdb_module
         # Geçici DB'yi kullan
         return kdb_module.tahmin_kaydet(**veri)
 
     def test_init_db_tablo_olusturur(self):
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -141,7 +141,7 @@ class TestKazanmaDb:
             os.unlink(db_yolu)
 
     def test_tahmin_kaydet_ve_getir(self):
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -172,7 +172,7 @@ class TestKazanmaDb:
             os.unlink(db_yolu)
 
     def test_tahmin_getir_yok(self):
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -186,7 +186,7 @@ class TestKazanmaDb:
             os.unlink(db_yolu)
 
     def test_tahmin_listele_bos(self):
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -201,7 +201,7 @@ class TestKazanmaDb:
 
     def test_tahmin_listele_limit(self):
         """25 kayıt ekle → listele 20 döner."""
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -229,7 +229,7 @@ class TestKazanmaDb:
             os.unlink(db_yolu)
 
     def test_gercek_sonuc_kaydet(self):
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -260,7 +260,7 @@ class TestKazanmaDb:
 
     def test_gercek_sonuc_yanlis_tahmin(self):
         """Yüksek olasilik ama kaybetti → tahmin_dogru=0."""
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -289,7 +289,7 @@ class TestKazanmaDb:
 
     def test_gercek_sonuc_dusuk_olasilik_kaybetti(self):
         """Düşük olasilik ve kaybetti → tahmin_dogru=1."""
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -318,7 +318,7 @@ class TestKazanmaDb:
 
     def test_gercek_sonuc_yok_kullanici(self):
         """Başka kullanıcı güncelleyemez."""
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -345,7 +345,7 @@ class TestKazanmaDb:
             os.unlink(db_yolu)
 
     def test_dogruluk_istatistigi_bos(self):
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH
@@ -362,7 +362,7 @@ class TestKazanmaDb:
 
     def test_dogruluk_istatistigi_hesap(self):
         """3 tahmin: 2 doğru, 1 yanlış → oran 0.67."""
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_yolu = f.name
         original = _kdb._DB_PATH

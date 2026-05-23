@@ -15,8 +15,8 @@ load_dotenv()
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
-    import dava_kasasi_db
+    monkeypatch.setattr("moduller.dava_kasasi.dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    from moduller.dava_kasasi import dava_kasasi_db
     dava_kasasi_db.init_db()
     import app as _app_module
     importlib.reload(_app_module)

@@ -22,7 +22,7 @@ def _router():
 
 
 def _db(tmp_path=None):
-    import muvekkil_db
+    from moduller.muvekkil_portal import muvekkil_db
     if tmp_path:
         muvekkil_db._DB_PATH = str(tmp_path / "muvekkil_test.db")
     muvekkil_db.init_db()
@@ -83,7 +83,7 @@ class TestMuvekkilDb(unittest.TestCase):
     def setUp(self):
         import tempfile, pathlib
         self.tmp = pathlib.Path(tempfile.mkdtemp())
-        import muvekkil_db
+        from moduller.muvekkil_portal import muvekkil_db
         muvekkil_db._DB_PATH = str(self.tmp / "test.db")
         muvekkil_db.init_db()
         self.db = muvekkil_db

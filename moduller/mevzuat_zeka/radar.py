@@ -146,7 +146,7 @@ def dava_etki_analizi(
             ).strip()
 
         analiz = json.loads(cikti)
-        import radar_db
+        from moduller.mevzuat_zeka import radar_db
         for item in analiz.get("etkilenen_davalar", []):
             seviye = item.get("etki_seviyesi", "")
             if seviye not in ("kritik", "onemli", "bilgi"):
@@ -169,8 +169,8 @@ def radar_calistir() -> int:
     Tüm takip listesini tarar, eşleşen değişiklikleri bildirir.
     Returns: Gönderilen bildirim sayısı
     """
-    import radar_db
-    import dava_kasasi_db
+    from moduller.mevzuat_zeka import radar_db
+    from moduller.dava_kasasi import dava_kasasi_db
     from notifications import bildirim_gonder
 
     yayinlar = rss_tara()

@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-import toplanti_db as _tdb
+from moduller.toplanti import toplanti_db as _tdb
 
 router = APIRouter()
 

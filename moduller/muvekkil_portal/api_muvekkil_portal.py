@@ -55,7 +55,7 @@ def _auth():
 
 
 def _db():
-    import muvekkil_db
+    from moduller.muvekkil_portal import muvekkil_db
     return muvekkil_db
 
 

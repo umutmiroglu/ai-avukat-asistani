@@ -47,7 +47,7 @@ def _arq():
 
 def _finans_ozet(kullanici: str) -> dict:
     try:
-        import finans_db as _fdb
+        from moduller.finans import finans_db as _fdb
         _fdb.init_db()
         return _fdb.rapor_ozet(kullanici)
     except Exception as e:
@@ -57,7 +57,7 @@ def _finans_ozet(kullanici: str) -> dict:
 
 def _kazanma_ozet(kullanici: str) -> dict:
     try:
-        import kazanma_db as _kdb
+        from moduller.kazanma import kazanma_db as _kdb
         _kdb.init_db()
         return _kdb.dogruluk_istatistigi(kullanici)
     except Exception as e:
@@ -68,7 +68,7 @@ def _kazanma_ozet(kullanici: str) -> dict:
 def _skills_populer(kullanici: str) -> list:
     """En çok kullanılan 5 skill."""
     try:
-        import skills_db as _sdb
+        from moduller.skills import skills_db as _sdb
         _sdb.init_db()
         liste = _sdb.skill_listele(kullanici)
         return sorted(liste, key=lambda s: s.get("kullanim_sayisi", 0), reverse=True)[:5]

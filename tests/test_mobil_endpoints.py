@@ -13,8 +13,8 @@ load_dotenv()
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr("dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
-    import dava_kasasi_db
+    monkeypatch.setattr("moduller.dava_kasasi.dava_kasasi_db._DB_PATH", str(tmp_path / "test.db"))
+    from moduller.dava_kasasi import dava_kasasi_db
     dava_kasasi_db.init_db()
     import app as _app_module
     importlib.reload(_app_module)
@@ -100,7 +100,7 @@ def test_takvim_auth_zorunlu(client):
 
 
 def test_sync_kasadan_durusma_aktar(client, auth_headers):
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     # Tarih içeren dava ekle
     db.dava_olustur(
         "jussi", "İş Davası",
@@ -117,7 +117,7 @@ def test_sync_kasadan_durusma_aktar(client, auth_headers):
 
 
 def test_sync_duplicate_atlar(client, auth_headers):
-    import dava_kasasi_db as db
+    from moduller.dava_kasasi import dava_kasasi_db as db
     db.dava_olustur("jussi", "Dava A", aciklama="tarih: 2026-07-10T10:00:00")
 
     # İlk sync

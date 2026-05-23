@@ -246,7 +246,7 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
     """
     # Büro profili — varsa uzman agent backstory'sine prefix olarak eklenir
     try:
-        import buro_profil as _bp
+        from moduller.buro_profil import buro_profil as _bp
         _profil_prompt = _bp.profil_sistem_prompt(
             getattr(calistir, "_aktif_kullanici", "")
         )

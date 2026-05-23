@@ -14,27 +14,27 @@ load_dotenv()
 
 @pytest.fixture(autouse=True)
 def gecici_db(tmp_path, monkeypatch):
-    monkeypatch.setattr("finans_db._DB_PATH", str(tmp_path / "finans_test.db"))
-    import finans_db
+    monkeypatch.setattr("moduller.finans.finans_db._DB_PATH", str(tmp_path / "finans_test.db"))
+    from moduller.finans import finans_db
     finans_db.init_db()
 
 
 # ── finans_db: Müvekkiller ────────────────────────────────────────────────────
 
 def test_muvekkil_olustur():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Ahmet Yılmaz", "05551234567", "a@mail.com", "VIP")
     assert m["id"]
     assert m["ad_soyad"] == "Ahmet Yılmaz"
 
 
 def test_muvekkilleri_listele_bos():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     assert db.muvekkilleri_listele("avukat") == []
 
 
 def test_muvekkilleri_listele_filtreler_kullanici():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.muvekkil_olustur("avukat", "Müvekkil A")
     db.muvekkil_olustur("avukat", "Müvekkil B")
     db.muvekkil_olustur("baska", "Müvekkil C")
@@ -45,7 +45,7 @@ def test_muvekkilleri_listele_filtreler_kullanici():
 
 
 def test_muvekkil_listele_dava_sayisi_sifir():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.muvekkil_olustur("avukat", "Ahmet Yılmaz")
     liste = db.muvekkilleri_listele("avukat")
     assert liste[0]["dava_sayisi"] == 0
@@ -54,7 +54,7 @@ def test_muvekkil_listele_dava_sayisi_sifir():
 
 
 def test_muvekkil_guncelle():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Eski Ad")
     guncellendi = db.muvekkil_guncelle("avukat", m["id"], ad_soyad="Yeni Ad", telefon="05559999999")
     assert guncellendi is True
@@ -63,21 +63,21 @@ def test_muvekkil_guncelle():
 
 
 def test_muvekkil_guncelle_baska_kullanici_etkisiz():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Ahmet")
     guncellendi = db.muvekkil_guncelle("baska", m["id"], ad_soyad="Değişti")
     assert guncellendi is False
 
 
 def test_muvekkil_sil():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Silinecek")
     assert db.muvekkil_sil("avukat", m["id"]) is True
     assert db.muvekkilleri_listele("avukat") == []
 
 
 def test_muvekkil_sil_baska_kullanici_etkisiz():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Ahmet")
     assert db.muvekkil_sil("baska", m["id"]) is False
     assert len(db.muvekkilleri_listele("avukat")) == 1
@@ -86,14 +86,14 @@ def test_muvekkil_sil_baska_kullanici_etkisiz():
 # ── finans_db: Gelirler ───────────────────────────────────────────────────────
 
 def test_gelir_olustur():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gelir_olustur("avukat", "Boşanma Davası", 20000.0)
     assert g["id"]
     assert g["dava_adi"] == "Boşanma Davası"
 
 
 def test_gelir_muvekkil_baglantisi():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Ahmet Yılmaz")
     db.gelir_olustur("avukat", "İş Davası", 15000.0, muvekkil_id=m["id"])
     liste = db.gelirleri_listele("avukat")
@@ -101,7 +101,7 @@ def test_gelir_muvekkil_baglantisi():
 
 
 def test_gelir_listele_filtreler_kullanici():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gelir_olustur("avukat", "Dava A", 10000)
     db.gelir_olustur("avukat", "Dava B", 20000)
     db.gelir_olustur("baska", "Dava C", 30000)
@@ -110,7 +110,7 @@ def test_gelir_listele_filtreler_kullanici():
 
 
 def test_gelir_varsayilan_durum_beklemede():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gelir_olustur("avukat", "Test Dava", 5000)
     liste = db.gelirleri_listele("avukat")
     assert liste[0]["durum"] == "beklemede"
@@ -118,7 +118,7 @@ def test_gelir_varsayilan_durum_beklemede():
 
 
 def test_gelir_guncelle_tahsilat():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gelir_olustur("avukat", "Test", 10000)
     db.gelir_guncelle("avukat", g["id"], tahsil_edilen=5000.0, durum="kismi")
     liste = db.gelirleri_listele("avukat")
@@ -127,14 +127,14 @@ def test_gelir_guncelle_tahsilat():
 
 
 def test_gelir_sil():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gelir_olustur("avukat", "Silinecek", 1000)
     assert db.gelir_sil("avukat", g["id"]) is True
     assert db.gelirleri_listele("avukat") == []
 
 
 def test_gelir_sil_baska_kullanici_etkisiz():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gelir_olustur("avukat", "Korunan Dava", 1000)
     assert db.gelir_sil("baska", g["id"]) is False
     assert len(db.gelirleri_listele("avukat")) == 1
@@ -143,7 +143,7 @@ def test_gelir_sil_baska_kullanici_etkisiz():
 # ── finans_db: Giderler ───────────────────────────────────────────────────────
 
 def test_gider_olustur():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gider_olustur("avukat", "mahkeme_harci", 350.0, "2026-05-17")
     assert g["id"]
     assert g["tur"] == "mahkeme_harci"
@@ -151,14 +151,14 @@ def test_gider_olustur():
 
 
 def test_gider_fatura_var():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gider_olustur("avukat", "tebligat", 120.0, "2026-05-17", fatura_var=True)
     liste = db.giderleri_listele("avukat")
     assert liste[0]["fatura_var"] == 1
 
 
 def test_gider_muvekkil_baglantisi():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Zeynep Kaya")
     db.gider_olustur("avukat", "bilirkisi", 2000.0, "2026-05-17", muvekkil_id=m["id"])
     liste = db.giderleri_listele("avukat")
@@ -166,14 +166,14 @@ def test_gider_muvekkil_baglantisi():
 
 
 def test_gider_listele_filtreler_kullanici():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gider_olustur("avukat", "posta", 50, "2026-05-01")
     db.gider_olustur("baska", "posta", 50, "2026-05-01")
     assert len(db.giderleri_listele("avukat")) == 1
 
 
 def test_gider_guncelle():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gider_olustur("avukat", "fotokopi", 30.0, "2026-05-01")
     db.gider_guncelle("avukat", g["id"], tutar=45.0, fatura_var=True)
     liste = db.giderleri_listele("avukat")
@@ -182,7 +182,7 @@ def test_gider_guncelle():
 
 
 def test_gider_sil():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     g = db.gider_olustur("avukat", "diger", 100.0, "2026-05-17")
     assert db.gider_sil("avukat", g["id"]) is True
     assert db.giderleri_listele("avukat") == []
@@ -191,7 +191,7 @@ def test_gider_sil():
 # ── finans_db: rapor_ozet ─────────────────────────────────────────────────────
 
 def test_rapor_bos():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     r = db.rapor_ozet("avukat")
     assert r["muvekkil_sayisi"] == 0
     assert r["toplam_dava"] == 0
@@ -204,7 +204,7 @@ def test_rapor_bos():
 
 
 def test_rapor_dolu():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     m = db.muvekkil_olustur("avukat", "Test Müvekkil")
     db.gelir_olustur("avukat", "Dava A", 20000, m["id"], tahsil_edilen=15000, durum="kismi")
     db.gelir_olustur("avukat", "Dava B", 10000, tahsil_edilen=10000, durum="tahsil_edildi")
@@ -223,7 +223,7 @@ def test_rapor_dolu():
 
 
 def test_rapor_aylik_gelir():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gelir_olustur("avukat", "Dava", 12000, tahsil_edilen=6000)
     r = db.rapor_ozet("avukat")
     assert len(r["aylik_gelir"]) == 1
@@ -232,7 +232,7 @@ def test_rapor_aylik_gelir():
 
 
 def test_rapor_aylik_gider():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gider_olustur("avukat", "posta", 100, "2026-05-17")
     db.gider_olustur("avukat", "fotokopi", 50, "2026-04-10")
     r = db.rapor_ozet("avukat")
@@ -243,7 +243,7 @@ def test_rapor_aylik_gider():
 
 
 def test_rapor_baska_kullanici_izole():
-    import finans_db as db
+    from moduller.finans import finans_db as db
     db.gelir_olustur("avukat", "Dava", 10000, tahsil_edilen=10000)
     r = db.rapor_ozet("baska")
     assert r["toplam_dava"] == 0
@@ -295,8 +295,8 @@ def _mock_external_modules():
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     _mock_external_modules()
-    monkeypatch.setattr("finans_db._DB_PATH", str(tmp_path / "finans_test.db"))
-    import finans_db
+    monkeypatch.setattr("moduller.finans.finans_db._DB_PATH", str(tmp_path / "finans_test.db"))
+    from moduller.finans import finans_db
     finans_db.init_db()
     import app as _app
     importlib.reload(_app)

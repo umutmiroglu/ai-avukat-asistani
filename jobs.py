@@ -274,7 +274,7 @@ async def bildirim_kontrol(ctx) -> None:
     ARQ cron job — dakikada bir çalışır.
     Yaklaşan duruşmalar için FCM push bildirimi gönderir.
     """
-    import dava_kasasi_db as _dkdb
+    from moduller.dava_kasasi import dava_kasasi_db as _dkdb
     import notifications
 
     simdi = datetime.now(timezone.utc)
@@ -418,7 +418,7 @@ async def process_icra(
 async def radar_kontrol(ctx) -> None:
     """Günlük mevzuat değişiklik taraması — her sabah 08:00."""
     try:
-        from radar import radar_calistir
+        from moduller.mevzuat_zeka.radar import radar_calistir
         loop = asyncio.get_running_loop()
         sayi = await loop.run_in_executor(None, radar_calistir)
         logger.info("radar_kontrol tamamlandi: %d bildirim", sayi)

@@ -14,8 +14,8 @@ from fastapi.testclient import TestClient
 @pytest.fixture()
 def tmp_db(tmp_path, monkeypatch):
     db_path = str(tmp_path / "dna_test.db")
-    monkeypatch.setattr("dava_dna_db._DB_PATH", db_path)
-    import dava_dna_db
+    monkeypatch.setattr("moduller.dava_dna.dava_dna_db._DB_PATH", db_path)
+    from moduller.dava_dna import dava_dna_db
     dava_dna_db.init_db()
     return dava_dna_db
 
@@ -149,8 +149,8 @@ def auth_headers():
 
 
 def test_liste_bos_dondurmeli(client, auth_headers, tmp_path, monkeypatch):
-    monkeypatch.setattr("dava_dna_db._DB_PATH", str(tmp_path / "dna_api.db"))
-    import dava_dna_db
+    monkeypatch.setattr("moduller.dava_dna.dava_dna_db._DB_PATH", str(tmp_path / "dna_api.db"))
+    from moduller.dava_dna import dava_dna_db
     dava_dna_db.init_db()
 
     res = client.get("/api/dava-dna/liste", headers=auth_headers)
@@ -205,8 +205,8 @@ def test_durum_olmayan_job(client, auth_headers):
 
 
 def test_dna_sil_endpoint(client, auth_headers, tmp_path, monkeypatch):
-    monkeypatch.setattr("dava_dna_db._DB_PATH", str(tmp_path / "sil_test.db"))
-    import dava_dna_db
+    monkeypatch.setattr("moduller.dava_dna.dava_dna_db._DB_PATH", str(tmp_path / "sil_test.db"))
+    from moduller.dava_dna import dava_dna_db
     dava_dna_db.init_db()
     dava_dna_db.dna_kaydet(
         dava_id="sil-test-id",

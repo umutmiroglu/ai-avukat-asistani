@@ -70,7 +70,7 @@ class TestUslupDbDerinMetrik:
     def setup_method(self):
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         uslup_db._DB_PATH = self._tmp.name
         uslup_db.init_db()
         # Önce profil oluştur
@@ -87,13 +87,13 @@ class TestUslupDbDerinMetrik:
             pass
 
     def test_profil_derin_metrik_bos_baslangic(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         profil = uslup_db.profil_getir()
         assert profil is not None
         assert profil["derin_metrik"] == {}
 
     def test_derin_metrik_guncelle(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         metrik = {
             "arguman_sirasi": "kanun→içtihat→talep",
             "ton": "resmi-soğuk",
@@ -106,13 +106,13 @@ class TestUslupDbDerinMetrik:
         assert profil["derin_metrik"]["ton"] == "resmi-soğuk"
 
     def test_derin_metrik_guncelle_profil_yoksa_false(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         uslup_db.profil_sil()
         sonuc = uslup_db.derin_metrik_guncelle({"ton": "resmi"})
         assert sonuc is False
 
     def test_profil_kaydet_derin_metrik_ile(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         dm = {"arguman_sirasi": "içtihat→kanun", "ton": "iddialı"}
         profil = uslup_db.profil_kaydet(
             ozet="Derin DNA'lı profil",
@@ -126,7 +126,7 @@ class TestUslupDbDerinMetrik:
         assert getirilen["derin_metrik"]["ton"] == "iddialı"
 
     def test_metrik_snapshot_kaydet_ve_listele(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         uslup_db.metrik_snapshot_kaydet(
             "Test profil özeti",
             {"skor": 85, "ton": "resmi"},
@@ -141,19 +141,19 @@ class TestUslupDbDerinMetrik:
         assert gecmis[0]["metrikler"]["skor"] == 90
 
     def test_metrik_gecmisi_bos(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         gecmis = uslup_db.metrik_gecmisi()
         assert gecmis == []
 
     def test_metrik_gecmisi_max_12(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         for i in range(15):
             uslup_db.metrik_snapshot_kaydet("özet", {"index": i})
         gecmis = uslup_db.metrik_gecmisi()
         assert len(gecmis) == 12
 
     def test_metrik_snapshot_json_parse(self):
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         karmasik = {
             "kapanış_kalıpları": ["Saygılarımla", "Gereğini arz ederim"],
             "tekrarlanan_ifadeler": ["tarafımca", "mahkemenize"],
@@ -249,7 +249,7 @@ class TestDerinAnalizGercek:
     def setup_method(self):
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         uslup_db._DB_PATH = self._tmp.name
         uslup_db.init_db()
         # Önce profil + örnekler oluştur
@@ -286,7 +286,7 @@ class TestDerinAnalizGercek:
     def test_derin_analiz_json_uretir(self):
         """Derin analiz endpoint gerçek LLM'den geçerli JSON üretiyor mu?"""
         import litellm
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
 
         metinler = uslup_db.ornek_metinleri()
         assert len(metinler) >= 2
@@ -327,7 +327,7 @@ class TestUyumSkoruGercek:
     def setup_method(self):
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
         uslup_db._DB_PATH = self._tmp.name
         uslup_db.init_db()
         uslup_db.profil_kaydet(
@@ -350,7 +350,7 @@ class TestUyumSkoruGercek:
     def test_uyum_skoru_0_100_arasi(self):
         """Uyum skoru 0-100 aralığında dönüyor mu?"""
         import litellm
-        import uslup_db
+        from moduller.dilekce_kontrolu import uslup_db
 
         profil = uslup_db.profil_getir()
         assert profil is not None

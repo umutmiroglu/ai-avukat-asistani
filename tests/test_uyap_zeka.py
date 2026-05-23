@@ -15,8 +15,8 @@ from fastapi.testclient import TestClient
 @pytest.fixture()
 def tmp_db(tmp_path, monkeypatch):
     db_path = str(tmp_path / "uyap_test.db")
-    monkeypatch.setattr("uyap_aktivite_db._DB_PATH", db_path)
-    import uyap_aktivite_db
+    monkeypatch.setattr("moduller.uyap_zeka.uyap_aktivite_db._DB_PATH", db_path)
+    from moduller.uyap_zeka import uyap_aktivite_db
     uyap_aktivite_db.init_db()
     return uyap_aktivite_db
 
@@ -142,8 +142,8 @@ def test_olay_gonder_401(client):
 
 
 def test_olay_gonder_yeni_dava(client, auth_headers, tmp_path, monkeypatch):
-    monkeypatch.setattr("uyap_aktivite_db._DB_PATH", str(tmp_path / "api_test.db"))
-    import uyap_aktivite_db
+    monkeypatch.setattr("moduller.uyap_zeka.uyap_aktivite_db._DB_PATH", str(tmp_path / "api_test.db"))
+    from moduller.uyap_zeka import uyap_aktivite_db
     uyap_aktivite_db.init_db()
 
     res = client.post("/api/uyap/olay", headers=auth_headers, json={
@@ -161,8 +161,8 @@ def test_olay_gonder_yeni_dava(client, auth_headers, tmp_path, monkeypatch):
 
 
 def test_aktiviteler_listele_bos(client, auth_headers, tmp_path, monkeypatch):
-    monkeypatch.setattr("uyap_aktivite_db._DB_PATH", str(tmp_path / "empty.db"))
-    import uyap_aktivite_db
+    monkeypatch.setattr("moduller.uyap_zeka.uyap_aktivite_db._DB_PATH", str(tmp_path / "empty.db"))
+    from moduller.uyap_zeka import uyap_aktivite_db
     uyap_aktivite_db.init_db()
 
     res = client.get("/api/uyap/aktiviteler", headers=auth_headers)

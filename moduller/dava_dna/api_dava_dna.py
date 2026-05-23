@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
-import dava_dna_db as db
+from moduller.dava_dna import dava_dna_db as db
 
 logger = logging.getLogger(__name__)
 

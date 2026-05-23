@@ -186,7 +186,7 @@ async def agac_sonuc_getir(
     kullanici: str = Depends(_auth()),
 ):
     """Pipeline sonucunu döner. İlk başarılı çekimde DB'ye ağaç kaydeder."""
-    import computable_law_db as _cldb
+    from moduller.computable_law import computable_law_db as _cldb
 
     r = _redis()
     veri = await r.hgetall(f"pipe:{job_id}")
@@ -245,7 +245,7 @@ def agac_listele(
     kullanici: str = Depends(_auth()),
 ):
     """Kullanıcının karar ağaçlarını listeler (özet)."""
-    import computable_law_db as _cldb
+    from moduller.computable_law import computable_law_db as _cldb
     _cldb.init_db()
     return _cldb.agac_listele(kullanici)
 
@@ -256,7 +256,7 @@ def agac_getir(
     kullanici: str = Depends(_auth()),
 ):
     """Tek karar ağacını döner (düğümler + sonuçlar dahil)."""
-    import computable_law_db as _cldb
+    from moduller.computable_law import computable_law_db as _cldb
     _cldb.init_db()
     agac = _cldb.agac_getir(agac_id)
     if agac is None or agac["kullanici"] != kullanici:
@@ -273,7 +273,7 @@ def dava_degerlendir(
     Bir davayı karar ağacından geçirir (pure Python — LLM yok).
     Tüm cevaplar verilmişse sonucu döner; eksik varsa bir sonraki soruyu döner.
     """
-    import computable_law_db as _cldb
+    from moduller.computable_law import computable_law_db as _cldb
     _cldb.init_db()
 
     agac = _cldb.agac_getir(girdi.agac_id)
@@ -294,7 +294,7 @@ def agac_sil(
     kullanici: str = Depends(_auth()),
 ):
     """Karar ağacını siler."""
-    import computable_law_db as _cldb
+    from moduller.computable_law import computable_law_db as _cldb
     _cldb.init_db()
     silindi = _cldb.agac_sil(agac_id, kullanici)
     if not silindi:
@@ -311,7 +311,7 @@ def agac_export(
     Karar ağacını JSON veya YAML olarak export eder.
     ?format=json (varsayılan) veya ?format=yaml
     """
-    import computable_law_db as _cldb
+    from moduller.computable_law import computable_law_db as _cldb
     _cldb.init_db()
     agac = _cldb.agac_getir(agac_id)
     if agac is None or agac["kullanici"] != kullanici:

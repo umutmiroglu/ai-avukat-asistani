@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-import uyap_aktivite_db as db
+from moduller.uyap_zeka import uyap_aktivite_db as db
 
 logger = logging.getLogger(__name__)
 

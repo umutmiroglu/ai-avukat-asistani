@@ -61,14 +61,14 @@ os.environ.setdefault("OPENAI_API_KEY", "NA")
 from router import Router
 import kvkk as _kvkk
 from auth import LoginGirdi, check_login, check_blacklist, create_token, require_auth, verify_token, verify_token_tier
-import koleksiyonlar_db as _kdb
-import dava_kasasi_db as _dkdb
-import politika_db as _pdb
-import uslup_db as _udb
+from moduller.ictihat_motoru import koleksiyonlar_db as _kdb
+from moduller.dava_kasasi import dava_kasasi_db as _dkdb
+from moduller.dilekce_kontrolu import politika_db as _pdb
+from moduller.dilekce_kontrolu import uslup_db as _udb
 import db as _db
-import finans_db as _fdb
-import radar_db as _radar_db
-import buro_profil as _bpdb
+from moduller.finans import finans_db as _fdb
+from moduller.mevzuat_zeka import radar_db as _radar_db
+from moduller.buro_profil import buro_profil as _bpdb
 
 try:
     import pytesseract
@@ -140,15 +140,15 @@ async def lifespan(app: FastAPI):
     _fdb.init_db()
     _bpdb.init_db()
     _radar_db.init_db()
-    import skills_db as _skills_db; _skills_db.init_db()
-    import toplanti_db as _toplanti_db; _toplanti_db.init_db()
-    import muvekkil_rapor_db as _mrdb_init; _mrdb_init.init_db()
-    import muvekkil_db as _mvkdb; _mvkdb.init_db()
-    import etebligat_db as _etdb; _etdb.init_db()
-    import kazanma_db as _kzdb; _kzdb.init_db()
-    import computable_law_db as _cldb; _cldb.init_db()
-    import uyap_aktivite_db as _uadb; _uadb.init_db()
-    import dava_dna_db as _dddb; _dddb.init_db()
+    from moduller.skills import skills_db as _skills_db; _skills_db.init_db()
+    from moduller.toplanti import toplanti_db as _toplanti_db; _toplanti_db.init_db()
+    from moduller.muvekkil_portal import muvekkil_rapor_db as _mrdb_init; _mrdb_init.init_db()
+    from moduller.muvekkil_portal import muvekkil_db as _mvkdb; _mvkdb.init_db()
+    from moduller.etebligat import etebligat_db as _etdb; _etdb.init_db()
+    from moduller.kazanma import kazanma_db as _kzdb; _kzdb.init_db()
+    from moduller.computable_law import computable_law_db as _cldb; _cldb.init_db()
+    from moduller.uyap_zeka import uyap_aktivite_db as _uadb; _uadb.init_db()
+    from moduller.dava_dna import dava_dna_db as _dddb; _dddb.init_db()
     _UPLOADS.mkdir(exist_ok=True)
     try:
         _redis_url = (
@@ -1490,7 +1490,7 @@ async def uyap_aktar(
     kullanici: str = Depends(require_auth),
 ):
     """UYAP Chrome Extension'dan gelen dava meta + PDF'leri kasaya ekler."""
-    import belge_rag
+    from moduller.dava_kasasi import belge_rag
 
     try:
         meta_dict = json.loads(meta)
@@ -1558,7 +1558,7 @@ class BelgeSoruGirdi(BaseModel):
 @app.post("/api/kasam/{dava_id}/belge/{belge_id}/indeksle")
 def belge_indeksle_ep(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
     """PDF'i ChromaDB'ye indeksler (CPU-ağırlıklı, thread pool'da çalışır)."""
-    import belge_rag
+    from moduller.dava_kasasi import belge_rag
 
     d = _dkdb.dava_getir(dava_id, kullanici)
     if not d:
@@ -1576,7 +1576,7 @@ def belge_indeksle_ep(dava_id: str, belge_id: str, kullanici: str = Depends(requ
 @app.get("/api/kasam/{dava_id}/belge/{belge_id}/indeks_durum")
 def belge_indeks_durum(dava_id: str, belge_id: str, kullanici: str = Depends(require_auth)):
     """Belgenin indekslenip indekslenmediğini döner."""
-    import belge_rag
+    from moduller.dava_kasasi import belge_rag
 
     return {"indeksli": belge_rag.belge_indeksli_mi(belge_id)}
 
@@ -1590,7 +1590,7 @@ def belge_soru_ep(
 ):
     """RAG tabanlı belge soru-cevap — ilgili chunk'ları bağlam olarak LLM'e verir."""
     import litellm
-    import belge_rag
+    from moduller.dava_kasasi import belge_rag
 
     d = _dkdb.dava_getir(dava_id, kullanici)
     if not d:
@@ -1665,7 +1665,7 @@ def belge_analiz_ep(dava_id: str, belge_id: str, kullanici: str = Depends(requir
     """PDF'den risk/tutarsızlık tablosu üretir (JSON dizisi)."""
     import json as _json
     import litellm
-    import belge_rag
+    from moduller.dava_kasasi import belge_rag
 
     d = _dkdb.dava_getir(dava_id, kullanici)
     if not d:
@@ -3138,7 +3138,7 @@ def zamanasimi_ics(
 
 # ─── Dava Ekonomisi: Adalet Maliyeti Raporu + Müvekkil Paylaşım ──────────────
 
-import muvekkil_rapor_db as _mrdb
+from moduller.muvekkil_portal import muvekkil_rapor_db as _mrdb
 
 class AdaletMaliyetiGirdi(BaseModel):
     talep: float

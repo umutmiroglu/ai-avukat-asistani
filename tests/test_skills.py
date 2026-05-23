@@ -115,7 +115,7 @@ class TestSkillsDb:
     def setup_method(self):
         self._tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self._tmp.close()
-        import skills_db
+        from moduller.skills import skills_db
         skills_db._DB_PATH = self._tmp.name
         os.environ["SKILLS_DB_PATH"] = self._tmp.name
         skills_db.init_db()
@@ -127,7 +127,7 @@ class TestSkillsDb:
             pass
 
     def test_skill_olustur_ve_getir(self):
-        import skills_db
+        from moduller.skills import skills_db
         s = skills_db.skill_olustur(
             kullanici="user1",
             ad="Test Skill",
@@ -142,12 +142,12 @@ class TestSkillsDb:
         assert "musteri_adi" in s["parametreler"]
 
     def test_skill_listele_bos(self):
-        import skills_db
+        from moduller.skills import skills_db
         liste = skills_db.skill_listele("bos_kullanici")
         assert liste == []
 
     def test_skill_listele_dolu(self):
-        import skills_db
+        from moduller.skills import skills_db
         skills_db.skill_olustur("u1", "A", tip="prompt", prompt_sablonu="Prompt metni yeterince uzun")
         skills_db.skill_olustur("u1", "B", tip="template", prompt_sablonu="Şablon metni uzun olmalı")
         skills_db.skill_olustur("u2", "C", tip="kural", prompt_sablonu="Kural metni farklı kullanıcı")
@@ -156,20 +156,20 @@ class TestSkillsDb:
         assert all(s["kullanici"] == "u1" for s in liste)
 
     def test_skill_guncelle(self):
-        import skills_db
+        from moduller.skills import skills_db
         s = skills_db.skill_olustur("u1", "Eski Ad", tip="prompt", prompt_sablonu="Eski şablon metni uzunca")
         guncel = skills_db.skill_guncelle(s["id"], "u1", ad="Yeni Ad")
         assert guncel["ad"] == "Yeni Ad"
 
     def test_skill_sil_soft_delete(self):
-        import skills_db
+        from moduller.skills import skills_db
         s = skills_db.skill_olustur("u1", "Silinecek", tip="kural", prompt_sablonu="Kural metni buraya yaz")
         assert skills_db.skill_sil(s["id"], "u1") is True
         assert skills_db.skill_getir(s["id"], "u1") is None
         assert len(skills_db.skill_listele("u1")) == 0
 
     def test_kullanim_sayaci(self):
-        import skills_db
+        from moduller.skills import skills_db
         s = skills_db.skill_olustur("u1", "Sayaç Test", tip="template", prompt_sablonu="Şablon metni burada")
         assert s["kullanim_sayisi"] == 0
         skills_db.kullanim_guncelle(s["id"])
@@ -178,20 +178,20 @@ class TestSkillsDb:
         assert guncel["kullanim_sayisi"] == 2
 
     def test_hazir_skilllar_yukle_ilk_kez(self):
-        import skills_db
+        from moduller.skills import skills_db
         yuklendi = skills_db.hazir_skilllar_yukle("yeni_kullanici")
         assert yuklendi == 4  # 4 hazır skill var
         liste = skills_db.skill_listele("yeni_kullanici")
         assert len(liste) == 4
 
     def test_hazir_skilllar_yukle_tekrar_etki_yok(self):
-        import skills_db
+        from moduller.skills import skills_db
         skills_db.hazir_skilllar_yukle("test_user")
         tekrar = skills_db.hazir_skilllar_yukle("test_user")
         assert tekrar == 0  # Zaten yüklü
 
     def test_farkli_kullanicilar_izole(self):
-        import skills_db
+        from moduller.skills import skills_db
         skills_db.hazir_skilllar_yukle("userA")
         skills_db.hazir_skilllar_yukle("userB")
         a = skills_db.skill_listele("userA")
@@ -201,13 +201,13 @@ class TestSkillsDb:
         assert all(s["kullanici"] == "userA" for s in a)
 
     def test_tip_tur_leri(self):
-        import skills_db
+        from moduller.skills import skills_db
         for tip in ("prompt", "template", "kural"):
             s = skills_db.skill_olustur("u1", f"Skill {tip}", tip=tip, prompt_sablonu="Şablon metni yeterince uzun")
             assert s["tip"] == tip
 
     def test_kullanim_sirasina_gore_sirali(self):
-        import skills_db
+        from moduller.skills import skills_db
         a = skills_db.skill_olustur("u1", "A", tip="prompt", prompt_sablonu="A prompt şablonu uzun")
         b = skills_db.skill_olustur("u1", "B", tip="prompt", prompt_sablonu="B prompt şablonu uzun")
         skills_db.kullanim_guncelle(b["id"])

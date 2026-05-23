@@ -7,7 +7,7 @@ def test_radar_db_init(tmp_path, monkeypatch):
     """radar_db.init_db() tabloları oluşturmalı."""
     monkeypatch.setenv("RADAR_DB_PATH", str(tmp_path / "radar_test.db"))
     import importlib
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     importlib.reload(radar_db)
     radar_db.init_db()
 
@@ -23,7 +23,7 @@ def test_takip_ekle_ve_listele(tmp_path, monkeypatch):
     """Takip ekleme ve listeleme çalışmalı."""
     monkeypatch.setenv("RADAR_DB_PATH", str(tmp_path / "radar_test.db"))
     import importlib
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     importlib.reload(radar_db)
     radar_db.init_db()
 
@@ -37,7 +37,7 @@ def test_takip_sil(tmp_path, monkeypatch):
     """Takipten çıkarma çalışmalı."""
     monkeypatch.setenv("RADAR_DB_PATH", str(tmp_path / "radar_test.db"))
     import importlib
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     importlib.reload(radar_db)
     radar_db.init_db()
 
@@ -49,7 +49,7 @@ def test_takip_sil(tmp_path, monkeypatch):
 
 def test_rss_parse_entry():
     """RSS entry'den başlık ve link çıkarılmalı."""
-    from radar import _rss_tarama_mock
+    from moduller.mevzuat_zeka.radar import _rss_tarama_mock
 
     class MockEntry:
         title = "İş Kanunu'nda Değişiklik — 7521 Sayılı Kanun"
@@ -63,7 +63,7 @@ def test_rss_parse_entry():
 
 def test_madde_esleme():
     """Başlık içinde madde referansı doğru eşleşmeli."""
-    from radar import madde_esle
+    from moduller.mevzuat_zeka.radar import madde_esle
 
     assert madde_esle("İş Kanunu md.14 değişikliği", "İş Kanunu md.14")
     assert madde_esle("4857 Sayılı İş Kanunu tazminat düzenlemesi", "İş Kanunu")
@@ -78,7 +78,7 @@ def test_radar_takip_ekle_endpoint(tmp_path, monkeypatch):
 
     monkeypatch.setenv("RADAR_DB_PATH", str(tmp_path / "radar_test.db"))
     import importlib
-    import radar_db
+    from moduller.mevzuat_zeka import radar_db
     importlib.reload(radar_db)
     radar_db.init_db()
 

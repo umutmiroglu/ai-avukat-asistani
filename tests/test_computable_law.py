@@ -88,7 +88,7 @@ class TestComputableLawDb:
 
     def _hazirla(self):
         """Geçici DB ile init_db çağrısı; orijinal path'i döner."""
-        import computable_law_db as _cldb
+        from moduller.computable_law import computable_law_db as _cldb
         db_yolu = _tmp_db()
         original = _cldb._DB_PATH
         _cldb._DB_PATH = db_yolu
@@ -297,7 +297,7 @@ class TestJsonHelpers:
 class TestExport:
 
     def _kayitli_agac(self):
-        import computable_law_db as _cldb
+        from moduller.computable_law import computable_law_db as _cldb
         f = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         f.close()
         original = _cldb._DB_PATH

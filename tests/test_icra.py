@@ -6,7 +6,7 @@ import pytest
 
 def test_yasal_faiz_hesapla():
     """Yasal faiz doğru hesaplanmalı."""
-    from icra_hesap import yasal_faiz_hesapla
+    from moduller.icra.icra_hesap import yasal_faiz_hesapla
 
     # 10.000 TRY, %9 yıllık, 365 gün
     sonuc = yasal_faiz_hesapla(
@@ -20,7 +20,7 @@ def test_yasal_faiz_hesapla():
 
 def test_toplam_alacak_hesapla():
     """Toplam alacak (anapara + faiz) doğru hesaplanmalı."""
-    from icra_hesap import toplam_alacak_hesapla
+    from moduller.icra.icra_hesap import toplam_alacak_hesapla
 
     sonuc = toplam_alacak_hesapla(
         anapara=50_000,
@@ -35,7 +35,7 @@ def test_toplam_alacak_hesapla():
 
 def test_temerrut_faizi():
     """Temerrüt faizi yasal faizden yüksek olmalı."""
-    from icra_hesap import yasal_faiz_hesapla
+    from moduller.icra.icra_hesap import yasal_faiz_hesapla
 
     yasal = yasal_faiz_hesapla(10_000, 0.09, date(2025, 1, 1), date(2026, 1, 1))
     temerrut = yasal_faiz_hesapla(10_000, 0.12, date(2025, 1, 1), date(2026, 1, 1))
@@ -44,7 +44,7 @@ def test_temerrut_faizi():
 
 def test_gun_sayisi_dogru():
     """Gün sayısı doğru hesaplanmalı."""
-    from icra_hesap import gun_sayisi_hesapla
+    from moduller.icra.icra_hesap import gun_sayisi_hesapla
 
     assert gun_sayisi_hesapla(date(2025, 1, 1), date(2025, 1, 31)) == 30
     assert gun_sayisi_hesapla(date(2025, 1, 1), date(2026, 1, 1)) == 365
