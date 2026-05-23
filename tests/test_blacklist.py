@@ -79,6 +79,18 @@ async def test_check_blacklist_dogru_key():
     redis.get.assert_called_once_with("bl:user:emre")
 
 
+@pytest.mark.anyio
+async def test_check_blacklist_yeni_login_sonrasi_gecerli():
+    """Logout sonrası yeni login token'ı (iat > revoke_time) geçerli olmalı.
+
+    Senaryo: kullanıcı logout yaptı (revoke_time=1000), ardından yeniden
+    giriş yaptı → yeni token iat=2000 > 1000 → istek kabul edilmeli.
+    """
+    redis = AsyncMock()
+    redis.get = AsyncMock(return_value="1000.0")  # logout zamanı
+    await check_blacklist("emre", 2000, redis)  # yeni token iat=2000 — raise etmemeli
+
+
 # ── require_auth blacklist entegrasyonu ───────────────────────────────────────
 
 from unittest.mock import MagicMock
