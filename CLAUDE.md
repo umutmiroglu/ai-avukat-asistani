@@ -120,7 +120,7 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 |---------|-------|
 | Backend testleri (`pytest tests/`) | ✅ 572 passed, 13 skipped (LLM kalite — kredi/endpoint), 4 skipped (diğer) |
 | Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
-| VPS `api.jussi.tr` | ⚠️ DOWN — kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d |
+| VPS `api.jussi.tr` | ✅ AYAKTA — 2026-05-24 kurtarıldı. Nginx çakışan config düzeltildi. |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
 | **Güvenlik Denetimi** | ✅ TÜM P0+P1 KAPATILDI — Beta lansmanı hazır |
 | **P2 Teknik Borç** | ✅ TAMAMLANDI (2026-05-24) |
@@ -187,14 +187,14 @@ moduller/whatsapp/       ← whatsapp_db.py, api_whatsapp.py (YENİ — A5)
 
 | Görev | Açıklama |
 |-------|----------|
-| VPS kurtarma | SSH → git pull → docker-compose build --no-cache api worker → up -d |
+| ✅ VPS kurtarma | Tamamlandı 2026-05-24 |
 | Meta WhatsApp API | business.facebook.com → token + phone_id + verify_token + app_secret → `.env` |
 | EV Kod İmzalama | Windows Defender false positive — ~$300-500/yıl |
 | PostgreSQL yedek | pg_dump + cron + S3 (VPS üzerinde) |
 
 ## Deployment
 
-**VPS:** `https://api.jussi.tr` — ⚠️ down (kurtarma: SSH → git pull → docker-compose build --no-cache api worker → up -d)  
+**VPS:** `https://api.jussi.tr` — ✅ AYAKTA (2026-05-24 kurtarıldı)  
 **Desktop:** Windows `Jussi_0.1.0_x64_en-US.msi` üretildi
 
 @docs/claude/deployment.md
@@ -211,6 +211,6 @@ moduller/whatsapp/       ← whatsapp_db.py, api_whatsapp.py (YENİ — A5)
 
 @docs/claude/roadmap.md
 
-## 18 Özellik Geliştirme Planı
+## 19 Özellik Geliştirme Planı
 
-Tüm 18 özellik tamamlandı (2026-05-21). Detaylar roadmap.md içinde.
+Tüm 19 özellik tamamlandı (A5 WhatsApp dahil — 2026-05-24). Detaylar roadmap.md içinde.
