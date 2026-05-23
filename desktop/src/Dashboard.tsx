@@ -31,6 +31,7 @@ import BuroZekaSekmesi from "./BuroZekaSekmesi";
 import MuvekkilPortalSekmesi from "./MuvekkilPortalSekmesi";
 import EtebligatSekmesi from "./EtebligatSekmesi";
 import UyapZekaSekmesi from "./UyapZekaSekmesi";
+import WhatsAppSekmesi from "./WhatsAppSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
 
@@ -109,6 +110,12 @@ const Icons = {
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/>
         </svg>
     ),
+    WhatsApp: () => (
+        <svg width={W} height={W} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <line x1="9" y1="10" x2="9" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="15" y1="10" x2="15" y2="10"/>
+        </svg>
+    ),
     Abonelik: () => ico(["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"]),
     Sun:      () => (
         <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -152,6 +159,7 @@ const SEKMELER = [
     { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve AI koç haftalık analiz raporu" },
     { id: "uyap_zeka", label: "UYAP Zeka",         Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
     { id: "dava_dna",  label: "Dava DNA",           Icon: Icons.DavaDna,  aciklama: "Belge yükle, AI ile zaman çizelgesi ve delil haritası çıkar" },
+    { id: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  aciklama: "Müvekkil WhatsApp mesajlarına AI önerisiyle yanıt ver" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
@@ -317,6 +325,7 @@ export default function Dashboard() {
                         {aktifSekme === "buro_zeka"    && <BuroZekaSekmesi />}
                         {aktifSekme === "uyap_zeka"   && <UyapZekaSekmesi />}
                         {aktifSekme === "dava_dna"    && <DavaDnaSekmesi />}
+                        {aktifSekme === "whatsapp"    && <WhatsAppSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                     </div>

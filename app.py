@@ -107,6 +107,7 @@ from moduller.uyap_zeka.api_uyap_zeka import router as uyap_zeka_router
 from moduller.dava_dna.api_dava_dna import router as dava_dna_router
 from moduller.muvekkil_portal.api_muvekkil_portal import router as muvekkil_portal_router
 from moduller.etebligat.api_etebligat import router as etebligat_router
+from moduller.whatsapp.api_whatsapp import router as whatsapp_router
 
 # --- Redis / ARQ Ayarları -------------------------------------------------
 
@@ -330,6 +331,7 @@ app.include_router(uyap_zeka_router)
 app.include_router(dava_dna_router)
 app.include_router(muvekkil_portal_router)
 app.include_router(etebligat_router)
+app.include_router(whatsapp_router)
 
 
 async def _job_oku(r, job_id: str) -> Optional[dict]:
