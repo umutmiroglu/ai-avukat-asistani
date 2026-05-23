@@ -162,7 +162,12 @@
       "Bash(ls C:/Users/umutm/ai-avukat-asistanı/docker-compose*)",
       "Bash(wsl --list --verbose)",
       "Bash(psql -U jussi -d jussi -c \"SELECT username, tier FROM users LIMIT 10;\")",
-      "Bash(find /c/Users/umutm/ai-avukat-asistanı -name \"test_*.py\" -exec grep -l \"def test_\\\\|class Test\" {} \\\\;)"
+      "Bash(find /c/Users/umutm/ai-avukat-asistanı -name \"test_*.py\" -exec grep -l \"def test_\\\\|class Test\" {} \\\\;)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(OPENAI_API_KEY=NA TOGETHERAI_API_KEY=dummy python -c \"import app\")",
+      "Bash(OPENAI_API_KEY=NA TOGETHERAI_API_KEY=dummy python -c \"import app; print\\('app imported OK'\\)\")",
+      "Bash(OPENAI_API_KEY=NA TOGETHERAI_API_KEY=dummy python -c \"import jobs; print\\('jobs imported OK'\\)\")",
+      "Bash(OPENAI_API_KEY=NA TOGETHERAI_API_KEY=dummy python -c \"import app; print\\('OK'\\)\")"
     ]
   }
 }

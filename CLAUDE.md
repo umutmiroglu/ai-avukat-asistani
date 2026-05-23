@@ -156,4 +156,4 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 
 ## 18 Özellik Geliştirme Planı
 
-@docs/claude/jussi-feature-plan.md
+Tüm 18 özellik tamamlandı (2026-05-21). Detaylar roadmap.md içinde.

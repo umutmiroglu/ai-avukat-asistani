@@ -263,6 +263,14 @@ async def _acompletion_with_retry(
                 )
             return response
         except Exception as exc:
+            # BadRequestError (kredi yetersizliği, geçersiz istek) → yeniden deneme anlamsız
+            try:
+                from litellm.exceptions import BadRequestError as _LiteBadReq
+                if isinstance(exc, _LiteBadReq):
+                    logger.error("LLM fatal hata, yeniden deneme yapılmıyor (model=%s): %s", model, exc)
+                    raise
+            except ImportError:
+                pass
             if deneme == max_deneme:
                 logger.error("LLM çağrısı başarısız (model=%s): %s", model, exc)
                 raise

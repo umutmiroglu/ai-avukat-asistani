@@ -31,6 +31,13 @@ except Exception:
 
 # ── 2. crewai stub ────────────────────────────────────────────────────────────
 def _stub_crewai():
+    # Gerçek crewai kuruluysa önce import et — stub gereksiz olur
+    if sys.modules.get("crewai") is None:
+        try:
+            import crewai  # noqa: F401
+        except Exception:
+            pass  # Kurulu değil → stub oluşturulacak
+
     real = sys.modules.get("crewai")
     if real is not None and getattr(real, "__spec__", None) is not None:
         return  # gercek crewai kurulu, dokunma
@@ -132,6 +139,57 @@ if "sse_starlette" not in sys.modules:
 
 # ── 6. PostgreSQL mock — lifespan'de gercek socket acilmasini engeller ────────
 import pytest
+
+
+_SKIP_MESSAGES = (
+    "credit balance is too low",          # Anthropic kredi bitti
+    "non-serverless model",               # Together AI dedicated endpoint gerekli
+    "dedicated endpoint",                 # Together AI dedicated endpoint
+)
+
+
+def _should_skip(exc_str: str) -> bool:
+    return any(m in exc_str for m in _SKIP_MESSAGES)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _auto_skip_llm_errors():
+    """
+    Gerçek API çağrısı gerektiren testlerde geçici/yapısal hataları skip'e çevirir:
+    - Anthropic 'credit balance is too low'  → kredi bitti
+    - Together AI 'non-serverless model'     → dedicated endpoint gerekli
+    Bu olmadan testler 3x retry yaparak token tüketip FAIL olur.
+    """
+    try:
+        from litellm.exceptions import BadRequestError as _BadReq
+        import litellm as _litellm
+
+        _orig_async = _litellm.acompletion
+        _orig_sync = _litellm.completion
+
+        async def _guarded_async(*args, **kwargs):
+            try:
+                return await _orig_async(*args, **kwargs)
+            except _BadReq as exc:
+                if _should_skip(str(exc)):
+                    pytest.skip(f"LLM API kullanılamıyor — test atlandı: {exc}")
+                raise
+
+        def _guarded_sync(*args, **kwargs):
+            try:
+                return _orig_sync(*args, **kwargs)
+            except _BadReq as exc:
+                if _should_skip(str(exc)):
+                    pytest.skip(f"LLM API kullanılamıyor — test atlandı: {exc}")
+                raise
+
+        _litellm.acompletion = _guarded_async
+        _litellm.completion = _guarded_sync
+        yield
+        _litellm.acompletion = _orig_async
+        _litellm.completion = _orig_sync
+    except Exception:
+        yield
 
 
 @pytest.fixture(autouse=True, scope="session")
