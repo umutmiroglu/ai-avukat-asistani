@@ -96,16 +96,21 @@ def muvekkil_olustur(kullanici: str, ad_soyad: str, telefon: str = "",
     return {"id": rid, "ad_soyad": ad_soyad, "olusturuldu": simdi}
 
 
+_MUVEKKIL_IZIN: frozenset = frozenset({"ad_soyad", "telefon", "email", "notlar"})
+
+
 def muvekkil_guncelle(kullanici: str, muvekkil_id: str, **alanlar) -> bool:
-    izin = {"ad_soyad", "telefon", "email", "notlar"}
-    gunceller = {k: v for k, v in alanlar.items() if k in izin}
+    bilinmeyen = alanlar.keys() - _MUVEKKIL_IZIN
+    if bilinmeyen:
+        raise ValueError(f"Geçersiz muvekkil alanları: {bilinmeyen}")
+    gunceller = {k: v for k, v in alanlar.items() if k in _MUVEKKIL_IZIN}
     if not gunceller:
         return False
-    set_clause = ", ".join(f"{k} = ?" for k in gunceller)
-    vals = list(gunceller.values()) + [kullanici, muvekkil_id]
+    set_clause = ", ".join(k + " = ?" for k in _MUVEKKIL_IZIN if k in gunceller)
+    vals = [gunceller[k] for k in _MUVEKKIL_IZIN if k in gunceller] + [kullanici, muvekkil_id]
     with _conn() as c:
         cur = c.execute(
-            f"UPDATE muvekkiller SET {set_clause} WHERE kullanici = ? AND id = ?", vals
+            "UPDATE muvekkiller SET " + set_clause + " WHERE kullanici = ? AND id = ?", vals
         )
     return cur.rowcount > 0
 
@@ -156,17 +161,22 @@ def gelir_olustur(kullanici: str, dava_adi: str, toplam_ucret: float,
     return {"id": rid, "dava_adi": dava_adi, "olusturuldu": simdi}
 
 
+_GELIR_IZIN: frozenset = frozenset({"dava_adi", "dava_turu", "toplam_ucret",
+                                    "tahsil_edilen", "durum", "notlar", "muvekkil_id"})
+
+
 def gelir_guncelle(kullanici: str, gelir_id: str, **alanlar) -> bool:
-    izin = {"dava_adi", "dava_turu", "toplam_ucret", "tahsil_edilen",
-            "durum", "notlar", "muvekkil_id"}
-    gunceller = {k: v for k, v in alanlar.items() if k in izin}
+    bilinmeyen = alanlar.keys() - _GELIR_IZIN
+    if bilinmeyen:
+        raise ValueError(f"Geçersiz gelir alanları: {bilinmeyen}")
+    gunceller = {k: v for k, v in alanlar.items() if k in _GELIR_IZIN}
     if not gunceller:
         return False
-    set_clause = ", ".join(f"{k} = ?" for k in gunceller)
-    vals = list(gunceller.values()) + [kullanici, gelir_id]
+    set_clause = ", ".join(k + " = ?" for k in _GELIR_IZIN if k in gunceller)
+    vals = [gunceller[k] for k in _GELIR_IZIN if k in gunceller] + [kullanici, gelir_id]
     with _conn() as c:
         cur = c.execute(
-            f"UPDATE gelirler SET {set_clause} WHERE kullanici = ? AND id = ?", vals
+            "UPDATE gelirler SET " + set_clause + " WHERE kullanici = ? AND id = ?", vals
         )
     return cur.rowcount > 0
 
@@ -220,16 +230,22 @@ def gider_olustur(kullanici: str, tur: str, tutar: float, tarih: str,
     return {"id": rid, "tur": tur, "tutar": tutar, "olusturuldu": simdi}
 
 
+_GIDER_IZIN: frozenset = frozenset({"tur", "aciklama", "tutar", "tarih",
+                                    "fatura_var", "muvekkil_id"})
+
+
 def gider_guncelle(kullanici: str, gider_id: str, **alanlar) -> bool:
-    izin = {"tur", "aciklama", "tutar", "tarih", "fatura_var", "muvekkil_id"}
-    gunceller = {k: v for k, v in alanlar.items() if k in izin}
+    bilinmeyen = alanlar.keys() - _GIDER_IZIN
+    if bilinmeyen:
+        raise ValueError(f"Geçersiz gider alanları: {bilinmeyen}")
+    gunceller = {k: v for k, v in alanlar.items() if k in _GIDER_IZIN}
     if not gunceller:
         return False
-    set_clause = ", ".join(f"{k} = ?" for k in gunceller)
-    vals = list(gunceller.values()) + [kullanici, gider_id]
+    set_clause = ", ".join(k + " = ?" for k in _GIDER_IZIN if k in gunceller)
+    vals = [gunceller[k] for k in _GIDER_IZIN if k in gunceller] + [kullanici, gider_id]
     with _conn() as c:
         cur = c.execute(
-            f"UPDATE giderler SET {set_clause} WHERE kullanici = ? AND id = ?", vals
+            "UPDATE giderler SET " + set_clause + " WHERE kullanici = ? AND id = ?", vals
         )
     return cur.rowcount > 0
 
