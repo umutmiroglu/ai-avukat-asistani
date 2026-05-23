@@ -200,6 +200,26 @@ def ayar_getir(kullanici: str) -> dict:
     return {"kullanici": kullanici, "otomatik_mod": 0, "sistem_prompt": ""}
 
 
+def eski_mesajlari_temizle(gun: int = 90) -> int:
+    """
+    Belirtilen günden eski gönderilmiş/iptal mesajları siler.
+    Bekleyen (avukat onayı bekleyen) mesajlar silinmez.
+    Silinen satır sayısını döner.
+    """
+    from datetime import timedelta
+    sinir = (datetime.now(timezone.utc) - timedelta(days=gun)).isoformat()
+    with _conn() as c:
+        cur = c.execute(
+            """
+            DELETE FROM wa_mesajlar
+            WHERE tarih < ?
+              AND durum IN ('gonderildi', 'iptal', 'otomatik')
+            """,
+            (sinir,),
+        )
+    return cur.rowcount
+
+
 def ayar_guncelle(kullanici: str, **kwargs) -> bool:
     """
     Belirtilen alanları günceller (otomatik_mod, sistem_prompt).

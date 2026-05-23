@@ -19,6 +19,7 @@ Env değişkenleri:
     WHATSAPP_APP_SECRET   — HMAC-SHA256 imza doğrulaması için
 """
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -224,12 +225,13 @@ async def whatsapp_webhook_al(request: Request):
                         durum="gonderildi",
                     )
 
-                    # AI yanıt önerisi üret
+                    # AI yanıt önerisi üret (blocking sync → thread pool)
                     ayarlar = _db.ayar_getir(kullanici)
-                    oneri = _ai_onerisi_uret(
-                        kullanici=kullanici,
-                        icerik=icerik_temiz,
-                        sistem_prompt=ayarlar.get("sistem_prompt", ""),
+                    oneri = await asyncio.to_thread(
+                        _ai_onerisi_uret,
+                        kullanici,
+                        icerik_temiz,
+                        ayarlar.get("sistem_prompt", ""),
                     )
 
                     # Otomatik mod kontrolü

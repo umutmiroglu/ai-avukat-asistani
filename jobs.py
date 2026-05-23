@@ -426,6 +426,18 @@ async def radar_kontrol(ctx) -> None:
         logger.exception("radar_kontrol basarisiz: %s", e)
 
 
+async def whatsapp_mesaj_temizle(ctx) -> None:
+    """Aylık WhatsApp mesaj temizliği — her ayın 1'i saat 03:00.
+    90 günden eski gönderilmiş/iptal mesajları siler."""
+    try:
+        from moduller.whatsapp.whatsapp_db import eski_mesajlari_temizle
+        loop = asyncio.get_running_loop()
+        silinen = await loop.run_in_executor(None, eski_mesajlari_temizle, 90)
+        logger.info("whatsapp_mesaj_temizle tamamlandi: %d mesaj silindi", silinen)
+    except Exception:
+        logger.exception("whatsapp_mesaj_temizle basarisiz")
+
+
 from tasks.pipeline_tasks import run_pipeline_task
 
 
@@ -433,7 +445,8 @@ class WorkerSettings:
     functions = [process_job, process_toplu_sorgu, process_arabuluculuk, process_icra, run_pipeline_task]
     cron_jobs = [
         cron(bildirim_kontrol, minute=set(range(60))),  # her dakika
-        cron(radar_kontrol, hour=8, minute=0),          # her sabah 08:00
+        cron(radar_kontrol, hour=8, minute=0),           # her sabah 08:00
+        cron(whatsapp_mesaj_temizle, day=1, hour=3, minute=0),  # her ayın 1'i 03:00
     ]
     redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD)
     max_jobs = 2
