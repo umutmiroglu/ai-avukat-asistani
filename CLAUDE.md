@@ -20,6 +20,12 @@ pip install "chromadb>=1.3.5,<2.0.0"
 ```
 Aksi hâlde `pyo3_runtime.PanicException` ile sessizce çöker.
 
+**KRİTİK — Windows ChromaDB HNSW:** Proje yolu `ai-avukat-asistanı` içindeki `ı` harfi ChromaDB'nin Rust backend'inde HNSW index yazımını kırıyor. `.env`'e şu satır zorunlu:
+```
+CHROMA_PATH=C:/chroma_jussi
+```
+`veri_yukleyici.py` başında `load_dotenv()` çağrılır (CHROMA_YOLU set edilmeden önce). `crews/tools.py` de aynı env var'ı okur.
+
 The code sets `OPENAI_API_KEY=NA` automatically — do not remove this.
 
 ## Running the System
@@ -114,19 +120,33 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 - Agentlar `calistir()` içinde tanımlanır — modül düzeyinde değil.
 - `time.sleep()` kullanma.
 
-## Genel Durum (2026-05-24)
+## Genel Durum (2026-05-25)
 
 | Bileşen | Durum |
 |---------|-------|
 | Backend testleri (`pytest tests/`) | ✅ 572 passed, 13 skipped (LLM kalite — kredi/endpoint), 4 skipped (diğer) |
 | Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
-| VPS `api.jussi.tr` | ✅ AYAKTA — 2026-05-24 kurtarıldı. Nginx çakışan config düzeltildi. |
+| VPS `api.jussi.tr` | ✅ AYAKTA |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
 | **Güvenlik Denetimi** | ✅ TÜM P0+P1 KAPATILDI — Beta lansmanı hazır |
 | **P2 Teknik Borç** | ✅ TAMAMLANDI (2026-05-24) |
 | **A5 WhatsApp AI** | ✅ TAMAMLANDI — sadece Meta API credentials kaldı |
 | **Frontend Testler** | ✅ 75+ Vitest smoke test (27 sekme) |
 | **Chrome Ext Testler** | ✅ 30 Jest test (content.js + background.js) |
+| **ChromaDB RAG** | ✅ 10.266 parça — 8 hukuk dalı (TMK/TBK/TCK/İİK/TTK/HMK/Anayasa/İYUK) |
+| **hierarchy.yaml** | ✅ 8 dal (önceki: 2) — İş/Aile/Ceza/Borçlar/İcra/İdare/Usul eklendi |
+| **llm_analiz (Maverick)** | ⚠️ Together AI'da dedicated endpoint gerekiyor — serverless değil |
+
+### Son Oturumda Tamamlananlar (2026-05-25)
+
+**RAG & Routing:**
+- ✅ `config/hierarchy.yaml` — 2 → 8 dal: `is_hukuku`, `aile_hukuku`, `ceza_hukuku`, `borclar_hukuku`, `icra_hukuku`, `idare_hukuku`, `usul_hukuku` eklendi
+- ✅ `mevzuat/` klasör yapısı — 9 PDF (TMK/TBK/TCK/İİK/TTK/HMK/Anayasa/İYUK/TKHK) dal alt-dizinlerine taşındı
+- ✅ ChromaDB 10.266 parça indekslendi — `C:/chroma_jussi` (ASCII path)
+- ✅ Windows HNSW fix: `veri_yukleyici.py`'e `load_dotenv()` erken çağrı + `CHROMA_PATH` env var
+- ✅ `crews/tools.py` — `CHROMA_YOLU` artık `CHROMA_PATH` env var'ından okunuyor
+- ⚠️ `llm_analiz` (Maverick) dedicated endpoint gerekiyor — `crews/llms.py` güncellenmeli
+- ⚠️ `is_hukuku` RAG eksik — İş Kanunu 4857 PDF'i henüz yok; `mevzuat/is_hukuku/IK_4857.pdf` ekleyip `python veri_yukleyici.py` çalıştır
 
 ### Son Oturumda Tamamlananlar (2026-05-24)
 

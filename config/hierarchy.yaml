@@ -34,3 +34,154 @@ dallar:
         ilgili_kanunlar:
           - "TBK md. 1-82"
           - "TTK md. 19-20"
+
+  is_hukuku:
+    isim: "İş Hukuku"
+    alt_hakim: "Kıdemli İş Hukuku Hakimi"
+    alt_dallar:
+      isse_iade:
+        isim: "İşe İade ve Haksız Fesih"
+        ilk_derece_hakim: "İş Mahkemesi İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "4857 sayılı İş Kanunu md. 17-21"
+          - "7036 sayılı İş Mahkemeleri Kanunu"
+          - "1475 sayılı Kanun md. 14"
+      kidem_ihbar:
+        isim: "Kıdem ve İhbar Tazminatı"
+        ilk_derece_hakim: "İş Mahkemesi İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "4857 sayılı İş Kanunu md. 17, 57-59"
+          - "1475 sayılı Kanun md. 14"
+      is_kazasi:
+        isim: "İş Kazası ve Meslek Hastalığı"
+        ilk_derece_hakim: "İş Mahkemesi İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "4857 sayılı İş Kanunu md. 77-89"
+          - "5510 sayılı Sosyal Sigortalar Kanunu"
+          - "TBK md. 417"
+
+  aile_hukuku:
+    isim: "Aile Hukuku"
+    alt_hakim: "Kıdemli Aile Hukuku Hakimi"
+    alt_dallar:
+      bosanma:
+        isim: "Boşanma ve Ayrılık"
+        ilk_derece_hakim: "Aile Mahkemesi İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "4721 sayılı TMK md. 161-184"
+          - "TMK md. 174-175 (tazminat ve nafaka)"
+      velayet_nafaka:
+        isim: "Velayet, Nafaka ve Kişisel İlişki"
+        ilk_derece_hakim: "Aile Mahkemesi İlk Derece Hakimi"
+        ilgili_kanunlar:
+          - "4721 sayılı TMK md. 182-187"
+          - "TMK md. 169 (tedbir nafakası)"
+          - "TMK md. 175 (yoksulluk nafakası)"
+      miras:
+        isim: "Miras Hukuku"
+        ilk_derece_hakim: "Sulh Hukuk Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "4721 sayılı TMK md. 495-682"
+
+  ceza_hukuku:
+    isim: "Ceza Hukuku"
+    alt_hakim: "Kıdemli Ceza Hukuku Hakimi"
+    alt_dallar:
+      sahte_belge:
+        isim: "Sahtecilik ve Belgede Sahtecilik"
+        ilk_derece_hakim: "Ağır Ceza Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "5237 sayılı TCK md. 204-212"
+      dolandiricilik:
+        isim: "Dolandırıcılık ve Nitelikli Dolandırıcılık"
+        ilk_derece_hakim: "Asliye Ceza Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "5237 sayılı TCK md. 157-159"
+      mulkiyet_suclari:
+        isim: "Mülkiyet Suçları (Hırsızlık, Yağma, Gasp)"
+        ilk_derece_hakim: "Ağır Ceza / Asliye Ceza Hakimi"
+        ilgili_kanunlar:
+          - "5237 sayılı TCK md. 141-169"
+
+  borclar_hukuku:
+    isim: "Borçlar Hukuku"
+    alt_hakim: "Kıdemli Borçlar Hukuku Hakimi"
+    alt_dallar:
+      sozlesme_ihlali:
+        isim: "Sözleşme İhlali ve Tazminat"
+        ilk_derece_hakim: "Asliye Hukuk Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "6098 sayılı TBK md. 112-126"
+          - "TBK md. 49-76 (haksız fiil)"
+      kira:
+        isim: "Kira Hukuku"
+        ilk_derece_hakim: "Sulh Hukuk Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "6098 sayılı TBK md. 299-378"
+          - "6570 sayılı Kira Kanunu"
+      tazminat:
+        isim: "Haksız Fiil ve Tazminat"
+        ilk_derece_hakim: "Asliye Hukuk Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "6098 sayılı TBK md. 49-76"
+
+  icra_hukuku:
+    isim: "İcra ve İflas Hukuku"
+    alt_hakim: "Kıdemli İcra Hukuku Hakimi"
+    alt_dallar:
+      ilamsiz_icra:
+        isim: "İlamsız İcra Takibi"
+        ilk_derece_hakim: "İcra Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "2004 sayılı İİK md. 42-65"
+          - "İİK md. 58 (takip talebi)"
+      ilams_icra:
+        isim: "İlamlı İcra ve Haciz"
+        ilk_derece_hakim: "İcra Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "2004 sayılı İİK md. 24-41"
+          - "İİK md. 85-105 (haciz)"
+      iflas:
+        isim: "İflas ve Konkordato"
+        ilk_derece_hakim: "Ticaret Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "2004 sayılı İİK md. 154-309"
+
+  idare_hukuku:
+    isim: "İdare Hukuku"
+    alt_hakim: "Kıdemli İdare Hukuku Hakimi"
+    alt_dallar:
+      iptal_davasi:
+        isim: "İptal Davası ve İdari İşlem"
+        ilk_derece_hakim: "İdare Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "2577 sayılı İdari Yargılama Usulü Kanunu md. 2"
+          - "Anayasa md. 125"
+      tam_yargi:
+        isim: "Tam Yargı Davası (İdari Tazminat)"
+        ilk_derece_hakim: "İdare Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "2577 sayılı İYUK md. 2/1-b"
+          - "Anayasa md. 125"
+      vergi:
+        isim: "Vergi Uyuşmazlıkları"
+        ilk_derece_hakim: "Vergi Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "213 sayılı Vergi Usul Kanunu"
+          - "2577 sayılı İYUK md. 37"
+
+  usul_hukuku:
+    isim: "Medeni Usul Hukuku"
+    alt_hakim: "Kıdemli Usul Hukuku Hakimi"
+    alt_dallar:
+      delil_usul:
+        isim: "Delil ve Usul İtirazları"
+        ilk_derece_hakim: "Asliye Hukuk Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "6100 sayılı HMK md. 187-293"
+      ihtiyati_tedbir:
+        isim: "İhtiyati Tedbir ve İhtiyati Haciz"
+        ilk_derece_hakim: "Asliye Hukuk Mahkemesi Hakimi"
+        ilgili_kanunlar:
+          - "6100 sayılı HMK md. 389-406"
+          - "2004 sayılı İİK md. 257-268"

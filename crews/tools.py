@@ -3,13 +3,19 @@
 CrewAI ajanları için ChromaDB tabanlı mevzuat arama aracı.
 Veritabanı ve embedding modeli tek seferinde yüklenir (singleton).
 """
+import os
 from pathlib import Path
 from typing import Any, Type
 
 from pydantic import BaseModel, Field, PrivateAttr
 from crewai.tools import BaseTool
 
-CHROMA_YOLU = str(Path(__file__).parent.parent / "chroma_db")
+# CHROMA_PATH env değişkeni ile override edilebilir — Windows'ta
+# non-ASCII path (ı, ş, ü vb.) Rust backend'de HNSW index yazamaz.
+CHROMA_YOLU = os.environ.get(
+    "CHROMA_PATH",
+    str(Path(__file__).parent.parent / "chroma_db"),
+)
 EMBEDDING_MODELI = "all-MiniLM-L6-v2"
 SONUC_SAYISI = 3
 

@@ -7,14 +7,24 @@ ve yerel ChromaDB'ye kaydeder.
 Kullanim:
     python veri_yukleyici.py
 """
+import os
 import sys
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()  # .env'i CHROMA_YOLU set edilmeden önce yükle
 
 if sys.stdout.encoding != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 MEVZUAT_DIZINI = Path(__file__).parent / "mevzuat"
-CHROMA_YOLU = str(Path(__file__).parent / "chroma_db")
+# CHROMA_PATH env değişkeni ile override edilebilir — Windows'ta
+# non-ASCII path (ı, ş, ü vb.) Rust backend'de HNSW index yazamaz.
+CHROMA_YOLU = os.environ.get(
+    "CHROMA_PATH",
+    str(Path(__file__).parent / "chroma_db"),
+)
 EMBEDDING_MODELI = "all-MiniLM-L6-v2"
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 200
@@ -71,18 +81,19 @@ def yukle():
     print(f"\nToplam {len(tum_parcalar)} parça ChromaDB'ye kaydediliyor: {CHROMA_YOLU}")
     print("(Bu işlem büyük dosyalar için birkaç dakika sürebilir...)")
 
-    # 500'lük batch'ler halinde kaydet — bellek taşmasını önler
+    # Tek Chroma instance — tüm batch'ler aynı bağlantıdan gider.
+    # Her batch'te yeni instance açmak HNSW reader tutarsızlığına yol açar.
     BATCH = 500
+    db = None
     for i in range(0, len(tum_parcalar), BATCH):
         batch = tum_parcalar[i:i + BATCH]
-        if i == 0:
-            Chroma.from_documents(
+        if db is None:
+            db = Chroma.from_documents(
                 documents=batch,
                 embedding=embeddings,
                 persist_directory=CHROMA_YOLU,
             )
         else:
-            db = Chroma(persist_directory=CHROMA_YOLU, embedding_function=embeddings)
             db.add_documents(batch)
         print(f"  {min(i + BATCH, len(tum_parcalar))}/{len(tum_parcalar)} parça kaydedildi.")
 
