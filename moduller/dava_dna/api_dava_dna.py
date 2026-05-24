@@ -20,7 +20,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from moduller.dava_dna import dava_dna_db as db
@@ -51,15 +51,9 @@ def _metin_cikart(dosya_adi: str, icerik: bytes) -> str:
     return icerik.decode("utf-8", errors="replace")
 
 
-def _auth_kullanici(request: Request) -> str:
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            return verify_token(auth_header[7:])
-    except Exception:
-        pass
-    return ""
+def _auth():
+    from app import require_auth
+    return require_auth
 
 
 # ---------------------------------------------------------------------------
@@ -71,11 +65,9 @@ async def dna_belge_yukle(
     request: Request,
     dosya: UploadFile = File(...),
     etiket: str = Form(default=""),
+    kullanici: str = Depends(_auth()),
 ):
     """Tek belge yükler, metnini çıkarır, Redis'e kaydeder."""
-    kullanici = _auth_kullanici(request)
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
 
     if not dosya.filename:
         raise HTTPException(status_code=422, detail="Dosya adı boş.")
@@ -133,13 +125,14 @@ class DnaOlusturGirdi(BaseModel):
 
 
 @router.post("/api/dava-dna/olustur")
-async def dna_olustur(girdi: DnaOlusturGirdi, request: Request):
+async def dna_olustur(
+    girdi: DnaOlusturGirdi,
+    request: Request,
+    kullanici: str = Depends(_auth()),
+):
     """
     Yüklenen belgelerden DNA çıkarımı için ARQ pipeline başlatır.
     """
-    kullanici = _auth_kullanici(request)
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
 
     if not girdi.belge_idler:
         raise HTTPException(status_code=422, detail="En az 1 belge gerekli.")
@@ -205,11 +198,12 @@ async def dna_olustur(girdi: DnaOlusturGirdi, request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/dava-dna/durum/{job_id}")
-async def dna_pipeline_durum(job_id: str, request: Request):
+async def dna_pipeline_durum(
+    job_id: str,
+    request: Request,
+    kullanici: str = Depends(_auth()),
+):
     """Pipeline iş durumunu döner. Tamamlandığında DNA'yı DB'ye kaydeder."""
-    kullanici = _auth_kullanici(request)
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
 
     redis = request.app.state.redis
     veri = await redis.hgetall(f"pipe:{job_id}")
@@ -277,11 +271,8 @@ async def dna_pipeline_durum(job_id: str, request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/dava-dna/liste")
-async def dna_listele(request: Request):
+async def dna_listele(kullanici: str = Depends(_auth())):
     """Kullanıcının tüm dava DNA'larını listeler."""
-    kullanici = _auth_kullanici(request)
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
 
     return {"davalar": db.dna_listele(kullanici)}
 
@@ -291,11 +282,8 @@ async def dna_listele(request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/dava-dna/{dava_id}")
-async def dna_getir(dava_id: str, request: Request):
+async def dna_getir(dava_id: str, kullanici: str = Depends(_auth())):
     """Kayıtlı dava DNA'sını döner."""
-    kullanici = _auth_kullanici(request)
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
 
     dna = db.dna_getir(dava_id, kullanici)
     if not dna:
@@ -308,11 +296,8 @@ async def dna_getir(dava_id: str, request: Request):
 # ---------------------------------------------------------------------------
 
 @router.delete("/api/dava-dna/{dava_id}")
-async def dna_sil(dava_id: str, request: Request):
+async def dna_sil(dava_id: str, kullanici: str = Depends(_auth())):
     """Dava DNA verisini siler."""
-    kullanici = _auth_kullanici(request)
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
 
     silindi = db.dna_sil(dava_id, kullanici)
     return {"silindi": silindi}

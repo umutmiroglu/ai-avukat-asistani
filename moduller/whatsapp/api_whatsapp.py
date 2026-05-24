@@ -161,11 +161,11 @@ async def whatsapp_webhook_al(request: Request):
     """
     body_bytes = await request.body()
 
-    # HMAC imza doğrulama
+    # HMAC imza doğrulama — başarısız imza 403 döner (mesaj enjeksiyonunu engeller)
     imza = request.headers.get("x-hub-signature-256", "")
-    if imza and not _imza_dogrula(body_bytes, imza):
+    if not imza or not _imza_dogrula(body_bytes, imza):
         logger.warning("WhatsApp webhook HMAC doğrulaması başarısız.")
-        return Response(content="OK", media_type="text/plain")
+        raise HTTPException(status_code=403, detail="Geçersiz imza.")
 
     try:
         veri = await request.json()

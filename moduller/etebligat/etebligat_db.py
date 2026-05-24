@@ -98,16 +98,24 @@ def tebligat_ekle(
     return {"id": tid, "konu": konu, "yon": yon}
 
 
+_TEBLIGAT_IZINLI_SUTUNLAR: dict[str, str] = {
+    "durum": "durum",
+    "icerik_ozet": "icerik_ozet",
+    "kategori": "kategori",
+    "oncelik": "oncelik",
+    "ilgili_dava_id": "ilgili_dava_id",
+    "son_gün": "son_gün",
+    "son_gun_uyari": "son_gun_uyari",
+    "islendi_tarihi": "islendi_tarihi",
+    "ptt_id": "ptt_id",
+}
+
+
 def tebligat_guncelle(tid: str, avukat_id: str, **kwargs) -> bool:
-    izinli = {
-        "durum", "icerik_ozet", "kategori", "oncelik",
-        "ilgili_dava_id", "son_gün", "son_gun_uyari",
-        "islendi_tarihi", "ptt_id",
-    }
-    guncel = {k: v for k, v in kwargs.items() if k in izinli}
+    guncel = {_TEBLIGAT_IZINLI_SUTUNLAR[k]: v for k, v in kwargs.items() if k in _TEBLIGAT_IZINLI_SUTUNLAR}
     if not guncel:
         return False
-    set_clause = ", ".join(f"{k} = ?" for k in guncel)
+    set_clause = ", ".join(f"{col} = ?" for col in guncel)
     vals = list(guncel.values()) + [tid, avukat_id]
     with _con() as con:
         cur = con.execute(

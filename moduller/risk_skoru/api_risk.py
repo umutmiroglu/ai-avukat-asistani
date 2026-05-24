@@ -22,13 +22,18 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _auth():
+    from app import require_auth
+    return require_auth
 
 # ---------------------------------------------------------------------------
 # Yardımcı: Dosyadan metin çıkar
@@ -109,21 +114,12 @@ async def risk_skoru_analiz(
     request: Request,
     metin: str = Form(default=""),
     dosya: UploadFile = File(default=None),
+    kullanici: str = Depends(_auth()),
 ):
     """
     Sözleşme metnini veya dosyasını alır, ARQ pipeline task'ı başlatır.
     Dönüş: {job_id} — frontend bu id ile /durum/{job_id} endpoint'ini dinler.
     """
-    # --- Kimlik doğrulama ---
-    avukat_id = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            avukat_id = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
     # --- Metin kaynağı: dosya veya form ---
     sozlesme_metni = ""
     dosya_adi = ""
@@ -163,7 +159,7 @@ async def risk_skoru_analiz(
                 f"Sözleşme analizi için yüklenen dosya: {dosya_adi}"
                 if dosya_adi else "Yapıştırılan sözleşme metni"
             ),
-            user_id=avukat_id,
+            user_id=kullanici,
             output_format="json",
         )
     except Exception as e:
@@ -171,7 +167,7 @@ async def risk_skoru_analiz(
         raise HTTPException(status_code=503, detail="İş kuyruğu kullanılamıyor.")
 
     logger.info("risk_skoru_analiz — job_id=%s, avukat=%s, metin_boy=%d",
-                job_id, avukat_id, len(sozlesme_metni))
+                job_id, kullanici, len(sozlesme_metni))
 
     return {"job_id": job_id, "durum": "baslatildi"}
 

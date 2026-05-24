@@ -207,7 +207,7 @@ def muvekkil_listele(kullanici: str = Depends(_auth())):
     """Avukatın tüm müvekkilleri."""
     db = _db()
     db.init_db()
-    return {"muvekkillerr": db.muvekkil_listele(kullanici)}
+    return {"muvekkiller": db.muvekkil_listele(kullanici)}
 
 
 @router.post("/api/muvekkil/dava-ata", status_code=201)

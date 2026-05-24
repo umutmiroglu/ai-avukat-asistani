@@ -16,7 +16,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from moduller.uyap_zeka import uyap_aktivite_db as db
@@ -24,6 +24,11 @@ from moduller.uyap_zeka import uyap_aktivite_db as db
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _auth():
+    from app import require_auth
+    return require_auth
 
 _SONUC_TTL = 86400 * 7
 
@@ -88,23 +93,11 @@ def _prompt_olustur(olay: UyapOlay) -> tuple[str, str, str]:
 # ---------------------------------------------------------------------------
 
 @router.post("/api/uyap/olay")
-async def uyap_olay_al(olay: UyapOlay, request: Request):
-    """
-    Chrome extension'dan UYAP olayı alır.
-    Duruşma ve karar olaylarında otomatik pipeline başlatır.
-    """
-    # Kimlik doğrulama
-    kullanici = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            kullanici = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
+async def uyap_olay_al(
+    olay: UyapOlay,
+    request: Request,
+    kullanici: str = Depends(_auth()),
+):
 
     # Aktiviteyi kaydet
     aktivite_id = db.aktivite_kaydet(
@@ -159,20 +152,11 @@ async def uyap_olay_al(olay: UyapOlay, request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/uyap/aktiviteler")
-async def uyap_aktiviteler(request: Request, limit: int = 30):
+async def uyap_aktiviteler(
+    limit: int = 30,
+    kullanici: str = Depends(_auth()),
+):
     """Kullanıcının UYAP aktivitelerini döner."""
-    kullanici = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            kullanici = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
-
     aktiviteler = db.aktiviteleri_listele(kullanici, min(limit, 100))
     return {"aktiviteler": aktiviteler}
 
@@ -182,19 +166,11 @@ async def uyap_aktiviteler(request: Request, limit: int = 30):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/uyap/aktivite/{aktivite_id}")
-async def uyap_aktivite_detay(aktivite_id: str, request: Request):
-    """Tek aktivite + varsa pipeline sonucunu döner."""
-    kullanici = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            kullanici = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
+async def uyap_aktivite_detay(
+    aktivite_id: str,
+    request: Request,
+    kullanici: str = Depends(_auth()),
+):
 
     aktivite = db.aktivite_getir(aktivite_id, kullanici)
     if not aktivite:
@@ -225,19 +201,11 @@ async def uyap_aktivite_detay(aktivite_id: str, request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/uyap/durum/{job_id}")
-async def uyap_pipeline_durum(job_id: str, request: Request):
-    """Pipeline iş durumunu ve sonucunu döner."""
-    kullanici = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            kullanici = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
-    if not kullanici:
-        raise HTTPException(status_code=401, detail="Kimlik doğrulaması gerekli.")
+async def uyap_pipeline_durum(
+    job_id: str,
+    request: Request,
+    kullanici: str = Depends(_auth()),
+):
 
     r = request.app.state.redis
     veri = await r.hgetall(f"pipe:{job_id}")

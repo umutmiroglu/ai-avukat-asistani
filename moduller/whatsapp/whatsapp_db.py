@@ -225,12 +225,15 @@ def ayar_guncelle(kullanici: str, **kwargs) -> bool:
     Belirtilen alanları günceller (otomatik_mod, sistem_prompt).
     Kayıt yoksa INSERT OR IGNORE ile oluşturur, ardından günceller.
     """
-    izin_verilen = {"otomatik_mod", "sistem_prompt"}
-    alanlar = {k: v for k, v in kwargs.items() if k in izin_verilen}
+    _AYAR_IZINLI_SUTUNLAR: dict[str, str] = {
+        "otomatik_mod": "otomatik_mod",
+        "sistem_prompt": "sistem_prompt",
+    }
+    alanlar = {_AYAR_IZINLI_SUTUNLAR[k]: v for k, v in kwargs.items() if k in _AYAR_IZINLI_SUTUNLAR}
     if not alanlar:
         return False
 
-    set_cumlesi = ", ".join(f"{k} = ?" for k in alanlar)
+    set_cumlesi = ", ".join(f"{col} = ?" for col in alanlar)
     degerler = list(alanlar.values()) + [kullanici]
 
     with _conn() as c:

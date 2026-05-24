@@ -196,14 +196,24 @@ def dava_getir(dava_id: str) -> Optional[dict]:
     return dict(row) if row else None
 
 
+_DAVA_IZINLI_SUTUNLAR: dict[str, str] = {
+    "dava_adi": "dava_adi",
+    "dava_no": "dava_no",
+    "mahkeme": "mahkeme",
+    "durum": "durum",
+    "durum_notu": "durum_notu",
+    "ai_aciklama": "ai_aciklama",
+    "ai_aciklama_tar": "ai_aciklama_tar",
+}
+
+
 def dava_guncelle(dava_id: str, avukat_id: str, **kwargs) -> bool:
     """Avukat dava bilgilerini günceller."""
-    izinli = {"dava_adi", "dava_no", "mahkeme", "durum", "durum_notu", "ai_aciklama", "ai_aciklama_tar"}
-    gunceller = {k: v for k, v in kwargs.items() if k in izinli}
+    gunceller = {_DAVA_IZINLI_SUTUNLAR[k]: v for k, v in kwargs.items() if k in _DAVA_IZINLI_SUTUNLAR}
     if not gunceller:
         return False
     gunceller["guncellendi"] = _now()
-    set_clause = ", ".join(f"{k} = ?" for k in gunceller)
+    set_clause = ", ".join(f"{col} = ?" for col in gunceller)
     values = list(gunceller.values()) + [dava_id, avukat_id]
     with _con() as con:
         cur = con.execute(

@@ -14,12 +14,17 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from moduller.toplanti import toplanti_db as _tdb
 
 router = APIRouter()
+
+
+def _auth():
+    from app import require_auth
+    return require_auth
 
 # VPS'e Jitsi kurulunca env'den override edilir
 JITSI_BASE = os.getenv("JITSI_BASE_URL", "https://meet.jit.si").rstrip("/")
@@ -56,7 +61,10 @@ class ToplantıBilgi(BaseModel):
 # ---------------------------------------------------------------------------
 
 @router.post("/api/toplanti/olustur", response_model=ToplantıBilgi)
-async def toplanti_olustur(girdi: ToplantıGirdi, request: Request):
+async def toplanti_olustur(
+    girdi: ToplantıGirdi,
+    kullanici: str = Depends(_auth()),
+):
     """
     Benzersiz oda adıyla Jitsi toplantısı oluşturur.
     Frontend bu linki müvekkile gönderir; her iki taraf aynı odaya girer.
@@ -68,19 +76,9 @@ async def toplanti_olustur(girdi: ToplantıGirdi, request: Request):
     toplanti_id = str(uuid.uuid4())
     tarih = datetime.now(timezone.utc).isoformat()
 
-    # Kullanıcı adını auth'tan al (yoksa boş)
-    avukat_id = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            avukat_id = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
     _tdb.toplanti_kaydet(
         toplanti_id=toplanti_id,
-        avukat_id=avukat_id,
+        avukat_id=kullanici,
         muvekkil=girdi.muvekkil,
         baslik=girdi.baslik,
         link=link,
@@ -106,18 +104,12 @@ async def toplanti_olustur(girdi: ToplantıGirdi, request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/api/toplanti/gecmis")
-async def toplanti_gecmis(request: Request, limit: int = 20):
+async def toplanti_gecmis(
+    limit: int = 20,
+    kullanici: str = Depends(_auth()),
+):
     """Avukatın geçmiş toplantılarını döner (son 20, en yeni üstte)."""
-    avukat_id = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            avukat_id = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
-    toplantılar = _tdb.gecmis_listele(avukat_id, limit=min(limit, 50))
+    toplantılar = _tdb.gecmis_listele(kullanici, limit=min(limit, 50))
     return {"toplantılar": toplantılar, "toplam": len(toplantılar)}
 
 

@@ -229,10 +229,14 @@ def durusma_sil(durusma_id: str, kullanici: str) -> bool:
         return r.rowcount > 0
 
 
+_BILDIRIM_SUTUNLARI: frozenset[str] = frozenset({"bildirim_1g", "bildirim_1s"})
+
+
 def bildirim_flag_guncelle(durusma_id: str, alan: str) -> None:
     """alan: 'bildirim_1g' veya 'bildirim_1s'"""
-    if alan not in ("bildirim_1g", "bildirim_1s"):
+    if alan not in _BILDIRIM_SUTUNLARI:
         raise ValueError(f"Geçersiz alan: {alan}")
+    # alan geldiği yer: iç iş mantığı (kullanıcı girdisi değil)
     with _conn() as c:
         c.execute(
             f"UPDATE durusmalar SET {alan} = 1 WHERE id = ?",

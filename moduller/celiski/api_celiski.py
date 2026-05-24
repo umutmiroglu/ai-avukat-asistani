@@ -18,12 +18,17 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def _auth():
+    from app import require_auth
+    return require_auth
 
 _BELGE_TTL = 86400       # 24 saat — yüklenen belge metni
 _SONUC_TTL = 86400 * 7   # 7 gün — analiz sonucu
@@ -117,7 +122,11 @@ class AnalizGirdi(BaseModel):
 
 
 @router.post("/api/celiski/analiz")
-async def celiski_analiz(girdi: AnalizGirdi, request: Request):
+async def celiski_analiz(
+    girdi: AnalizGirdi,
+    request: Request,
+    kullanici: str = Depends(_auth()),
+):
     """
     Yüklenen belgeleri Redis'ten çeker, birleşik metin oluşturur,
     ARQ pipeline task'ı başlatır.
@@ -148,16 +157,6 @@ async def celiski_analiz(girdi: AnalizGirdi, request: Request):
 
     birlesik_metin = "\n\n".join(belge_bloklari)
 
-    # Kimlik doğrulama
-    avukat_id = ""
-    try:
-        from auth import verify_token
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            avukat_id = verify_token(auth_header[7:])
-    except Exception:
-        pass
-
     job_id = str(uuid.uuid4())
 
     try:
@@ -171,7 +170,7 @@ async def celiski_analiz(girdi: AnalizGirdi, request: Request):
                 f"Karşılaştırılan belgeler: "
                 + ", ".join(b["etiket"] for b in belgeler)
             ),
-            user_id=avukat_id,
+            user_id=kullanici,
             output_format="json",
         )
     except Exception as e:
@@ -189,7 +188,7 @@ async def celiski_analiz(girdi: AnalizGirdi, request: Request):
     )
 
     logger.info("celiski_analiz — job_id=%s, belge_sayisi=%d, avukat=%s",
-                job_id, len(belgeler), avukat_id)
+                job_id, len(belgeler), kullanici)
 
     return {"job_id": job_id, "belge_sayisi": len(belgeler), "durum": "baslatildi"}
 
