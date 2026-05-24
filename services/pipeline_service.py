@@ -517,29 +517,9 @@ async def reasoning_pipeline(
         prompt=prompt,
         context=context,
         system=prompts["r1"],
+        sonnet_system=sonnet_system,
         temperature=temperature,
     )
-
-    # Sonnet'i format talimatıyla yeniden çağır (route zaten pipeline yaptıysa
-    # sonnet system'i override edemeyiz — bu yüzden route'un döndürdüğü output
-    # üzerinde ek bir Sonnet geçişi yapıyoruz; format talimatı gerektiriyorsa)
-    if output_format != "markdown" and task_type in ("analiz", "risk", "simulasyon"):
-        import time
-        from services.model_router import _call_sonnet
-
-        t0 = time.perf_counter()
-        formatted = await _call_sonnet(
-            prompt=(
-                f"Aşağıdaki hukuki analizi al ve şu formatta yeniden düzenle:\n"
-                f"{format_talimati}\n\n"
-                f"Analiz:\n{result['output']}"
-            ),
-            system=sonnet_system,
-            temperature=temperature,
-        )
-        result["output"] = formatted
-        result["duration_sonnet"] += time.perf_counter() - t0
-        result["duration_total"] += time.perf_counter() - t0
 
     result["task_type"] = task_type
 

@@ -39,11 +39,24 @@ MODEL_R1 = os.getenv("MODEL_R1", "claude-haiku-4-5")
 # LiteLLM için sessiz mod (crewai'nin verbose loglarıyla çakışmasın)
 litellm.suppress_debug_info = True
 
-TaskType = Literal["dilekce", "sohbet", "ceviri", "ozet", "analiz", "risk", "simulasyon"]
+TaskType = Literal[
+    "dilekce", "sohbet", "ceviri", "ozet",
+    "analiz", "risk", "simulasyon",
+    "sozlesme_risk", "celiski", "adversarial",
+    "arabuluculuk_koc", "arabuluculuk_simule",
+    "skill", "kazanma", "computable_law", "buro_zeka",
+    "uyap_durusma", "uyap_karar", "dava_dna",
+]
 
-_PIPELINE_GOREVLER = {"analiz", "risk", "simulasyon"}
-_SONNET_GOREVLER = {"dilekce"}
-_LLM70B_GOREVLER = {"sohbet", "ceviri", "ozet"}
+_PIPELINE_GOREVLER = frozenset({
+    "analiz", "risk", "simulasyon",
+    "sozlesme_risk", "celiski", "adversarial",
+    "arabuluculuk_koc", "arabuluculuk_simule",
+    "skill", "kazanma", "computable_law", "buro_zeka",
+    "uyap_durusma", "uyap_karar", "dava_dna",
+})
+_SONNET_GOREVLER = frozenset({"dilekce"})
+_LLM70B_GOREVLER = frozenset({"sohbet", "ceviri", "ozet"})
 
 
 async def route(
@@ -51,6 +64,7 @@ async def route(
     prompt: str,
     context: str = "",
     system: str = "",
+    sonnet_system: str = "",
     temperature: float = 0.2,
 ) -> dict:
     """
@@ -76,7 +90,7 @@ async def route(
     t0 = time.perf_counter()
 
     if task_type in _PIPELINE_GOREVLER:
-        result = await _pipeline(prompt, context, system, temperature)
+        result = await _pipeline(prompt, context, system, sonnet_system, temperature)
     elif task_type in _SONNET_GOREVLER:
         output = await _call_sonnet(prompt, context, system, temperature)
         result = {
@@ -154,7 +168,7 @@ async def _call_r1(
         messages=messages,
         temperature=0.1,
         max_tokens=4096,
-        timeout=120,
+        timeout=180,
     )
     return response.choices[0].message.content
 
@@ -163,6 +177,7 @@ async def _pipeline(
     prompt: str,
     context: str = "",
     system: str = "",
+    sonnet_system: str = "",
     temperature: float = 0.2,
 ) -> dict:
     """
@@ -170,6 +185,7 @@ async def _pipeline(
 
     Adım 1: R1 hukuki bağlamı analiz eder, yapılandırılmış JSON üretir.
     Adım 2: Sonnet JSON'ı Türk avukatlara yönelik profesyonel Türkçeye çevirir.
+    R1 timeout'ta Sonnet doğrudan analizi üstlenir (graceful fallback).
     """
     r1_system = "\n\n".join(filter(None, [
         system,
@@ -182,15 +198,36 @@ async def _pipeline(
         ),
     ]))
 
-    t_r1 = time.perf_counter()
-    r1_output = await _call_r1(
-        prompt=f"{context}\n\n{prompt}" if context else prompt,
-        system=r1_system,
-    )
-    dur_r1 = time.perf_counter() - t_r1
-    logger.info("R1 tamamlandı: %.1fs", dur_r1)
+    r1_output = ""
+    dur_r1 = 0.0
+    r1_model_used = MODEL_R1
 
-    sonnet_system = (
+    t_r1 = time.perf_counter()
+    try:
+        r1_output = await _call_r1(
+            prompt=f"{context}\n\n{prompt}" if context else prompt,
+            system=r1_system,
+        )
+        dur_r1 = time.perf_counter() - t_r1
+        logger.info("R1 tamamlandı: %.1fs", dur_r1)
+    except Exception as exc:
+        dur_r1 = time.perf_counter() - t_r1
+        # Yalnızca timeout/bağlantı hatalarında Sonnet'e geçiş yap.
+        # Auth/config hataları (yanlış API key vb.) re-raise — sessiz geçme.
+        exc_str = str(exc).lower()
+        is_transient = any(w in exc_str for w in ("timeout", "timed out", "connection", "service unavailable"))
+        try:
+            import litellm.exceptions as _le
+            if isinstance(exc, _le.Timeout):
+                is_transient = True
+        except Exception:
+            pass
+        if not is_transient:
+            raise
+        logger.warning("R1 timeout/bağlantı hatası (%.1fs), Sonnet fallback: %s", dur_r1, exc)
+        r1_model_used = None
+
+    _sonnet_system = sonnet_system or (
         "Sen Jussi hukuk asistanısın. "
         "Sana verilen ham analizi Türk avukatlara yönelik, "
         "net ve profesyonel Türkçeye dönüştür. "
@@ -198,20 +235,28 @@ async def _pipeline(
         "JSON yapısını koruma — doğal Türkçe metin yaz."
     )
 
-    t_sonnet = time.perf_counter()
-    final_output = await _call_sonnet(
-        prompt=(
+    if r1_output:
+        sonnet_prompt = (
             f"Ham analiz (DeepSeek R1 çıktısı):\n{r1_output}"
             "\n\nBu analizi Türkçe olarak formatla."
-        ),
-        system=sonnet_system,
+        )
+    else:
+        # R1 fallback: Sonnet doğrudan analiz yapar
+        sonnet_prompt = f"{context}\n\n{prompt}" if context else prompt
+
+    t_sonnet = time.perf_counter()
+    final_output = await _call_sonnet(
+        prompt=sonnet_prompt,
+        system=_sonnet_system,
         temperature=temperature,
     )
     dur_sonnet = time.perf_counter() - t_sonnet
 
+    model_str = f"{r1_model_used} → {MODEL_SONNET}" if r1_model_used else MODEL_SONNET
+
     return {
         "output": final_output,
-        "model": f"{MODEL_R1} → {MODEL_SONNET}",
+        "model": model_str,
         "reasoning": r1_output,
         "duration_r1": dur_r1,
         "duration_sonnet": dur_sonnet,

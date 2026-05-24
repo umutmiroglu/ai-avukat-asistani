@@ -450,5 +450,5 @@ class WorkerSettings:
     ]
     redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD)
     max_jobs = 2
-    job_timeout = 1200  # 20 dakika
+    job_timeout = 1800  # 30 dakika — R1 timeout (180s) × 2 aşama + Sonnet
     max_tries = 1       # Pipeline uzun — retry yerine doğrudan hata yaz

@@ -234,6 +234,7 @@ async def skill_calistir(
         task_type="skill",
         prompt=_kvkk.anonimize(dolu_prompt),
         context="",
+        user_id=kullanici,
         output_format="markdown",
     )
 

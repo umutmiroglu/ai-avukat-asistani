@@ -19,6 +19,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+import kvkk as _kvkk
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -95,7 +97,10 @@ async def tebligat_ekle(
         kategori = req.kategori
         sinif = {"kategori": kategori, "oncelik": "bilgi", "ozet": ""}
     else:
-        sinif = await ai_siniflandir(req.konu, req.icerik_tam)
+        sinif = await ai_siniflandir(
+            _kvkk.anonimize(req.konu),
+            _kvkk.anonimize(req.icerik_tam),
+        )
         kategori = sinif["kategori"]
 
     # Süre hesapla
@@ -209,7 +214,10 @@ async def siniflandir(tid: str, kullanici: str = Depends(_auth())):
     if not kayit or kayit.get("avukat_id") != kullanici:
         raise HTTPException(404, "Tebligat bulunamadı")
 
-    sinif = await ai_siniflandir(kayit.get("konu", ""), kayit.get("icerik_tam", ""))
+    sinif = await ai_siniflandir(
+        _kvkk.anonimize(kayit.get("konu", "")),
+        _kvkk.anonimize(kayit.get("icerik_tam", "")),
+    )
     sure = sure_hesapla(sinif["kategori"], kayit.get("tebligat_tarihi", ""))
 
     etebligat_db.tebligat_guncelle(

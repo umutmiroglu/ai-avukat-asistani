@@ -5,15 +5,24 @@ Politikalar büro çapında globaldir — kullanıcıya bağlı değil.
 """
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 _DB_PATH = "politika.db"
 
 
-def _conn() -> sqlite3.Connection:
+@contextmanager
+def _conn():
     c = sqlite3.connect(_DB_PATH, check_same_thread=False)
     c.row_factory = sqlite3.Row
-    return c
+    try:
+        yield c
+        c.commit()
+    except Exception:
+        c.rollback()
+        raise
+    finally:
+        c.close()
 
 
 def init_db() -> None:

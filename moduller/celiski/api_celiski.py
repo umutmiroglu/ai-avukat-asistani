@@ -12,6 +12,7 @@ Pipeline: task_type="celiski" → R1 çelişki JSON → Sonnet Türkçe rapor
 Belge oturumu: Redis'te 24 saat saklanır (key: celiski_belge:{belge_id})
 """
 
+import hashlib
 import io
 import json
 import logging
@@ -138,6 +139,14 @@ async def celiski_analiz(
 
     r = request.app.state.redis
 
+    # İdempotency: aynı belge seti için tekrar analiz başlatılmasın
+    idem_hash = hashlib.sha256(":".join(sorted(girdi.belge_idler)).encode()).hexdigest()
+    idem_key = f"celiski_idem:{kullanici}:{idem_hash}"
+    varolan_job_id = await r.get(idem_key)
+    if varolan_job_id:
+        logger.info("celiski_analiz idempotent — mevcut job_id=%s kullanılıyor", varolan_job_id)
+        return {"job_id": varolan_job_id, "belge_sayisi": len(girdi.belge_idler), "durum": "mevcut"}
+
     # Belgeleri Redis'ten yükle
     belgeler = []
     for bid in girdi.belge_idler:
@@ -186,6 +195,8 @@ async def celiski_analiz(
             "baslangic": datetime.now(timezone.utc).isoformat(),
         }, ensure_ascii=False),
     )
+    # İdempotency kaydı — aynı belge seti tekrar gönderilirse mevcut job döner
+    await r.setex(idem_key, _SONUC_TTL, job_id)
 
     logger.info("celiski_analiz — job_id=%s, belge_sayisi=%d, avukat=%s",
                 job_id, len(belgeler), kullanici)

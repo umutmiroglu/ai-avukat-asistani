@@ -42,6 +42,9 @@ _GOREV_ACIKLAMALARI: dict[str, tuple[str, str, str]] = {
     "kazanma":             ("Dava analizi yapılıyor...",           "Kazanma analizi hazır."),
     "computable_law":      ("Karar ağacı çıkarılıyor...",         "Karar ağacı hazır."),
     "buro_zeka":           ("Büro verileri analiz ediliyor...",    "Büro analizi hazır."),
+    "uyap_durusma":        ("Duruşma hazırlık raporu üretiliyor...", "Duruşma brifing hazır."),
+    "uyap_karar":          ("Karar analiz ediliyor...",            "Karar analizi hazır."),
+    "dava_dna":            ("Belge DNA'sı çıkarılıyor...",         "Dava DNA haritası hazır."),
 }
 
 

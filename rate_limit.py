@@ -66,15 +66,20 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         auth_header = request.headers.get("Authorization", "")
         if not auth_header.startswith("Bearer "):
-            return await call_next(request)
-
-        token = auth_header[7:]
-        try:
-            info = verify_token_tier(token)
-            username = info["sub"]
-            tier = info["tier"]
-        except Exception:
-            return await call_next(request)
+            # Anonim istek: IP bazlı, stajyer tier limitleriyle sınırla
+            client_ip = (request.client.host if request.client else "unknown")
+            username = f"_anon_{client_ip}"
+            tier = "stajyer"
+        else:
+            token = auth_header[7:]
+            try:
+                info = verify_token_tier(token)
+                username = info["sub"]
+                tier = info["tier"]
+            except Exception:
+                client_ip = (request.client.host if request.client else "unknown")
+                username = f"_anon_{client_ip}"
+                tier = "stajyer"
 
         kategori = _kategori_belirle(request.method, path)
         limit = _limit_al(tier, kategori)
@@ -85,29 +90,27 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         try:
-            count = await r.incr(key)
+            count = int(await r.incr(key))
             if count == 1:
                 await r.expire(key, 60)
+            if count > limit:
+                now = datetime.now(timezone.utc)
+                kalan = 60 - now.second
+                body: dict = {
+                    "hata": f"Çok fazla istek. {kalan} saniye sonra tekrar deneyin."
+                }
+                if tier in ("stajyer", "solo_pro"):
+                    body["upgrade_notu"] = (
+                        "Solo Pro planına geçerek limitinizi artırabilirsiniz."
+                        if tier == "stajyer"
+                        else "Büro Standard planına geçerek limitinizi artırabilirsiniz."
+                    )
+                return JSONResponse(
+                    status_code=429,
+                    content=body,
+                    headers={"Retry-After": str(kalan)},
+                )
         except Exception:
             logger.warning("Rate limit Redis erişim hatası — fail open: key=%s", key)
-            return await call_next(request)
-
-        if count > limit:
-            now = datetime.now(timezone.utc)
-            kalan = 60 - now.second
-            body: dict = {
-                "hata": f"Çok fazla istek. {kalan} saniye sonra tekrar deneyin."
-            }
-            if tier in ("stajyer", "solo_pro"):
-                body["upgrade_notu"] = (
-                    "Solo Pro planına geçerek limitinizi artırabilirsiniz."
-                    if tier == "stajyer"
-                    else "Büro Standard planına geçerek limitinizi artırabilirsiniz."
-                )
-            return JSONResponse(
-                status_code=429,
-                content=body,
-                headers={"Retry-After": str(kalan)},
-            )
 
         return await call_next(request)

@@ -31,6 +31,25 @@ from config import BLACKLIST_TTL, JOB_TTL_BASARILI, JOB_TTL_HATA, LOGIN_LIMIT, L
 
 logger = logging.getLogger(__name__)
 
+
+class _TokenMasker(logging.Filter):
+    """Uvicorn access log'larındaki ?token=<JWT> değerini gizler."""
+    import re as _re
+    _TOKEN_RE = _re.compile(r'(\?|&)(token=)[^"\s&]+')
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, (list, tuple)):
+            record.args = tuple(
+                self._TOKEN_RE.sub(r'\1\2[MASKED]', a) if isinstance(a, str) else a
+                for a in record.args
+            )
+        elif isinstance(record.args, dict):
+            record.args = {
+                k: (self._TOKEN_RE.sub(r'\1\2[MASKED]', v) if isinstance(v, str) else v)
+                for k, v in record.args.items()
+            }
+        return True
+
 import redis as sync_redis
 import redis.asyncio as aioredis
 from arq import create_pool
@@ -122,6 +141,9 @@ _GUVENSIZ_DBPASS = "degistir"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # ?token= değerini Uvicorn access loglarından maskele
+    logging.getLogger("uvicorn.access").addFilter(_TokenMasker())
+
     if os.getenv("JWT_SECRET", _GUVENSIZ_JWT) == _GUVENSIZ_JWT:
         logging.warning("GÜVENLİK UYARISI: JWT_SECRET varsayılan değerde — production'da mutlaka değiştirin!")
     if os.getenv("POSTGRES_PASSWORD", _GUVENSIZ_DBPASS) == _GUVENSIZ_DBPASS:

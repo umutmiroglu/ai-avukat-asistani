@@ -23,6 +23,10 @@ _DESENLERI = [
     (r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}', "EMAIL"),
     # Türk araç plakası: 2 rakam + 1-3 harf + 2-4 rakam (boşluklu veya bitişik)
     (r'\b\d{2}\s?[A-ZÜÖŞĞÇİ]{1,3}\s?\d{2,4}\b', "PLAKA"),
+    # Kredi/banka kartı: 16 rakam (boşluklu veya tire ile 4'lü gruplar dahil)
+    (r'\b(?:\d{4}[\s\-]?){3}\d{4}\b', "KART"),
+    # IPv4 adresi
+    (r'\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b', "IPV4"),
 ]
 
 
