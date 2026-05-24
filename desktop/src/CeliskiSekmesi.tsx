@@ -4,12 +4,13 @@
  * Akış:
  *   1. Kullanıcı 2–10 belge yükler (her biri POST /api/celiski/yukle)
  *   2. "Çelişkileri Bul" → POST /api/celiski/analiz → job_id
- *   3. Polling: GET /api/celiski/durum/{job_id}
+ *   3. Polling: GET /api/celiski/durum/{job_id}  ← useJobStatus hook
  *   4. Sonuç: renk kodlu çelişki listesi (kritik/önemli/düşük)
  */
 
 import React, { useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = "https://api.jussi.tr";
 
@@ -70,17 +71,40 @@ export default function CeliskiSekmesi() {
 
     const [belgeler, setBelgeler] = useState<YuklenenBelge[]>([]);
     const [yukleniyor, setYukleniyor] = useState(false);
-    const [analizediliyor, setAnalizEdiliyor] = useState(false);
-    const [ilerleme, setIlerleme] = useState("");
-    const [sonuc, setSonuc] = useState<CeliskiAnaliz | null>(null);
-    const [hata, setHata] = useState("");
-    const [sure, setSure] = useState(0);
+    const [yuklemeHatasi, setYuklemeHatasi] = useState("");
 
-    const authH = (): Record<string, string> => {
+    const authHeaders = (): Record<string, string> => {
         const h: Record<string, string> = {};
         if (token) h["Authorization"] = `Bearer ${token}`;
         return h;
     };
+
+    const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/celiski/durum",
+        {
+            interval: 1000,
+            maxAttempts: 150,
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+    );
+
+    const analizEdiliyor = jobState.durum === "isleniyor";
+
+    // Parse the CeliskiAnaliz JSON from jobState.sonuc (string from hook)
+    const sonuc: CeliskiAnaliz | null = (() => {
+        if (jobState.durum !== "tamamlandi" || !jobState.sonuc) return null;
+        try {
+            return typeof jobState.sonuc === "string"
+                ? JSON.parse(jobState.sonuc) as CeliskiAnaliz
+                : jobState.sonuc as unknown as CeliskiAnaliz;
+        } catch {
+            return null;
+        }
+    })();
+
+    const hata = yuklemeHatasi || (jobState.durum === "hata" ? jobState.hata : "");
+    const ilerleme = jobState.adimlar.at(-1) ?? "";
+    const sure = jobState.sure;
 
     // --- Dosya yükle ---
     const dosyaYukle = async (dosyalar: FileList | null) => {
@@ -89,12 +113,12 @@ export default function CeliskiSekmesi() {
         const mevcutSayisi = belgeler.length;
         const eklenecek = Array.from(dosyalar).slice(0, 10 - mevcutSayisi);
         if (eklenecek.length === 0) {
-            setHata("En fazla 10 belge yüklenebilir.");
+            setYuklemeHatasi("En fazla 10 belge yüklenebilir.");
             return;
         }
 
         setYukleniyor(true);
-        setHata("");
+        setYuklemeHatasi("");
 
         for (const dosya of eklenecek) {
             const form = new FormData();
@@ -104,19 +128,19 @@ export default function CeliskiSekmesi() {
             try {
                 const res = await fetch(`${API}/api/celiski/yukle`, {
                     method: "POST",
-                    headers: authH(),
+                    headers: authHeaders(),
                     body: form,
                 });
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    setHata(`"${dosya.name}" yüklenemedi: ${err.detail || res.status}`);
+                    setYuklemeHatasi(`"${dosya.name}" yüklenemedi: ${err.detail || res.status}`);
                     continue;
                 }
                 const data: YuklenenBelge = await res.json();
                 setBelgeler(prev => [...prev, data]);
             } catch (e: unknown) {
                 const msg = e instanceof Error ? e.message : String(e);
-                setHata(`"${dosya.name}" yüklenirken hata: ${msg}`);
+                setYuklemeHatasi(`"${dosya.name}" yüklenirken hata: ${msg}`);
             }
         }
 
@@ -129,60 +153,25 @@ export default function CeliskiSekmesi() {
         try {
             await fetch(`${API}/api/celiski/belge/${belge_id}`, {
                 method: "DELETE",
-                headers: authH(),
+                headers: authHeaders(),
             });
         } catch { /* silent */ }
         setBelgeler(prev => prev.filter(b => b.belge_id !== belge_id));
     };
 
-    // --- Polling ---
-    const pollDurum = async (jobId: string) => {
-        const MAX = 150; // 2.5 dk
-        for (let i = 0; i < MAX; i++) {
-            await new Promise(r => setTimeout(r, 1000));
-            try {
-                const res = await fetch(`${API}/api/celiski/durum/${jobId}`, {
-                    headers: authH(),
-                });
-                if (!res.ok) continue;
-                const data = await res.json();
-
-                if (data.durum === "tamamlandi") {
-                    setSonuc(data.analiz);
-                    setSure(data.duration_total ?? 0);
-                    setAnalizEdiliyor(false);
-                    setIlerleme("");
-                    return;
-                }
-                if (data.durum === "hata") {
-                    setHata(data.hata || "Analiz başarısız.");
-                    setAnalizEdiliyor(false);
-                    return;
-                }
-                if (i % 5 === 0) {
-                    setIlerleme(`Belgeler karşılaştırılıyor... (~${120 - i}s)`);
-                }
-            } catch { /* geçici hata — tekrar dene */ }
-        }
-        setHata("Zaman aşımı. Lütfen tekrar deneyin.");
-        setAnalizEdiliyor(false);
-    };
-
     // --- Analiz başlat ---
     const analizBaslat = async () => {
         if (belgeler.length < 2) {
-            setHata("En az 2 belge yüklemelisiniz.");
+            setYuklemeHatasi("En az 2 belge yüklemelisiniz.");
             return;
         }
-        setAnalizEdiliyor(true);
-        setHata("");
-        setSonuc(null);
-        setIlerleme("Analiz başlatılıyor...");
+        setYuklemeHatasi("");
+        jobSifirla();
 
         try {
             const res = await fetch(`${API}/api/celiski/analiz`, {
                 method: "POST",
-                headers: { ...authH(), "Content-Type": "application/json" },
+                headers: { ...authHeaders(), "Content-Type": "application/json" },
                 body: JSON.stringify({ belge_idler: belgeler.map(b => b.belge_id) }),
             });
             if (!res.ok) {
@@ -190,12 +179,10 @@ export default function CeliskiSekmesi() {
                 throw new Error(err.detail || `HTTP ${res.status}`);
             }
             const { job_id } = await res.json();
-            setIlerleme("Belgeler okunuyor, çelişkiler taranıyor...");
-            await pollDurum(job_id);
+            jobBaslat(job_id);
         } catch (e: unknown) {
             const msg = e instanceof Error ? e.message : String(e);
-            setHata(msg);
-            setAnalizEdiliyor(false);
+            setYuklemeHatasi(msg);
         }
     };
 
@@ -203,10 +190,8 @@ export default function CeliskiSekmesi() {
     const temizle = () => {
         belgeler.forEach(b => belgeSil(b.belge_id));
         setBelgeler([]);
-        setSonuc(null);
-        setHata("");
-        setIlerleme("");
-        setSure(0);
+        setYuklemeHatasi("");
+        jobSifirla();
     };
 
     // ---------------------------------------------------------------------------
@@ -324,18 +309,18 @@ export default function CeliskiSekmesi() {
                             </button>
                             <button
                                 onClick={analizBaslat}
-                                disabled={analizediliyor}
+                                disabled={analizEdiliyor}
                                 style={{
-                                    background: analizediliyor ? "var(--surface-2)" : "var(--gold)",
-                                    color: analizediliyor ? "var(--silver)" : "#0d1820",
+                                    background: analizEdiliyor ? "var(--surface-2)" : "var(--gold)",
+                                    color: analizEdiliyor ? "var(--silver)" : "#0d1820",
                                     border: "none",
                                     borderRadius: 6,
                                     padding: "0.5rem 1.5rem",
                                     fontWeight: 600,
-                                    cursor: analizediliyor ? "default" : "pointer",
+                                    cursor: analizEdiliyor ? "default" : "pointer",
                                 }}
                             >
-                                {analizediliyor ? "Analiz ediliyor..." : `Çelişkileri Bul (${belgeler.length} belge)`}
+                                {analizEdiliyor ? "Analiz ediliyor..." : `Çelişkileri Bul (${belgeler.length} belge)`}
                             </button>
                         </div>
                     )}
@@ -356,10 +341,10 @@ export default function CeliskiSekmesi() {
             )}
 
             {/* ---- Yükleniyor ---- */}
-            {analizediliyor && (
+            {analizEdiliyor && (
                 <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
                     <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>🔍</div>
-                    <div>{ilerleme}</div>
+                    <div>{ilerleme || "Belgeler karşılaştırılıyor..."}</div>
                     <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>
                         DeepSeek R1 belgeleri karşılaştırıyor, Claude Sonnet raporu hazırlıyor...
                     </div>
