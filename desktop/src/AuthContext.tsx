@@ -44,7 +44,7 @@ async function storeDel(key: string): Promise<void> {
     }
 }
 
-export const API_BASE = "https://api.jussi.tr"; // dev: VPS'e bağlan (localhost yerine)
+export const API_BASE = import.meta.env.DEV ? "http://localhost:8080" : "https://api.jussi.tr";
 
 interface AuthContextType {
     token:           string | null;
