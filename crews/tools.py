@@ -5,9 +5,9 @@ Veritabanı ve embedding modeli tek seferinde yüklenir (singleton).
 """
 import os
 from pathlib import Path
-from typing import Any, Type
+from typing import Type
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field
 from crewai.tools import BaseTool
 
 # CHROMA_PATH env değişkeni ile override edilebilir — Windows'ta
@@ -76,37 +76,42 @@ class MevzuatAramaAraci(BaseTool):
         return "\n\n---\n\n".join(parcalar)
 
 
-class _SanitizedMCPTool(BaseTool):
-    """
-    MCP aracini sarer; LLM'in gonderdigi 'null' / 'NULL' string
-    degerlerini None'a donusturur boylece pydantic validation hatasi olmaz.
-    """
-    name: str = "sanitized_mcp"
-    description: str = ""
-    _ic_arac: Any = PrivateAttr(default=None)
-
-    def _run(self, **kwargs: Any) -> str:
-        temiz = {
-            k: v
-            for k, v in kwargs.items()
-            if v is not None and str(v).lower() != "null"
-        }
-        return self._ic_arac._run(**temiz)
-
-
 def sanitize_mcp_tools(araclar: list) -> list:
     """
-    yargi-mcp araclarini _SanitizedMCPTool ile sarar.
+    MCP araclarini guvenli hale getirir:
+    - LLM'in gonderdigi 'null'/'NULL' string degerlerini temizler
+    - Tum istisnalari yakalar — CrewAI event stack tasmasini engeller
+    - args_schema'yi degistirmez; LLM dogru arguman adlarini gormeye devam eder
+
+    Orijinal arac ornegi uzerinde run()'u patch eder (sarmalama yerine).
     yargilama.py / nihai.py'de agentlere vermeden once cagir.
     """
+
+    def _guvenli_run_factory(orijinal_run, arac_adi: str):
+        """Bound method'u sarar; null temizleme + istisna yakalama ekler."""
+        def _guvenli_run(**kwargs):
+            temiz = {
+                k: v
+                for k, v in kwargs.items()
+                if v is not None and str(v).strip().lower() not in ("null", "none", "")
+            }
+            try:
+                return orijinal_run(**temiz)
+            except Exception as hata:
+                print(f"[MCP Arac HATA — {arac_adi}] {hata}")
+                return (
+                    f"'{arac_adi}' araci su an kullanilamiyor ({type(hata).__name__}). "
+                    "MevzuatAramaAraci ile devam et."
+                )
+        return _guvenli_run
+
     sarili = []
     for arac in araclar:
-        wrapper = _SanitizedMCPTool(
-            name=arac.name,
-            description=arac.description,
-        )
-        wrapper._ic_arac = arac
-        sarili.append(wrapper)
+        # orijinal bound method'u yakala, sonra instance attribute olarak yaz
+        orijinal = arac._run
+        # object.__setattr__ Pydantic'in __setattr__ validasyonunu atlar
+        object.__setattr__(arac, "_run", _guvenli_run_factory(orijinal, arac.name))
+        sarili.append(arac)
     return sarili
 
 

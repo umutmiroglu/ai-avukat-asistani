@@ -295,6 +295,7 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
             """),
             verbose=True,
             allow_delegation=False,
+            max_iter=8,
             llm=llm_analiz,
             tools=[mevzuat_araci],
         )
@@ -459,7 +460,16 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
             process=Process.sequential,
             verbose=True,
         )
-        crew.kickoff(inputs={})
+        try:
+            crew.kickoff(inputs={})
+        except Exception as _crew_hata:
+            # CrewAI'nin StackDepthExceededError'u veya benzer dahili hataları;
+            # tamamlanan task çıktılarını yine de topla.
+            _hata_adi = type(_crew_hata).__name__
+            if "StackDepth" in _hata_adi or "stack depth" in str(_crew_hata).lower():
+                print(f"[Dilekce] CrewAI event stack tastu ({_hata_adi}), kismi cikti toplanıyor.")
+            else:
+                raise
 
         parcalar = []
         for task in [analiz_gorevi, dilekce_gorevi, strateji_gorevi]:

@@ -86,6 +86,7 @@ def calistir(
             """),
             verbose=True,
             allow_delegation=False,
+            max_iter=8,
             llm=llm_analiz,
             tools=tum_araclar,
         )
@@ -105,6 +106,7 @@ def calistir(
             """),
             verbose=True,
             allow_delegation=False,
+            max_iter=8,
             llm=llm_analiz,
             tools=tum_araclar,
         )
@@ -124,6 +126,7 @@ def calistir(
             """),
             verbose=True,
             allow_delegation=False,
+            max_iter=8,
             llm=llm_analiz,
             tools=tum_araclar,
         )
