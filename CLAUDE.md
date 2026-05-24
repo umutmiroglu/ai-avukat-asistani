@@ -135,18 +135,28 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 | **Chrome Ext Testler** | ✅ 30 Jest test (content.js + background.js) |
 | **ChromaDB RAG** | ✅ 10.266 parça — 8 hukuk dalı (TMK/TBK/TCK/İİK/TTK/HMK/Anayasa/İYUK) |
 | **hierarchy.yaml** | ✅ 8 dal (önceki: 2) — İş/Aile/Ceza/Borçlar/İcra/İdare/Usul eklendi |
-| **llm_analiz (Maverick)** | ⚠️ Together AI'da dedicated endpoint gerekiyor — serverless değil |
+| **Pipeline E2E** | ✅ is_hukuku → isse_iade davası başarıyla tamamlandı |
+| **llm_analiz** | ✅ Qwen3-235B-A22B-Instruct-2507-tput (serverless, 235B MoE) |
 
 ### Son Oturumda Tamamlananlar (2026-05-25)
 
-**RAG & Routing:**
+**Pipeline Hata Düzeltmeleri:**
+- ✅ `crews/tools.py` — `sanitize_mcp_tools`: sarmalama yerine `_run` instance patch; `args_schema` korunur (LLM doğru argüman adlarını görür), istisnalar yakalanır
+- ✅ `crews/yargilama.py` + `nihai.py` — `max_iter=8`; sonsuz araç-deneme döngüsü sınırlandırıldı
+- ✅ `crews/dilekce.py` — `crew.kickoff()` etrafına `StackDepthExceededError` yakalama; kısmi çıktı korunur
+- ✅ `crews/llms.py` — `llm_analiz` = Qwen3-235B-A22B-Instruct-2507-tput (Maverick dedicated → serverless geçişi)
+- ⚠️ `is_hukuku` RAG eksik — İş Kanunu 4857 PDF'i henüz yok; `mevzuat/is_hukuku/IK_4857.pdf` ekleyip `python veri_yukleyici.py` çalıştır
+
+**RAG & Routing (önceki oturum):**
 - ✅ `config/hierarchy.yaml` — 2 → 8 dal: `is_hukuku`, `aile_hukuku`, `ceza_hukuku`, `borclar_hukuku`, `icra_hukuku`, `idare_hukuku`, `usul_hukuku` eklendi
 - ✅ `mevzuat/` klasör yapısı — 9 PDF (TMK/TBK/TCK/İİK/TTK/HMK/Anayasa/İYUK/TKHK) dal alt-dizinlerine taşındı
 - ✅ ChromaDB 10.266 parça indekslendi — `C:/chroma_jussi` (ASCII path)
 - ✅ Windows HNSW fix: `veri_yukleyici.py`'e `load_dotenv()` erken çağrı + `CHROMA_PATH` env var
 - ✅ `crews/tools.py` — `CHROMA_YOLU` artık `CHROMA_PATH` env var'ından okunuyor
-- ⚠️ `llm_analiz` (Maverick) dedicated endpoint gerekiyor — `crews/llms.py` güncellenmeli
-- ⚠️ `is_hukuku` RAG eksik — İş Kanunu 4857 PDF'i henüz yok; `mevzuat/is_hukuku/IK_4857.pdf` ekleyip `python veri_yukleyici.py` çalıştır
+
+**CrewAI StackDepthExceededError — Kök Neden:**
+- `_handle_execution_error` → `execute_task` → `_handle_execution_error` sonsuz döngü (CrewAI bug)
+- Düzeltme: (1) araç hataları exception yerine string döndürür, (2) `max_iter=8` döngüyü keser, (3) `StackDepthExceededError` yakalanır kısmi çıktı korunur
 
 ### Son Oturumda Tamamlananlar (2026-05-24)
 
