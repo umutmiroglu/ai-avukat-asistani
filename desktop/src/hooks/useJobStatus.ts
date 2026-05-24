@@ -69,15 +69,17 @@ export function useJobStatus(
                 const sure = Math.round((Date.now() - t0) / 1000);
                 if (d.durum === "tamamlandi") {
                     dur();
+                    const sonucVal = d.sonuc ?? d.insight
+                        ?? (d.analiz !== undefined ? JSON.stringify(d.analiz) : "");
                     setState({
                         durum: "tamamlandi",
-                        sonuc: d.sonuc ?? d.insight ?? "",
+                        sonuc: sonucVal,
                         reasoning: d.reasoning ?? "",
                         hata: "",
                         adimlar: d.adimlar ?? [],
                         sure,
                     });
-                    onDoneRef.current?.(d.sonuc ?? d.insight ?? "", d.reasoning);
+                    onDoneRef.current?.(sonucVal, d.reasoning);
                 } else if (d.durum === "hata") {
                     dur();
                     setState(s => ({ ...s, durum: "hata", hata: d.hata ?? "Bilinmeyen hata.", sure }));
