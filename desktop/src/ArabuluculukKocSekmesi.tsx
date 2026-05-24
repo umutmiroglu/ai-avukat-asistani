@@ -7,8 +7,9 @@
  *   3. Strateji Raporu — Analiz özeti
  */
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = "https://api.jussi.tr";
 
@@ -62,31 +63,6 @@ function olasilikRengi(p: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Polling yardımcısı
-// ---------------------------------------------------------------------------
-
-async function pollJob(
-    endpointPath: string,
-    authH: Record<string, string>,
-    onDone: (data: Record<string, unknown>) => void,
-    onError: (msg: string) => void,
-) {
-    let deneme = 0;
-    const iv = setInterval(async () => {
-        deneme++;
-        try {
-            const r = await fetch(`${API}${endpointPath}`, { headers: authH });
-            if (!r.ok) { clearInterval(iv); onError(`HTTP ${r.status}`); return; }
-            const d = await r.json();
-            if (d.durum === "tamamlandi") { clearInterval(iv); onDone(d); return; }
-            if (d.durum === "hata") { clearInterval(iv); onError(d.hata || "Bilinmeyen hata"); return; }
-        } catch { /* devam */ }
-        if (deneme >= 120) { clearInterval(iv); onError("Zaman aşımı — 120s geçti."); }
-    }, 1000);
-    return iv;
-}
-
-// ---------------------------------------------------------------------------
 // Ana bileşen
 // ---------------------------------------------------------------------------
 
@@ -108,19 +84,56 @@ export default function ArabuluculukKocSekmesi() {
     // Analiz sonucu
     const [analizJobId, setAnalizJobId] = useState<string | null>(null);
     const [analiz, setAnaliz] = useState<BatnaAnaliz | null>(null);
-    const [analizYukleniyor, setAnalizYukleniyor] = useState(false);
 
     // Simülasyon
     const [teklifMiktar, setTeklifMiktar] = useState("");
-    const [simYukleniyor, setSimYukleniyor] = useState(false);
     const [turGecmisi, setTurGecmisi] = useState<TurKaydi[]>([]);
 
     // Hata
     const [hata, setHata] = useState("");
 
-    function authH(): Record<string, string> {
-        return token ? { Authorization: `Bearer ${token}` } : {};
-    }
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
+    // Analiz job hook
+    const analizJob = useJobStatus("/api/arb-koc/durum", {
+        interval: 1000,
+        maxAttempts: 120,
+        headers: authHeaders,
+        onDone: (sonuc) => {
+            try {
+                const parsed = JSON.parse(sonuc);
+                setAnaliz((parsed as BatnaAnaliz) || null);
+            } catch {
+                setHata("Analiz sonucu ayrıştırılamadı.");
+            }
+            setSekme("hazirlik");
+        },
+        onError: (msg) => { setHata(msg); },
+    });
+
+    // Simülasyon job hook
+    const simuleJob = useJobStatus("/api/arb-koc/sim-durum", {
+        interval: 1000,
+        maxAttempts: 120,
+        headers: authHeaders,
+        onDone: (sonuc) => {
+            try {
+                const parsed = JSON.parse(sonuc);
+                const simYanit = parsed as SimuleYanit;
+                setTurGecmisi(prev => [...prev, { teklif: parseFloat(teklifMiktar), simule: simYanit }]);
+                if (simYanit.karsi_teklif_miktar > 0) {
+                    const orta = (parseFloat(teklifMiktar) + simYanit.karsi_teklif_miktar) / 2;
+                    setTeklifMiktar(orta.toFixed(0));
+                }
+            } catch {
+                setHata("Simülasyon sonucu ayrıştırılamadı.");
+            }
+        },
+        onError: (msg) => { setHata(msg); },
+    });
+
+    const analizYukleniyor = analizJob.state.durum === "isleniyor";
+    const simYukleniyor = simuleJob.state.durum === "isleniyor";
 
     // ---------------------------------------------------------------------------
     // BATNA analizi başlat
@@ -133,13 +146,13 @@ export default function ArabuluculukKocSekmesi() {
         }
         setHata("");
         setAnaliz(null);
-        setAnalizYukleniyor(true);
+        analizJob.sifirla();
         setTurGecmisi([]);
 
         try {
             const r = await fetch(`${API}/api/arb-koc/analiz`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", ...authH() },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
                     dava_ozeti: davaOzeti,
                     musteri_talep: parseFloat(musteriTalep),
@@ -156,19 +169,9 @@ export default function ArabuluculukKocSekmesi() {
             if (teklifMiktar === "" && musteriTalep) {
                 setTeklifMiktar(musteriTalep);
             }
-            pollJob(
-                `/api/arb-koc/durum/${d.job_id}`,
-                authH(),
-                (data) => {
-                    setAnaliz((data.analiz as BatnaAnaliz) || null);
-                    setAnalizYukleniyor(false);
-                    setSekme("hazirlik"); // sonucu hazırlık sekmesinde göster
-                },
-                (msg) => { setHata(msg); setAnalizYukleniyor(false); },
-            );
+            analizJob.baslat(d.job_id);
         } catch (e: unknown) {
             setHata(e instanceof Error ? e.message : "Hata");
-            setAnalizYukleniyor(false);
         }
     }
 
@@ -182,14 +185,14 @@ export default function ArabuluculukKocSekmesi() {
             return;
         }
         setHata("");
-        setSimYukleniyor(true);
+        simuleJob.sifirla();
 
         const karsiTarafBatna = analiz?.batna?.deger || 0;
 
         try {
             const r = await fetch(`${API}/api/arb-koc/simule`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", ...authH() },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
                     analiz_job_id: analizJobId || "",
                     teklif_miktar: parseFloat(teklifMiktar),
@@ -200,25 +203,9 @@ export default function ArabuluculukKocSekmesi() {
             });
             if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || `HTTP ${r.status}`); }
             const d = await r.json();
-
-            pollJob(
-                `/api/arb-koc/sim-durum/${d.job_id}`,
-                authH(),
-                (data) => {
-                    const simYanit = data.simule as SimuleYanit;
-                    setTurGecmisi(prev => [...prev, { teklif: parseFloat(teklifMiktar), simule: simYanit }]);
-                    setSimYukleniyor(false);
-                    // Bir sonraki teklif için karşı teklifi öner
-                    if (simYanit.karsi_teklif_miktar > 0) {
-                        const orta = (parseFloat(teklifMiktar) + simYanit.karsi_teklif_miktar) / 2;
-                        setTeklifMiktar(orta.toFixed(0));
-                    }
-                },
-                (msg) => { setHata(msg); setSimYukleniyor(false); },
-            );
+            simuleJob.baslat(d.job_id);
         } catch (e: unknown) {
             setHata(e instanceof Error ? e.message : "Hata");
-            setSimYukleniyor(false);
         }
     }
 
