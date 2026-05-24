@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -119,11 +120,13 @@ export default function KazanmaSekmesi() {
 
     // Pipeline
     const [yukleniyor,  setYukleniyor]  = useState(false);
-    const [jobId,       setJobId]       = useState<string | null>(null);
-    const [adimlar,     setAdimlar]     = useState<string[]>([]);
     const [analiz,      setAnaliz]      = useState<KazanmaAnaliz | null>(null);
-    const [hata,        setHata]        = useState<string | null>(null);
     const [kaydedildi,  setKaydedildi]  = useState(false);
+
+    const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/kazanma/sonuc",
+        { interval: 2000, headers: { Authorization: `Bearer ${token}` } }
+    );
 
     // Geçmiş
     const [gecmis,      setGecmis]      = useState<TahminKayit[]>([]);
@@ -139,34 +142,22 @@ export default function KazanmaSekmesi() {
         if (aktifSekme === "gecmis") gecmisYukle();
     }, [aktifSekme]);
 
-    // Polling
+    // jobState değiştiğinde analiz ve hata güncelle
     useEffect(() => {
-        if (!jobId || analiz) return;
-        const interval = setInterval(async () => {
+        if (jobState.durum === "tamamlandi" && jobState.sonuc) {
             try {
-                const res = await fetch(`${API_BASE}/api/kazanma/sonuc/${jobId}`, {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const veri = await res.json();
-                if (veri.adimlar) setAdimlar(veri.adimlar);
-                if (veri.durum === "tamamlandi" && veri.analiz) {
-                    setAnaliz(veri.analiz);
-                    setYukleniyor(false);
-                    clearInterval(interval);
-                } else if (veri.durum === "hata") {
-                    setHata(veri.hata || "Bilinmeyen hata.");
-                    setYukleniyor(false);
-                    clearInterval(interval);
-                }
-            } catch { /* ağ hatası — tekrar dene */ }
-        }, 2000);
-        return () => clearInterval(interval);
-    }, [jobId, analiz]);
+                setAnaliz(JSON.parse(jobState.sonuc) as KazanmaAnaliz);
+            } catch { /* parse hatası — ham sonuç gösterilemez */ }
+            setYukleniyor(false);
+        } else if (jobState.durum === "hata") {
+            setYukleniyor(false);
+        }
+    }, [jobState.durum, jobState.sonuc]);
 
     async function analizBaslat() {
         if (!davaOzeti.trim() || yukleniyor) return;
-        setYukleniyor(true); setHata(null); setAnaliz(null);
-        setJobId(null); setAdimlar([]); setKaydedildi(false);
+        setYukleniyor(true); setAnaliz(null); setKaydedildi(false);
+        jobSifirla();
         try {
             const res = await fetch(`${API_BASE}/api/kazanma/analiz`, {
                 method:  "POST",
@@ -175,9 +166,10 @@ export default function KazanmaSekmesi() {
             });
             if (!res.ok) throw new Error((await res.json()).detail ?? "Başlatılamadı.");
             const { job_id } = await res.json();
-            setJobId(job_id);
+            jobBaslat(job_id);
         } catch (e) {
-            setHata(e instanceof Error ? e.message : "Hata."); setYukleniyor(false);
+            jobSifirla();
+            setYukleniyor(false);
         }
     }
 
@@ -281,7 +273,7 @@ export default function KazanmaSekmesi() {
                                 style={{ ...INP, resize: "vertical" }}
                             />
                         </div>
-                        {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+                        {jobState.hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{jobState.hata}</p>}
                         <button
                             onClick={analizBaslat}
                             disabled={yukleniyor || davaOzeti.trim().length < 30}
@@ -298,11 +290,11 @@ export default function KazanmaSekmesi() {
                     </div>
 
                     {/* İlerleme */}
-                    {yukleniyor && adimlar.length > 0 && (
+                    {yukleniyor && jobState.adimlar.length > 0 && (
                         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
-                            {adimlar.map((a, i) => (
+                            {jobState.adimlar.map((a, i) => (
                                 <p key={i} style={{ fontSize: "0.78rem", color: "var(--muted)", lineHeight: 1.6 }}>
-                                    {i === adimlar.length - 1 ? "▶ " : "✓ "}{a}
+                                    {i === jobState.adimlar.length - 1 ? "▶ " : "✓ "}{a}
                                 </p>
                             ))}
                         </div>

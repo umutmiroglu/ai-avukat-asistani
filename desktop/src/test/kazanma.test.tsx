@@ -64,7 +64,10 @@ describe("KazanmaSekmesi", () => {
 
     it("Analiz ve Geçmiş sekme butonları mevcut", () => {
         renderKazanma();
-        expect(screen.getByRole("button", { name: /analiz/i })).toBeInTheDocument();
+        // "🎯 Analiz" sekme butonu — tam eşleşme ile (diğer "Analiz" içeren butonlarla çakışmaz)
+        const analizSekme = screen.getAllByRole("button", { name: /analiz/i })
+            .find(btn => btn.textContent?.trim() === "🎯 Analiz");
+        expect(analizSekme).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /geçmiş/i })).toBeInTheDocument();
     });
 
