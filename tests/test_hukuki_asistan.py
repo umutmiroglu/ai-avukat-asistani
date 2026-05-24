@@ -181,7 +181,10 @@ def _api_client():
 
 def test_saglik_endpoint():
     client = _api_client()
-    r = client.get("/saglik")
+    # ChromaDB'yi mock'la — Windows'ta non-ASCII path Rust backend'de PanicException atar
+    with patch("moduller.hukuki_asistan.api_asistan.chromadb.PersistentClient") as mock_chroma:
+        mock_chroma.return_value.get_collection.return_value.count.return_value = 0
+        r = client.get("/saglik")
     assert r.status_code == 200
     data = r.json()
     assert data["durum"] == "ok"
