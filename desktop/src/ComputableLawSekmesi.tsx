@@ -7,7 +7,7 @@
  *   evaluate — seçili ağaçta davayı adım adım değerlendir
  */
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
     ReactFlow,
     Background,
@@ -24,6 +24,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = import.meta.env.VITE_API_BASE ?? "https://api.jussi.tr";
 
@@ -261,11 +262,18 @@ export default function ComputableLawSekmesi() {
     const [kanun, setKanun]           = useState("TBK");
     const [maddeNo, setMaddeNo]       = useState("");
     const [agacAd, setAgacAd]         = useState("");
-    const [yukleniyor, setYukleniyor] = useState(false);
     const [hata, setHata]             = useState("");
     const [jobId, setJobId]           = useState("");
     const [agac, setAgac]             = useState<KararAgaci | null>(null);
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/computable-law/sonuc",
+        {
+            headers: { Authorization: `Bearer ${token}` },
+            onError: (err) => setHata(err),
+        }
+    );
+    const yukleniyor = jobState.durum === "isleniyor";
 
     // Library state
     const [agaclar, setAgaclar]                 = useState<AgacOzet[]>([]);
@@ -280,13 +288,21 @@ export default function ComputableLawSekmesi() {
 
     const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 
-    // Cleanup poller
-    useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+    /* -- Tamamlandığında agac'ı sonuç endpoint'inden çek -- */
+    useEffect(() => {
+        if (jobState.durum !== "tamamlandi" || !jobId) return;
+        // useJobStatus agac alanını parse etmez; tamamlanınca bir kez daha fetch yapıyoruz
+        fetch(`${API}/api/computable-law/sonuc/${jobId}`, { headers: { Authorization: `Bearer ${token}` } })
+            .then(r => r.json())
+            .then(d => { if (d.agac) setAgac(d.agac); })
+            .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [jobState.durum, jobId]);
 
     /* -- Studio: analiz başlat -- */
     async function analizBaslat() {
         if (maddeMetni.trim().length < 20) { setHata("Kanun maddesi en az 20 karakter olmalı."); return; }
-        setHata(""); setYukleniyor(true); setAgac(null); setJobId("");
+        setHata(""); setAgac(null); jobSifirla();
 
         try {
             const res = await fetch(`${API}/api/computable-law/madde-analiz`, {
@@ -297,23 +313,8 @@ export default function ComputableLawSekmesi() {
             if (!res.ok) throw new Error(await res.text());
             const data = await res.json();
             setJobId(data.job_id);
-
-            // Poll
-            pollRef.current = setInterval(async () => {
-                const r = await fetch(`${API}/api/computable-law/sonuc/${data.job_id}`, { headers });
-                const d = await r.json();
-                if (d.durum === "tamamlandi") {
-                    clearInterval(pollRef.current!);
-                    setYukleniyor(false);
-                    setAgac(d.agac);
-                } else if (d.durum === "hata") {
-                    clearInterval(pollRef.current!);
-                    setYukleniyor(false);
-                    setHata(d.hata || "Bilinmeyen hata");
-                }
-            }, 2000);
+            jobBaslat(data.job_id);
         } catch (e: any) {
-            setYukleniyor(false);
             setHata(e.message);
         }
     }
