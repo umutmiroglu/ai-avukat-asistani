@@ -7,8 +7,9 @@
  *   calistir — parametre formu + sonuç
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 // ---------------------------------------------------------------------------
 // Tipler
@@ -61,10 +62,25 @@ export default function SkillsSekmesi() {
 
     // Çalıştırma state
     const [calistirParams, setCalistirParams] = useState<Record<string, string>>({});
-    const [calistirDurum, setCalistirDurum] = useState<"bos" | "yukleniyor" | "tamamlandi" | "hata">("bos");
-    const [calistirSonuc, setCalistirSonuc] = useState("");
+    // Şablon/kural tipi için anında dönen sonuç (hook kullanılmaz)
+    const [anlikSonuc, setAnlikSonuc] = useState<{ durum: "tamamlandi" | "hata"; sonuc: string } | null>(null);
 
-    const headers = { Authorization: `Bearer ${token}` };
+    const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
+
+    const {
+        state: skillJobState,
+        baslat: skillJobBaslat,
+        sifirla: skillJobSifirla,
+    } = useJobStatus("/api/skills/calistir", { headers });
+
+    // Map hook state → local display state
+    // Anlık sonuç varsa (template/kural) o öncelikli; yoksa hook state kullanılır
+    const calistirDurum: "bos" | "yukleniyor" | "tamamlandi" | "hata" = anlikSonuc
+        ? anlikSonuc.durum
+        : skillJobState.durum === "isleniyor" ? "yukleniyor" : skillJobState.durum;
+    const calistirSonuc = anlikSonuc
+        ? anlikSonuc.sonuc
+        : skillJobState.durum === "hata" ? skillJobState.hata : skillJobState.sonuc;
 
     const yukle = useCallback(async () => {
         try {
@@ -168,61 +184,43 @@ export default function SkillsSekmesi() {
         const init: Record<string, string> = {};
         s.parametreler.forEach((p) => (init[p] = ""));
         setCalistirParams(init);
-        setCalistirDurum("bos"); setCalistirSonuc("");
+        skillJobSifirla();
+        setAnlikSonuc(null);
         setGorunum("calistir");
     }
 
     async function calistir() {
         if (!secili) return;
-        setCalistirDurum("yukleniyor"); setCalistirSonuc("");
+        skillJobSifirla();
+        setAnlikSonuc(null);
 
-        const r = await fetch(`${API_BASE}/api/skills/${secili.id}/calistir`, {
-            method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ parametreler: calistirParams }),
-        });
+        let r: Response;
+        try {
+            r = await fetch(`${API_BASE}/api/skills/${secili.id}/calistir`, {
+                method: "POST",
+                headers: { ...headers, "Content-Type": "application/json" },
+                body: JSON.stringify({ parametreler: calistirParams }),
+            });
+        } catch {
+            setAnlikSonuc({ durum: "hata", sonuc: "Ağ hatası." });
+            return;
+        }
+
         if (!r.ok) {
             const e = await r.json();
-            setCalistirSonuc(e.detail || "Hata oluştu.");
-            setCalistirDurum("hata");
+            setAnlikSonuc({ durum: "hata", sonuc: e.detail || "Hata oluştu." });
             return;
         }
         const d = await r.json();
 
         // Template / kural — anında sonuç
         if (d.tip !== "prompt") {
-            setCalistirSonuc(d.output || "");
-            setCalistirDurum("tamamlandi");
+            setAnlikSonuc({ durum: "tamamlandi", sonuc: d.output || "" });
             return;
         }
 
-        // Prompt — poll et
-        const jobId = d.job_id;
-        let deneme = 0;
-        const iv = setInterval(async () => {
-            deneme++;
-            if (deneme > 120) {
-                clearInterval(iv);
-                setCalistirDurum("hata");
-                setCalistirSonuc("Zaman aşımı — 120 saniyede tamamlanamadı.");
-                return;
-            }
-            try {
-                const sr = await fetch(`${API_BASE}/api/skills/calistir/${jobId}`, { headers });
-                const sd = await sr.json();
-                if (sd.durum === "tamamlandi") {
-                    clearInterval(iv);
-                    setCalistirSonuc(sd.output || "");
-                    setCalistirDurum("tamamlandi");
-                } else if (sd.durum === "hata") {
-                    clearInterval(iv);
-                    setCalistirDurum("hata");
-                    setCalistirSonuc(sd.hata || "Bilinmeyen hata.");
-                }
-            } catch {
-                // ağ hatası — devam et
-            }
-        }, 1000);
+        // Prompt — useJobStatus hook ile poll et
+        skillJobBaslat(d.job_id);
     }
 
     // ---------------------------------------------------------------------------
