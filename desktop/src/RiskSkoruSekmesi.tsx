@@ -4,12 +4,13 @@
  * Akış:
  *   1. Kullanıcı PDF/DOCX yükler veya metin yapıştırır
  *   2. POST /api/risk-skoru/analiz → job_id alır
- *   3. Polling: GET /api/risk-skoru/durum/{job_id}
+ *   3. Polling: useJobStatus hook — GET /api/risk-skoru/durum/{job_id}
  *   4. Sonuç: Renk kodlu madde listesi + genel skor + düzeltme
  */
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = "https://api.jussi.tr";
 
@@ -35,11 +36,8 @@ interface RiskAnaliz {
 }
 
 interface DurumCevap {
-    job_id: string;
-    durum: "baslatildi" | "isleniyor" | "tamamlandi" | "hata";
     analiz: RiskAnaliz | null;
     risk_skoru: number | null;
-    hata: string;
     duration_total: number;
 }
 
@@ -70,21 +68,50 @@ export default function RiskSkoruSekmesi() {
     const [metin, setMetin] = useState("");
     const [dosyaAdi, setDosyaAdi] = useState("");
     const [dosya, setDosya] = useState<File | null>(null);
-    const [yukleniyor, setYukleniyor] = useState(false);
-    const [ilerleme, setIlerleme] = useState("");
     const [sonuc, setSonuc] = useState<DurumCevap | null>(null);
-    const [hata, setHata] = useState("");
 
     // Düzelt paneli
     const [duzeltMadde, setDuzeltMadde] = useState<RiskMadde | null>(null);
     const [duzeltSonuc, setDuzeltSonuc] = useState("");
     const [duzeltYukleniyor, setDuzeltYukleniyor] = useState(false);
 
-    const authH = (): Record<string, string> => {
-        const h: Record<string, string> = {};
-        if (token) h["Authorization"] = `Bearer ${token}`;
-        return h;
-    };
+    const authHeaders: Record<string, string> = token
+        ? { Authorization: `Bearer ${token}` }
+        : {};
+
+    const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/risk-skoru/durum",
+        {
+            interval: 1000,
+            maxAttempts: 120,
+            headers: authHeaders,
+            onDone: (sonucStr) => {
+                try {
+                    const analiz: RiskAnaliz = JSON.parse(sonucStr);
+                    const risk_skoru = analiz.genel_skor ?? null;
+                    setSonuc({ analiz, risk_skoru, duration_total: jobState.sure });
+                } catch {
+                    // JSON parse başarısız — analiz yok
+                }
+            },
+        }
+    );
+
+    // duration_total'ı hook'un sure değeriyle senkronize tut
+    useEffect(() => {
+        if (jobState.durum === "tamamlandi" && sonuc) {
+            setSonuc(prev => prev ? { ...prev, duration_total: jobState.sure } : prev);
+        }
+    }, [jobState.sure, jobState.durum]);
+
+    const yukleniyor = jobState.durum === "isleniyor";
+    const hata = jobState.hata;
+
+    const ilerlemeMetni = yukleniyor
+        ? "Sözleşme maddeleri inceleniyor..."
+        : "";
+
+    const authH = (): Record<string, string> => authHeaders;
 
     // --- Dosya seç ---
     const dosyaSec = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,7 +121,7 @@ export default function RiskSkoruSekmesi() {
         setDosyaAdi(f.name);
         setMetin("");
         setSonuc(null);
-        setHata("");
+        jobSifirla();
     };
 
     const bırakıldı = useCallback((e: React.DragEvent) => {
@@ -105,57 +132,19 @@ export default function RiskSkoruSekmesi() {
         setDosyaAdi(f.name);
         setMetin("");
         setSonuc(null);
-        setHata("");
-    }, []);
-
-    // --- Polling ---
-    const pollDurum = async (jobId: string) => {
-        const MAX_DENEME = 120; // 2 dakika (her 1s)
-        for (let i = 0; i < MAX_DENEME; i++) {
-            await new Promise(r => setTimeout(r, 1000));
-            try {
-                const res = await fetch(`${API}/api/risk-skoru/durum/${jobId}`, {
-                    headers: authH(),
-                });
-                if (!res.ok) continue;
-                const data: DurumCevap = await res.json();
-
-                if (data.durum === "tamamlandi") {
-                    setSonuc(data);
-                    setYukleniyor(false);
-                    setIlerleme("");
-                    return;
-                }
-                if (data.durum === "hata") {
-                    setHata(data.hata || "Analiz başarısız oldu.");
-                    setYukleniyor(false);
-                    return;
-                }
-                if (i % 5 === 0) {
-                    setIlerleme(
-                        data.durum === "isleniyor"
-                            ? `Sözleşme maddeleri inceleniyor... (~${90 - i}s)`
-                            : "Başlatılıyor..."
-                    );
-                }
-            } catch {
-                // Geçici bağlantı hatası — tekrar dene
-            }
-        }
-        setHata("Zaman aşımı. Lütfen tekrar deneyin.");
-        setYukleniyor(false);
-    };
+        jobSifirla();
+    }, [jobSifirla]);
 
     // --- Analiz başlat ---
+    const [submitHata, setSubmitHata] = useState("");
     const analizBaslat = async () => {
         if (!metin.trim() && !dosya) {
-            setHata("Lütfen sözleşme metni girin veya dosya yükleyin.");
+            setSubmitHata("Lütfen sözleşme metni girin veya dosya yükleyin.");
             return;
         }
-        setYukleniyor(true);
-        setHata("");
+        setSubmitHata("");
         setSonuc(null);
-        setIlerleme("Sözleşme gönderiliyor...");
+        jobSifirla();
 
         const formData = new FormData();
         if (dosya) {
@@ -175,12 +164,10 @@ export default function RiskSkoruSekmesi() {
                 throw new Error(err.detail || `HTTP ${res.status}`);
             }
             const { job_id } = await res.json();
-            setIlerleme("Analiz başlatıldı, sonuç bekleniyor...");
-            await pollDurum(job_id);
+            jobBaslat(job_id);
         } catch (e: unknown) {
             const msg = e instanceof Error ? e.message : String(e);
-            setHata(msg);
-            setYukleniyor(false);
+            setSubmitHata(msg);
         }
     };
 
@@ -216,9 +203,10 @@ export default function RiskSkoruSekmesi() {
         setDosya(null);
         setDosyaAdi("");
         setSonuc(null);
-        setHata("");
+        setSubmitHata("");
         setDuzeltMadde(null);
         setDuzeltSonuc("");
+        jobSifirla();
         if (fileRef.current) fileRef.current.value = "";
     };
 
@@ -337,9 +325,9 @@ export default function RiskSkoruSekmesi() {
             )}
 
             {/* ---- Hata ---- */}
-            {hata && (
+            {(submitHata || hata) && (
                 <div style={{ background: "#2a1515", border: "1px solid #e05252", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "#e05252" }}>
-                    {hata}
+                    {submitHata || hata}
                 </div>
             )}
 
@@ -347,7 +335,7 @@ export default function RiskSkoruSekmesi() {
             {yukleniyor && (
                 <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
                     <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>⏳</div>
-                    <div>{ilerleme}</div>
+                    <div>{ilerlemeMetni}</div>
                     <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>DeepSeek R1 maddeleri inceliyor, Claude Sonnet raporu hazırlıyor...</div>
                 </div>
             )}
