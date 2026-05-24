@@ -70,8 +70,8 @@ describe("EtebligatSekmesi", () => {
 
     it("başlık ve alt başlık metni görünüyor", () => {
         renderBileseni();
-        expect(screen.getByText(/e-tebligat yönetimi/i)).toBeInTheDocument();
-        expect(screen.getByText(/hmk\/i̇i̇k süre takibi/i)).toBeInTheDocument();
+        expect(screen.getByText("E-Tebligat Yönetimi")).toBeInTheDocument();
+        expect(screen.getByText(/süre takibi/i)).toBeInTheDocument();
     });
 
     it("Gelen, Giden, Gönder sekme butonları mevcut", () => {

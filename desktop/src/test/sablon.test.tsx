@@ -77,9 +77,9 @@ describe("SablonSekmesi", () => {
 
     it("şablon kartları listeleniyor (İhtarname, Kira Sözleşmesi, NDA)", () => {
         renderSablon();
-        expect(screen.getByText(/İhtarname/i)).toBeInTheDocument();
-        expect(screen.getByText(/Kira Sözleşmesi/i)).toBeInTheDocument();
-        expect(screen.getByText(/Gizlilik \(NDA\)/i)).toBeInTheDocument();
+        expect(screen.getByText("İhtarname")).toBeInTheDocument();
+        expect(screen.getByText("Kira Sözleşmesi")).toBeInTheDocument();
+        expect(screen.getByText("Gizlilik (NDA)")).toBeInTheDocument();
     });
 
     it("şablon seçim açıklaması ekranda görünüyor", () => {
