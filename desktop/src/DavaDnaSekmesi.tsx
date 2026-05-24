@@ -16,6 +16,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = "https://api.jussi.tr";
 
@@ -128,7 +129,6 @@ export default function DavaDnaSekmesi() {
     // Analiz durumu
     const [analizediliyor, setAnalizEdiliyor] = useState(false);
     const [ilerleme, setIlerleme] = useState("");
-    const [sure, setSure] = useState(0);
 
     // Sonuç
     const [dna, setDna] = useState<DavaDna | null>(null);
@@ -140,8 +140,7 @@ export default function DavaDnaSekmesi() {
 
     const [hata, setHata] = useState("");
     const fileRef = useRef<HTMLInputElement>(null);
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-    const sureRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const jobIdRef = useRef<string>("");
 
     const authH = useCallback((): Record<string, string> => {
         const h: Record<string, string> = {};
@@ -149,12 +148,10 @@ export default function DavaDnaSekmesi() {
         return h;
     }, [token]);
 
-    useEffect(() => {
-        return () => {
-            if (pollRef.current) clearInterval(pollRef.current);
-            if (sureRef.current) clearInterval(sureRef.current);
-        };
-    }, []);
+    const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/dava-dna/durum",
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
 
     // Kayıtlı DNA'ları yükle
     const kayitliYukle = useCallback(async () => {
@@ -167,6 +164,33 @@ export default function DavaDnaSekmesi() {
     }, [authH]);
 
     useEffect(() => { kayitliYukle(); }, [kayitliYukle]);
+
+    // Job tamamlandığında ya da hata olduğunda çalışır
+    useEffect(() => {
+        if (jobState.durum === "tamamlandi") {
+            // Durum endpoint'inden DNA verisini çek
+            const jid = jobIdRef.current;
+            if (!jid) return;
+            fetch(`${API}/api/dava-dna/durum/${jid}`, { headers: authH() })
+                .then(r => r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`))
+                .then(d => {
+                    if (d.dna) setDna(d.dna);
+                    setAnalizEdiliyor(false);
+                    setIlerleme("");
+                    kayitliYukle();
+                })
+                .catch(() => {
+                    setAnalizEdiliyor(false);
+                    setIlerleme("");
+                    kayitliYukle();
+                });
+        } else if (jobState.durum === "hata") {
+            setHata("Analiz başarısız: " + (jobState.hata || "Bilinmeyen hata."));
+            setAnalizEdiliyor(false);
+        } else if (jobState.durum === "isleniyor") {
+            setIlerleme("DNA çıkarımı yapılıyor...");
+        }
+    }, [jobState.durum, jobState.hata, authH, kayitliYukle]);
 
     // Belge yükle
     const belgeYukle = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -209,11 +233,8 @@ export default function DavaDnaSekmesi() {
         setAnalizEdiliyor(true);
         setHata("");
         setDna(null);
-        setSure(0);
+        jobSifirla();
         setIlerleme("Belgeler analiz ediliyor...");
-
-        let gecisSure = 0;
-        sureRef.current = setInterval(() => setSure(s => { gecisSure = s + 1; return gecisSure; }), 1000);
 
         try {
             const res = await fetch(`${API}/api/dava-dna/olustur`, {
@@ -228,35 +249,10 @@ export default function DavaDnaSekmesi() {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const { job_id } = await res.json();
 
-            // Poll
-            pollRef.current = setInterval(async () => {
-                try {
-                    const r2 = await fetch(`${API}/api/dava-dna/durum/${job_id}`, {
-                        headers: authH(),
-                    });
-                    if (!r2.ok) return;
-                    const d = await r2.json();
-
-                    if (d.durum === "tamamlandi" && d.dna) {
-                        if (pollRef.current) clearInterval(pollRef.current);
-                        if (sureRef.current) clearInterval(sureRef.current);
-                        setDna(d.dna);
-                        setAnalizEdiliyor(false);
-                        setIlerleme("");
-                        kayitliYukle();
-                    } else if (d.durum === "hata") {
-                        if (pollRef.current) clearInterval(pollRef.current);
-                        if (sureRef.current) clearInterval(sureRef.current);
-                        setHata("Analiz başarısız: " + (d.hata || "Bilinmeyen hata."));
-                        setAnalizEdiliyor(false);
-                    } else if (d.durum === "isleniyor") {
-                        setIlerleme("DNA çıkarımı yapılıyor...");
-                    }
-                } catch { /* sessiz */ }
-            }, 3000);
+            jobIdRef.current = job_id;
+            jobBaslat(job_id);
 
         } catch (e: unknown) {
-            if (sureRef.current) clearInterval(sureRef.current);
             setHata(e instanceof Error ? e.message : "Bilinmeyen hata.");
             setAnalizEdiliyor(false);
         }
@@ -748,7 +744,7 @@ export default function DavaDnaSekmesi() {
                                 fontWeight: 600,
                             }}
                         >
-                            {analizediliyor ? `⏳ ${ilerleme} (${sure}s)` : "🧬 DNA Haritası Çıkar"}
+                            {analizediliyor ? `⏳ ${ilerleme} (${jobState.sure}s)` : "🧬 DNA Haritası Çıkar"}
                         </button>
                     </div>
                 )}
