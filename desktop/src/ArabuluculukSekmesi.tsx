@@ -1,25 +1,30 @@
 // desktop/src/ArabuluculukSekmesi.tsx
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 type Bolum = "basvuru" | "strateji" | "tutanak";
 
 export default function ArabuluculukSekmesi() {
     const { token } = useAuth();
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/arabuluculuk",
+        {
+            interval: 3000,
+            headers: { Authorization: `Bearer ${token}` },
+        }
+    );
 
-    useEffect(() => () => {
-        if (pollRef.current) clearInterval(pollRef.current);
-    }, []);
     const [taraf1, setTaraf1] = useState("");
     const [taraf2, setTaraf2] = useState("");
     const [anlasmazlik, setAnlasmazlik] = useState("");
     const [dal, setDal] = useState("ticaret");
-    const [yukleniyor, setYukleniyor] = useState(false);
-    const [adim, setAdim] = useState("");
-    const [sonuc, setSonuc] = useState<string | null>(null);
     const [aktifBolum, setAktifBolum] = useState<Bolum>("basvuru");
-    const [hata, setHata] = useState<string | null>(null);
+    const [formHata, setFormHata] = useState<string | null>(null);
+
+    const yukleniyor = jobState.durum === "isleniyor";
+    const sonuc = jobState.durum === "tamamlandi" ? jobState.sonuc : null;
+    const hata = jobState.durum === "hata" ? jobState.hata : null;
 
     const bolumler = sonuc ? sonuc.split("\n\n---\n\n") : [];
     const bolumSirasi: Bolum[] = ["basvuru", "strateji", "tutanak"];
@@ -31,13 +36,11 @@ export default function ArabuluculukSekmesi() {
 
     async function gonder() {
         if (!taraf1.trim() || !anlasmazlik.trim()) {
-            setHata("Taraf 1 ve anlaşmazlık alanları zorunludur.");
+            setFormHata("Taraf 1 ve anlaşmazlık alanları zorunludur.");
             return;
         }
-        setHata(null);
-        setYukleniyor(true);
-        setSonuc(null);
-        setAdim("Başlatılıyor...");
+        setFormHata(null);
+        jobSifirla();
 
         try {
             const r = await fetch(`${API_BASE}/api/arabuluculuk`, {
@@ -53,34 +56,9 @@ export default function ArabuluculukSekmesi() {
                 throw new Error(err.hata || "Sunucu hatası");
             }
             const { job_id } = await r.json();
-
-            pollRef.current = setInterval(async () => {
-                try {
-                    const durum = await fetch(`${API_BASE}/api/arabuluculuk/${job_id}`, {
-                        headers: { Authorization: `Bearer ${token}` },
-                    }).then((d) => d.json());
-
-                    if (durum.durum === "tamamlandi") {
-                        clearInterval(pollRef.current!);
-                        pollRef.current = null;
-                        setSonuc(durum.sonuc);
-                        setYukleniyor(false);
-                        setAdim("");
-                    } else if (durum.durum === "hata") {
-                        clearInterval(pollRef.current!);
-                        pollRef.current = null;
-                        setHata(durum.hata || "İşlem başarısız.");
-                        setYukleniyor(false);
-                    } else {
-                        setAdim("İşleniyor...");
-                    }
-                } catch {
-                    // geçici polling hatası — devam et
-                }
-            }, 3000);
+            jobBaslat(job_id);
         } catch (e: unknown) {
-            setHata(e instanceof Error ? e.message : "Bağlantı hatası.");
-            setYukleniyor(false);
+            setFormHata(e instanceof Error ? e.message : "Bağlantı hatası.");
         }
     }
 
@@ -140,14 +118,18 @@ export default function ArabuluculukSekmesi() {
                     />
                 </div>
 
-                {hata && <p className="text-red-400 text-sm">{hata}</p>}
+                {(formHata || hata) && (
+                    <p className="text-red-400 text-sm">{formHata ?? hata}</p>
+                )}
 
                 <button
                     onClick={gonder}
                     disabled={yukleniyor}
                     className="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
                 >
-                    {yukleniyor ? adim || "İşleniyor..." : "Arabuluculuk Dossieri Oluştur"}
+                    {yukleniyor
+                        ? jobState.adimlar.at(-1) ?? "İşleniyor..."
+                        : "Arabuluculuk Dossieri Oluştur"}
                 </button>
             </div>
 
