@@ -9,8 +9,9 @@
  *   5. Yeni argüman ekle (çok turlu) → session üzerinden devam
  */
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = "https://api.jussi.tr";
 
@@ -73,11 +74,9 @@ export default function AdversarialSekmesi() {
     const [mod, setMod] = useState<Mod>("karsi_taraf");
 
     // Simülasyon durumu
-    const [jobId, setJobId] = useState<string | null>(null);
     const [sessionId, setSessionId] = useState<string | null>(null);
-    const [yukleniyor, setYukleniyor] = useState(false);
-    const [hata, setHata] = useState("");
     const [analiz, setAnaliz] = useState<AdversarialAnaliz | null>(null);
+    const [formHata, setFormHata] = useState("");
 
     // Yeni argüman (çok turlu)
     const [yeniArguman, setYeniArguman] = useState("");
@@ -87,66 +86,48 @@ export default function AdversarialSekmesi() {
     // Genişletilmiş itiraz
     const [acikItiraz, setAcikItiraz] = useState<number | null>(null);
 
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
-    function authH(): Record<string, string> {
-        return token ? { Authorization: `Bearer ${token}` } : {};
-    }
-
-    function durdurPoll() {
-        if (pollRef.current) {
-            clearInterval(pollRef.current);
-            pollRef.current = null;
+    const { state, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
+        "/api/adversarial/durum",
+        {
+            headers: authHeaders,
+            onDone: (sonuc) => {
+                setTurYukleniyor(false);
+                try {
+                    const parsed = JSON.parse(sonuc);
+                    if (parsed && parsed.analiz) {
+                        setAnaliz(parsed.analiz);
+                    } else if (parsed && parsed.itirazlar !== undefined) {
+                        setAnaliz(parsed as AdversarialAnaliz);
+                    }
+                } catch {
+                    // sonuc düz string ise analiz parse edilemiyor — hata olarak göster
+                }
+            },
+            onError: () => {
+                setTurYukleniyor(false);
+            },
         }
-    }
+    );
 
-    async function durumSorgula(jid: string): Promise<boolean> {
-        try {
-            const r = await fetch(`${API}/api/adversarial/durum/${jid}`, {
-                headers: authH(),
-            });
-            if (!r.ok) return false;
-            const d = await r.json();
-            if (d.durum === "tamamlandi" && d.analiz) {
-                setAnaliz(d.analiz);
-                setYukleniyor(false);
-                setTurYukleniyor(false);
-                return true;
-            }
-            if (d.durum === "hata") {
-                setHata(d.hata || "Bilinmeyen hata");
-                setYukleniyor(false);
-                setTurYukleniyor(false);
-                return true;
-            }
-        } catch { /* devam */ }
-        return false;
-    }
-
-    function baslat(jid: string) {
-        let deneme = 0;
-        pollRef.current = setInterval(async () => {
-            deneme++;
-            const bitti = await durumSorgula(jid);
-            if (bitti || deneme >= 120) durdurPoll();
-        }, 1000);
-    }
+    const yukleniyor = state.durum === "isleniyor" && !turYukleniyor;
+    const bekliyor = state.durum === "isleniyor" || turYukleniyor;
 
     async function simulasyonBaslat() {
         if (!davaOzeti.trim() || !argumanlar.trim()) {
-            setHata("Dava özeti ve argümanlar zorunludur.");
+            setFormHata("Dava özeti ve argümanlar zorunludur.");
             return;
         }
-        setHata("");
+        setFormHata("");
         setAnaliz(null);
-        setYukleniyor(true);
         setTurNo(1);
-        durdurPoll();
+        jobSifirla();
 
         try {
             const r = await fetch(`${API}/api/adversarial/baslat`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", ...authH() },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({
                     dava_ozeti: davaOzeti,
                     argumanlar,
@@ -159,26 +140,24 @@ export default function AdversarialSekmesi() {
                 throw new Error(e.detail || `HTTP ${r.status}`);
             }
             const d = await r.json();
-            setJobId(d.job_id);
             setSessionId(d.session_id);
-            baslat(d.job_id);
+            jobBaslat(d.job_id);
         } catch (e: unknown) {
-            setHata(e instanceof Error ? e.message : "Başlatma hatası");
-            setYukleniyor(false);
+            setFormHata(e instanceof Error ? e.message : "Başlatma hatası");
         }
     }
 
     async function yeniArgumanGonder() {
         if (!yeniArguman.trim() || !sessionId) return;
         setTurYukleniyor(true);
-        setHata("");
+        setFormHata("");
         setAnaliz(null);
-        durdurPoll();
+        jobSifirla();
 
         try {
             const r = await fetch(`${API}/api/adversarial/yeni-arguman`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", ...authH() },
+                headers: { "Content-Type": "application/json", ...authHeaders },
                 body: JSON.stringify({ session_id: sessionId, yeni_arguman: yeniArguman }),
             });
             if (!r.ok) {
@@ -186,30 +165,27 @@ export default function AdversarialSekmesi() {
                 throw new Error(e.detail || `HTTP ${r.status}`);
             }
             const d = await r.json();
-            setJobId(d.job_id);
             setTurNo(d.tur_no);
             setYeniArguman("");
-            baslat(d.job_id);
+            jobBaslat(d.job_id);
         } catch (e: unknown) {
-            setHata(e instanceof Error ? e.message : "Hata");
+            setFormHata(e instanceof Error ? e.message : "Hata");
             setTurYukleniyor(false);
         }
     }
 
     function sifirla() {
-        durdurPoll();
-        setJobId(null);
+        jobSifirla();
         setSessionId(null);
         setAnaliz(null);
-        setHata("");
-        setYukleniyor(false);
+        setFormHata("");
         setTurYukleniyor(false);
         setYeniArguman("");
         setTurNo(1);
         setAcikItiraz(null);
     }
 
-    const bekliyor = yukleniyor || turYukleniyor;
+    const hata = state.hata || formHata;
 
     // ---------------------------------------------------------------------------
     // Render — Kurulum
