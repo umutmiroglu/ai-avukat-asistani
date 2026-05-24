@@ -134,6 +134,16 @@ const Icons = {
 };
 
 /* ── Navigation config ───────────────────────────────────────────────────── */
+
+// Chevron icon for group headers
+const ChevronDown = ({ open }: { open: boolean }) => (
+    <svg width={7} height={7} viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+        style={{ flexShrink: 0, transform: open ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform 0.18s" }}>
+        <path d="M6 9l6 6 6-6"/>
+    </svg>
+);
+
 const SEKMELER = [
     { id: "dilekce",  label: "Dilekçe",  Icon: Icons.Dilekce,  aciklama: "Adversarial AI ile 4 fazlı hukuki dossier"    },
     { id: "ictihat",  label: "İçtihat",  Icon: Icons.Ictihat,  aciklama: "Yargıtay · Danıştay · UYAP Emsal"             },
@@ -165,6 +175,17 @@ const SEKMELER = [
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
+
+const SEKMELER_MAP = new Map(SEKMELER.map(s => [s.id, s]));
+
+const GRUPLAR: Array<{ id: string; label: string; sekmeler: SekmeId[] }> = [
+    { id: "hazirlik",  label: "Hazırlık",   sekmeler: ["dilekce", "sablon", "kontrol", "skills", "uyap_zeka"] },
+    { id: "arastirma", label: "Araştırma",  sekmeler: ["ictihat", "asistan", "radar", "computable_law"] },
+    { id: "yonetim",   label: "Yönetim",    sekmeler: ["kasam", "dava_dna", "kazanma", "celiski", "adversarial"] },
+    { id: "uzlasma",   label: "Uzlaşma",    sekmeler: ["arabuluculuk", "arbkoc", "icra", "risk"] },
+    { id: "muvekkil",  label: "Müvekkil",   sekmeler: ["muvekkil_portal", "whatsapp", "etebligat", "video", "ceviri"] },
+    { id: "buro",      label: "Büro",       sekmeler: ["buro_zeka", "finans", "ekonomi", "abonelik"] },
+];
 
 type KontrolSekme = "politika" | "uslup";
 
@@ -214,6 +235,21 @@ export default function Dashboard() {
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
+    const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
+
+    function sekmeAc(id: SekmeId) {
+        setAktifSekme(id);
+        const grup = GRUPLAR.find(g => g.sekmeler.includes(id));
+        if (grup) setAcikGruplar(prev => prev.has(grup.id) ? prev : new Set([...prev, grup.id]));
+    }
+
+    function grupToggle(grupId: string) {
+        setAcikGruplar(prev => {
+            const next = new Set(prev);
+            if (next.has(grupId)) next.delete(grupId); else next.add(grupId);
+            return next;
+        });
+    }
 
     const aktifObj = SEKMELER.find(s => s.id === aktifSekme)!;
     const tierKey  = tier ?? "stajyer";
@@ -240,26 +276,45 @@ export default function Dashboard() {
                     <span className="sidebar-tagline">Hukuk AI</span>
                 </div>
 
-                {/* Navigation — icon + label (lexchat style) */}
+                {/* Navigation — collapsible groups */}
                 <nav className="sidebar-nav">
-                    {SEKMELER.map((sekme, i) => (
-                        <>
-                            {/* divider before Finans & Plan */}
-                            {i === SEKMELER.length - 2 && (
-                                <div key={`div-${i}`} className="sidebar-nav-divider" />
-                            )}
-                            <button
-                                key={sekme.id}
-                                className={`sidebar-nav-item${aktifSekme === sekme.id ? " active" : ""}`}
-                                onClick={() => setAktifSekme(sekme.id)}
-                                aria-label={sekme.label}
-                                title={sekme.aciklama}
-                            >
-                                <span className="nav-icon"><sekme.Icon /></span>
-                                <span className="nav-label">{sekme.label}</span>
-                            </button>
-                        </>
-                    ))}
+                    {GRUPLAR.map(grup => {
+                        const acik = acikGruplar.has(grup.id);
+                        const hasActive = grup.sekmeler.includes(aktifSekme);
+                        return (
+                            <div key={grup.id} className="sidebar-nav-group">
+                                <button
+                                    className={`sidebar-nav-group-header${hasActive ? " has-active" : ""}`}
+                                    onClick={() => grupToggle(grup.id)}
+                                    title={acik ? "Daralt" : "Genişlet"}
+                                >
+                                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                        {grup.label}
+                                    </span>
+                                    <ChevronDown open={acik} />
+                                </button>
+                                {acik && (
+                                    <div className="sidebar-nav-group-items">
+                                        {grup.sekmeler.map(id => {
+                                            const sekme = SEKMELER_MAP.get(id)!;
+                                            return (
+                                                <button
+                                                    key={sekme.id}
+                                                    className={`sidebar-nav-item${aktifSekme === sekme.id ? " active" : ""}`}
+                                                    onClick={() => sekmeAc(sekme.id)}
+                                                    aria-label={sekme.label}
+                                                    title={sekme.aciklama}
+                                                >
+                                                    <span className="nav-icon"><sekme.Icon /></span>
+                                                    <span className="nav-label">{sekme.label}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                 </nav>
 
                 {/* Footer controls */}
