@@ -1,6 +1,8 @@
 import { renderHook, act } from "@testing-library/react";
 import { useJobStatus } from "./useJobStatus";
 
+vi.mock("../AuthContext", () => ({ API_BASE: "http://localhost:8080" }));
+
 beforeEach(() => {
     vi.useFakeTimers();
 });
