@@ -38,7 +38,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Non-root user (güvenlik gereksinimi — K-0)
-RUN useradd --system --create-home --shell /bin/false appuser
+RUN useradd --system --create-home --shell /bin/false appuser \
+    && mkdir -p /home/appuser/.local/share \
+    && chown -R appuser:appuser /home/appuser
 
 # Builder aşamasında derlenmiş sanal ortamı kopyala
 COPY --from=builder /opt/venv /opt/venv
