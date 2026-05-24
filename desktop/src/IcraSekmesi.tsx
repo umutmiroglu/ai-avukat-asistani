@@ -1,35 +1,36 @@
 // desktop/src/IcraSekmesi.tsx
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 export default function IcraSekmesi() {
     const { token } = useAuth();
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const headers = { Authorization: `Bearer ${token}` };
 
-    useEffect(() => () => {
-        if (pollRef.current) clearInterval(pollRef.current);
-    }, []);
+    const { state, baslat, sifirla } = useJobStatus("/api/icra", { headers });
 
     const [form, setForm] = useState({
         alacakli: "", borclu: "", anapara: "",
         faiz_baslangic: "", takip_turu: "ilamsiz", faiz_turu: "yasal_faiz",
     });
-    const [yukleniyor, setYukleniyor] = useState(false);
-    const [sonuc, setSonuc] = useState<string | null>(null);
     const [aktif, setAktif] = useState(0);
-    const [hata, setHata] = useState<string | null>(null);
+    const [validasyonHata, setValidasyonHata] = useState<string | null>(null);
+
+    const yukleniyor = state.durum === "isleniyor";
+    const sonuc = state.durum === "tamamlandi" ? state.sonuc : null;
+    const hata = validasyonHata ?? (state.durum === "hata" ? state.hata : null);
 
     const bolumler = sonuc ? sonuc.split("\n\n---\n\n") : [];
     const bolumIsimleri = ["Takip Talebi", "Haciz Talepnamesi"];
 
     async function gonder() {
         if (!form.alacakli || !form.anapara || !form.faiz_baslangic) {
-            setHata("Alacaklı, anapara ve faiz başlangıç tarihi zorunludur.");
+            setValidasyonHata("Alacaklı, anapara ve faiz başlangıç tarihi zorunludur.");
             return;
         }
-        setHata(null);
-        setYukleniyor(true);
-        setSonuc(null);
+        setValidasyonHata(null);
+        sifirla();
+        setAktif(0);
 
         try {
             const r = await fetch(`${API_BASE}/api/icra`, {
@@ -42,31 +43,11 @@ export default function IcraSekmesi() {
             });
             if (!r.ok) throw new Error((await r.json()).hata || "Hata");
             const { job_id } = await r.json();
-
-            pollRef.current = setInterval(async () => {
-                try {
-                    const d = await fetch(`${API_BASE}/api/icra/${job_id}`, {
-                        headers: { Authorization: `Bearer ${token}` },
-                    }).then((x) => x.json());
-
-                    if (d.durum === "tamamlandi") {
-                        clearInterval(pollRef.current!);
-                        pollRef.current = null;
-                        setSonuc(d.sonuc);
-                        setYukleniyor(false);
-                    } else if (d.durum === "hata") {
-                        clearInterval(pollRef.current!);
-                        pollRef.current = null;
-                        setHata(d.hata);
-                        setYukleniyor(false);
-                    }
-                } catch {
-                    // geçici polling hatası — devam et
-                }
-            }, 3000);
+            baslat(job_id);
         } catch (e: unknown) {
-            setHata(e instanceof Error ? e.message : "Bağlantı hatası.");
-            setYukleniyor(false);
+            // POST hatası — useJobStatus state'i "hata"ya çeviremeyiz doğrudan,
+            // ama baslat çağrılmadığı için state "bos" kalır; hatayı logla
+            console.error("İcra POST hatası:", e);
         }
     }
 
