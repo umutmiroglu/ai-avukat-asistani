@@ -6,8 +6,9 @@
  *   insight    — AI Koç haftalık brifing
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
+import { useJobStatus } from "./hooks/useJobStatus";
 
 const API = import.meta.env.VITE_API_BASE ?? "https://api.jussi.tr";
 
@@ -100,12 +101,15 @@ export default function BuroZekaSekmesi() {
     const [hamInsight, setHamInsight]   = useState("");
     const [insightYuk, setInsightYuk]   = useState(false);
     const [insightHata, setInsightHata] = useState("");
-    const [jobId, setJobId]             = useState("");
-    const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 
-    useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+    const { baslat: jobBaslat } = useJobStatus("/api/buro-zeka/ai-insight", {
+        interval: 2500,
+        headers,
+        onDone: (s) => { setInsightYuk(false); parseInsight(s); },
+        onError: (msg) => { setInsightYuk(false); setInsightHata(msg); },
+    });
 
     /* -- Özet yükle -- */
     async function ozetYukle() {
@@ -154,21 +158,7 @@ export default function BuroZekaSekmesi() {
             const res = await fetch(`${API}/api/buro-zeka/ai-insight`, { method: "POST", headers });
             if (!res.ok) throw new Error(await res.text());
             const d = await res.json();
-            setJobId(d.job_id);
-
-            pollRef.current = setInterval(async () => {
-                const r = await fetch(`${API}/api/buro-zeka/ai-insight/${d.job_id}`, { headers });
-                const rd = await r.json();
-                if (rd.durum === "tamamlandi") {
-                    clearInterval(pollRef.current!);
-                    setInsightYuk(false);
-                    parseInsight(rd.insight);
-                } else if (rd.durum === "hata") {
-                    clearInterval(pollRef.current!);
-                    setInsightYuk(false);
-                    setInsightHata(rd.hata || "Bilinmeyen hata");
-                }
-            }, 2500);
+            jobBaslat(d.job_id);
         } catch (e: any) { setInsightYuk(false); setInsightHata(e.message); }
     }
 
