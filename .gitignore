@@ -42,5 +42,9 @@ mobile/ios/Runner/GoogleService-Info.plist
 .claude/skills/
 .claude/worktrees/
 .claude/settings.local.json
+.claude/scheduled_tasks.lock
 .superpowers/brainstorm/
 skills-lock.json
+
+# Tek kullanımlık yardımcı scriptler (hardcoded credentials içerebilir)
+resetpw.py
