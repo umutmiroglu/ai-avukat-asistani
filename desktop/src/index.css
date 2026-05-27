@@ -1175,7 +1175,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .maskot-sprite[data-anim="run"]       { animation: maskot-oyna 0.5s steps(4) infinite; }
-.maskot-sprite[data-anim="work"]      { animation: maskot-oyna 0.9s steps(4) infinite; }
+.maskot-sprite[data-anim="work"]      { animation: maskot-oyna 2.4s steps(4) infinite; }
 .maskot-sprite[data-anim="think"]     { animation: maskot-oyna 1.2s steps(4) infinite; }
 .maskot-sprite[data-anim="celebrate"] { animation: maskot-oyna 0.5s steps(4) infinite; }
 .maskot-sprite[data-anim="wave"]      { animation: maskot-oyna 0.7s steps(4) infinite; }
