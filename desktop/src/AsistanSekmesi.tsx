@@ -8,6 +8,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
+import MascotSprite from "./components/MascotSprite";
 
 interface Mesaj {
     rol: "user" | "assistant";
@@ -164,14 +165,14 @@ export default function AsistanSekmesi() {
                 ))}
 
                 {yukleniyor && (
-                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", padding: "0.5rem 0" }}>
-                        <div style={{
-                            width: "28px", height: "28px",
-                            border: "2px solid var(--border)", borderTop: "2px solid var(--gold)",
-                            borderRadius: "50%", animation: "jussi-spin 0.9s linear infinite", flexShrink: 0,
-                        }} />
-                        <style>{`@keyframes jussi-spin { to { transform: rotate(360deg); } }`}</style>
-                        <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>Yanıt hazırlanıyor…</span>
+                    <div style={{
+                        display:    "flex",
+                        alignItems: "center",
+                        gap:        "0.75rem",
+                        padding:    "0.5rem 0",
+                    }}>
+                        <MascotSprite anim="think" size={48} />
+                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Düşünüyor...</span>
                     </div>
                 )}
 
