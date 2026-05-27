@@ -2,9 +2,16 @@
 import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
+
+const ICRA_ACIKLAMALAR = [
+    "İİK md.58 uyumlu icra takip talebi — alacaklı bilgileri, anapara ve faiz hesabı",
+    "Banka hesabı, taşınır ve taşınmaz için haciz talepnamesi",
+];
 
 export default function IcraSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
     const headers = { Authorization: `Bearer ${token}` };
 
     const { state, baslat, sifirla } = useJobStatus("/api/icra", { headers });
@@ -134,7 +141,7 @@ export default function IcraSekmesi() {
                         {bolumIsimleri.map((isim, i) => (
                             <button
                                 key={i}
-                                onClick={() => setAktif(i)}
+                                onClick={() => { setAktif(i); goster(isim, ICRA_ACIKLAMALAR[i] ?? ""); }}
                                 className={`px-4 py-2 text-sm transition-colors ${
                                     aktif === i
                                         ? "bg-zinc-700 text-amber-300 border-b-2 border-amber-400"

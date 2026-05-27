@@ -404,13 +404,14 @@ async def login(girdi: LoginGirdi, request: Request):
     """Kullanıcı adı + şifre ile JWT token üretir."""
     client_ip = (request.client.host if request.client else "unknown")
     rl_key = f"login_attempt:{client_ip}"
-    r = request.app.state.redis
-    count = await r.incr(rl_key)
-    if count == 1:
-        await r.expire(rl_key, _LOGIN_WINDOW)
-    if count > _LOGIN_LIMIT:
-        ttl = await r.ttl(rl_key)
-        raise HTTPException(status_code=429, detail=f"Çok fazla giriş denemesi. {ttl} saniye bekleyin.")
+    r = getattr(request.app.state, "redis", None)
+    if r is not None:
+        count = await r.incr(rl_key)
+        if count == 1:
+            await r.expire(rl_key, _LOGIN_WINDOW)
+        if count > _LOGIN_LIMIT:
+            ttl = await r.ttl(rl_key)
+            raise HTTPException(status_code=429, detail=f"Çok fazla giriş denemesi. {ttl} saniye bekleyin.")
     tier = check_login(girdi.username, girdi.password)
     if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")

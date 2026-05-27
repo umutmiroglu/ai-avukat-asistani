@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -109,7 +110,13 @@ function SkorDairesi({ skor, alt, ust }: { skor: number; alt: number; ust: numbe
 
 // ── Ana Bileşen ──────────────────────────────────────────────────────────────
 
+const KAZANMA_ACIKLAMALAR: Record<"analiz" | "gecmis", string> = {
+    analiz: "Dava bilgilerini gir, AI pipeline ile kazanma olasılığını ve belirleyici faktörleri analiz et",
+    gecmis: "Geçmiş tahminleri ve model doğruluk istatistiklerini incele, gerçek sonuçları kaydet",
+};
+
 export default function KazanmaSekmesi() {
+    const { goster } = useModulBanner();
     const { token } = useAuth();
 
     // Form
@@ -216,7 +223,7 @@ export default function KazanmaSekmesi() {
                 {(["analiz", "gecmis"] as const).map(s => (
                     <button
                         key={s}
-                        onClick={() => setAktifSekme(s)}
+                        onClick={() => { setAktifSekme(s); goster(s === "analiz" ? "Kazanma Analizi" : "Geçmiş Tahminler", KAZANMA_ACIKLAMALAR[s]); }}
                         style={{
                             padding: "0.4rem 0.875rem", fontSize: "0.78rem", cursor: "pointer",
                             border: "none", borderBottom: aktifSekme === s ? "2px solid var(--gold)" : "2px solid transparent",

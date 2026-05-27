@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useModulBanner } from "./BannerContext";
 
 // ── Ortak stiller ──────────────────────────────────────────────────────────────
 
@@ -642,14 +643,22 @@ const HESAPLAMA_TURLERI: { id: HesaplamaSekme; label: string }[] = [
     { id: "harc",  label: "Dava Harcı & AAÜT" },
 ];
 
+const EKONOMI_ACIKLAMALAR: Record<EkonomiSekme, string> = {
+    hesaplama:    "Yasal faiz, kıdem/ihbar tazminatı, dava harcı ve AAÜT vekalet ücreti hesapla",
+    zamanasimi:   "Dava türüne göre zamanaşımı süresini hesapla, .ics takvim dosyası indir",
+    tercume:      "Hukuki metinleri Türkçe ↔ İngilizce arasında çevir, Word olarak kaydet",
+    davaekonomisi:"Dava maliyeti, beklenen getiri ve risk/ödül oranı raporu — müvekkile gönder",
+};
+
 export default function EkonomiSekmesi() {
+    const { goster } = useModulBanner();
     const [sekme,         setSekme]         = useState<EkonomiSekme>("hesaplama");
     const [hesaplamaSekme, setHesaplamaSekme] = useState<HesaplamaSekme>("faiz");
 
     const TAB = (id: EkonomiSekme, label: string) => (
         <button
             key={id}
-            onClick={() => setSekme(id)}
+            onClick={() => { setSekme(id); goster(label, EKONOMI_ACIKLAMALAR[id]); }}
             style={{
                 padding: "0.6rem 1.25rem", background: "transparent", border: "none",
                 borderBottom: sekme === id ? "2px solid var(--gold)" : "2px solid transparent",

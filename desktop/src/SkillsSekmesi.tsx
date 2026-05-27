@@ -10,6 +10,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 // ---------------------------------------------------------------------------
 // Tipler
@@ -47,6 +48,7 @@ const TIP_RENGI: Record<string, string> = {
 
 export default function SkillsSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
     const [gorunum, setGorunum] = useState<Gorunum>("liste");
     const [skills, setSkills] = useState<Skill[]>([]);
     const [secili, setSecili] = useState<Skill | null>(null);
@@ -123,7 +125,7 @@ export default function SkillsSekmesi() {
     }
 
     function yeniForm() {
-        setSecili(null); formTemizle(); setHata(null); setGorunum("form");
+        setSecili(null); formTemizle(); setHata(null); setGorunum("form"); goster("Yeni Skill", "Prompt, şablon veya kural tipinde yeni bir iş akışı skill'i tanımla");
     }
 
     function duzenlemeAc(s: Skill) {
@@ -187,6 +189,7 @@ export default function SkillsSekmesi() {
         skillJobSifirla();
         setAnlikSonuc(null);
         setGorunum("calistir");
+        goster("Skill Çalıştır", `"${s.ad}" skill'ini parametrelerle çalıştır ve sonucu gör`);
     }
 
     async function calistir() {

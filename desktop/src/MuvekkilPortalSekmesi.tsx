@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "./AuthContext";
+import { useModulBanner } from "./BannerContext";
 
 const API = (window as any).__TAURI__ ? "https://api.jussi.tr" : "";
 
@@ -546,8 +547,15 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
 
 /* ── Ana bileşen ─────────────────────────────────────────────────────────── */
 
+const MUVEKKIL_ACIKLAMALAR: Record<AltSekme, string> = {
+    muvekkillerr: "Müvekkil listesini yönet, portal daveti gönder ve iletişim bilgilerini güncelle",
+    davalar:      "Müvekkile atanan davaları görüntüle ve portal üzerinden durumunu paylaş",
+    belgeler:     "Müvekkille belge paylaş — portal üzerinden güvenli erişim linki oluştur",
+};
+
 export default function MuvekkilPortalSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
     const [altSekme, setAltSekme] = useState<AltSekme>("muvekkillerr");
     const [seciliMuvekkil, setSeciliMuvekkil] = useState<Muvekkil | null>(null);
 
@@ -576,7 +584,7 @@ export default function MuvekkilPortalSekmesi() {
                 display: "flex", borderBottom: "1px solid var(--border)",
                 marginBottom: "1.25rem", gap: "0.25rem",
             }}>
-                <button style={tabStyle("muvekkillerr")} onClick={() => setAltSekme("muvekkillerr")}>
+                <button style={tabStyle("muvekkillerr")} onClick={() => { setAltSekme("muvekkillerr"); goster("Müvekkiller", MUVEKKIL_ACIKLAMALAR.muvekkillerr); }}>
                     Müvekkiller
                     {seciliMuvekkil && altSekme !== "muvekkillerr" && (
                         <span style={{
@@ -587,8 +595,8 @@ export default function MuvekkilPortalSekmesi() {
                         </span>
                     )}
                 </button>
-                <button style={tabStyle("davalar")} onClick={() => setAltSekme("davalar")}>Davalar</button>
-                <button style={tabStyle("belgeler")} onClick={() => setAltSekme("belgeler")}>Belgeler</button>
+                <button style={tabStyle("davalar")} onClick={() => { setAltSekme("davalar"); goster("Davalar", MUVEKKIL_ACIKLAMALAR.davalar); }}>Davalar</button>
+                <button style={tabStyle("belgeler")} onClick={() => { setAltSekme("belgeler"); goster("Belgeler", MUVEKKIL_ACIKLAMALAR.belgeler); }}>Belgeler</button>
             </div>
 
             {/* İçerik */}

@@ -2,11 +2,19 @@
 import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 type Bolum = "basvuru" | "strateji" | "tutanak";
 
+const ARB_BOLUM_ACIKLAMALAR: Record<"basvuru" | "strateji" | "tutanak", string> = {
+    basvuru:  "Kanun md.18/A uyumlu arabuluculuk başvuru formu ve tarafların özet pozisyonları",
+    strateji: "BATNA analizi, müzakere çerçevesi ve tavsiye edilen açılış pozisyonu",
+    tutanak:  "Tarafların mutabık kalabileceği olası anlaşma tutanak taslağı",
+};
+
 export default function ArabuluculukSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
     const { state: jobState, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
         "/api/arabuluculuk",
         {
@@ -140,7 +148,7 @@ export default function ArabuluculukSekmesi() {
                         {bolumSirasi.map((b) => (
                             <button
                                 key={b}
-                                onClick={() => setAktifBolum(b)}
+                                onClick={() => { setAktifBolum(b); goster(bolumIsimleri[b], ARB_BOLUM_ACIKLAMALAR[b]); }}
                                 className={`px-4 py-2 text-sm transition-colors ${
                                     aktifBolum === b
                                         ? "bg-zinc-700 text-amber-300 border-b-2 border-amber-400"

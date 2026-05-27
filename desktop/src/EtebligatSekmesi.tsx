@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useModulBanner } from "./BannerContext";
 
 const API = (import.meta as any).env?.VITE_API_URL ?? "https://api.jussi.tr";
 
@@ -303,7 +304,14 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
 // Ana bileşen
 // ---------------------------------------------------------------------------
 
+const ETEBLIGAT_ACIKLAMALAR: Record<"gelen" | "giden" | "gonder", [string, string]> = {
+    gelen:  ["Gelen Tebligatlar",  "PTT e-tebligatlarını gör, HMK/İİK süre takibi yap, AI ile sınıflandır"],
+    giden:  ["Giden Tebligatlar",  "Gönderdiğiniz tebligatların durumunu ve teslimat bilgilerini takip edin"],
+    gonder: ["Tebligat Gönder",    "Yeni PTT e-tebligatı oluştur ve gönder"],
+};
+
 export default function EtebligatSekmesi() {
+    const { goster } = useModulBanner();
     const [altSekme, setAltSekme] = useState<"gelen" | "giden" | "gonder">("gelen");
     const [tebligatlar, setTebligatlar] = useState<Tebligat[]>([]);
     const [yukleniyor, setYukleniyor] = useState(false);
@@ -379,7 +387,7 @@ export default function EtebligatSekmesi() {
                 {SEKMELER.map(s => (
                     <button
                         key={s.id}
-                        onClick={() => setAltSekme(s.id)}
+                        onClick={() => { setAltSekme(s.id); goster(...ETEBLIGAT_ACIKLAMALAR[s.id]); }}
                         className={`px-4 py-2 text-sm rounded-t transition-colors ${
                             altSekme === s.id
                                 ? "bg-slate-800 text-blue-400 border-b-2 border-blue-500"

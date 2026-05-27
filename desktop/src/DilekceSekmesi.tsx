@@ -13,6 +13,7 @@ import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
+import { useModulBanner } from "./BannerContext";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -106,9 +107,17 @@ const labelStyle: React.CSSProperties = {
 
 // ── Bileşen ───────────────────────────────────────────────────────────────────
 
+const DILEKCE_ACIKLAMALAR: Record<string, string> = {
+    analiz:   "Risk tieri, güçlü/zayıf yönler ve hukuki değerlendirme",
+    dilekce:  "AI tarafından üretilen dilekçe taslağı — düzenle, kopyala veya indir",
+    strateji: "Dava yönetimi, delil stratejisi ve alternatif çözüm önerileri",
+    emsal:    "Harvey atıf haritası ile ilgili Yargıtay kararları ve içtihat",
+};
+
 export default function DilekceSekmesi() {
     const { token } = useAuth();
     const { showToast, ToastContainer } = useToast();
+    const { goster } = useModulBanner();
 
     const [form, setForm] = useState<Record<Alan, string>>({
         davaci: "", davali: "", olay_ozeti: "",
@@ -525,7 +534,7 @@ export default function DilekceSekmesi() {
                 {SONUC_SEKMELER.map(({ key, label }) => (
                     <button
                         key={key}
-                        onClick={() => { setAktifSonuc(key); setEditMod(false); }}
+                        onClick={() => { setAktifSonuc(key); setEditMod(false); goster(label, DILEKCE_ACIKLAMALAR[key] ?? ""); }}
                         style={{
                             padding:      "0.6rem 1.25rem",
                             background:   "transparent",

@@ -17,6 +17,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 const API = "https://api.jussi.tr";
 
@@ -117,8 +118,15 @@ const ROL_ETIKET: Record<string, string> = {
 // Bileşen
 // ---------------------------------------------------------------------------
 
+const DNA_ACIKLAMALAR: Record<Sekme, [string, string]> = {
+    timeline: ["Zaman Çizelgesi", "Belgelerden otomatik çıkarılan kronolojik olaylar ve deliller"],
+    taraflar: ["Taraf Ağı",       "Rol bazlı taraf gruplaması ve aralarındaki ilişki haritası"],
+    deliller: ["Delil Haritası",  "İddia → destekleyici belgeler → güç skoru görselleştirmesi"],
+};
+
 export default function DavaDnaSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
 
     // Yükleme durumu
     const [belgeler, setBelgeler] = useState<YuklenenBelge[]>([]);
@@ -802,7 +810,7 @@ export default function DavaDnaSekmesi() {
                                 return (
                                     <button
                                         key={s}
-                                        onClick={() => setAktifSekme(s)}
+                                        onClick={() => { setAktifSekme(s); goster(...DNA_ACIKLAMALAR[s]); }}
                                         style={{
                                             padding: "12px 16px",
                                             background: "transparent",

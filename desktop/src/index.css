@@ -1067,3 +1067,88 @@ input::placeholder, textarea::placeholder {
   text-transform: uppercase;
   flex-shrink: 0;
 }
+
+/* ── Modül Giriş Bandı ────────────────────────────────────────────────────── */
+.modul-banner {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 20;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 1.5rem;
+  background: linear-gradient(90deg,
+    var(--bg-2) 0%,
+    var(--surface) 40%,
+    var(--surface) 60%,
+    var(--bg-2) 100%
+  );
+  border-bottom: 1px solid var(--border-gold);
+  overflow: hidden;
+  pointer-events: none;
+  animation: modulBannerLife 3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.modul-banner-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    var(--gold-glow) 48%,
+    rgba(212,175,112,0.18) 50%,
+    var(--gold-glow) 52%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: modulBannerShimmer 1s 0.15s ease-out forwards;
+}
+
+.modul-banner-icon {
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.modul-banner-label {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.modul-banner-sep {
+  color: var(--gold-dim);
+  font-size: 0.68rem;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.modul-banner-desc {
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.01em;
+}
+
+@keyframes modulBannerLife {
+  0%   { opacity: 0; transform: translateY(-4px); }
+  8%   { opacity: 1; transform: translateY(0); }
+  72%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-2px); }
+}
+
+@keyframes modulBannerShimmer {
+  0%   { background-position: -100% center; }
+  100% { background-position: 220% center; }
+}

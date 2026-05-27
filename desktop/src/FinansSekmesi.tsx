@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, useCallback } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { useModulBanner } from "./BannerContext";
 
 // ── Ortak stiller ──────────────────────────────────────────────────────────────
 
@@ -655,7 +656,15 @@ function GiderlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
 
 type FinansAlt = "rapor" | "muvekkiller" | "gelirler" | "giderler";
 
+const FINANS_ACIKLAMALAR: Record<FinansAlt, string> = {
+    rapor:       "Büro geneli gelir/gider özeti, aylık trendler ve finansal metrikler",
+    muvekkiller: "Müvekkil listesini yönet — ekle, düzenle, dava ücretlerini takip et",
+    gelirler:    "Tahsil edilen ve bekleyen dava ücretlerini kaydet ve takip et",
+    giderler:    "Mahkeme harcı, bilirkişi, tebligat ve diğer büro giderlerini yönet",
+};
+
 export default function FinansSekmesi() {
+    const { goster } = useModulBanner();
     const [alt, setAlt] = useState<FinansAlt>("rapor");
     const { token } = useAuth();
     const [muvekkiller, setMuvekkiller] = useState<Muvekkil[]>([]);
@@ -669,7 +678,7 @@ export default function FinansSekmesi() {
     const TAB = (id: FinansAlt, label: string, dataTur?: string) => (
         <button
             {...(dataTur ? { "data-tur": dataTur } : {})}
-            onClick={() => setAlt(id)}
+            onClick={() => { setAlt(id); goster(label.replace(/^[^\w]*/, ""), FINANS_ACIKLAMALAR[id]); }}
             style={{
                 padding: "0.55rem 1.1rem", background: "transparent", border: "none",
                 borderBottom: alt === id ? "2px solid var(--gold)" : "2px solid transparent",

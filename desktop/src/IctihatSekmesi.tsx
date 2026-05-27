@@ -3,6 +3,7 @@
  */
 import { useState, CSSProperties, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { useModulBanner } from "./BannerContext";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -100,8 +101,15 @@ const FIELD: CSSProperties = { marginBottom: "0.85rem" };
 
 // ── Bileşen ────────────────────────────────────────────────────────────────────
 
+const ICTIHAT_ACIKLAMALAR: Record<Gorunum, string> = {
+    arama:        "Esas/karar no, mahkeme, daire ve tarih filtreleriyle içtihat ara",
+    koleksiyonlar:"Kaydettiğin kararları klasörle, notla ve koleksiyonlar halinde yönet",
+    toplu:        "Birden fazla karar numarasını aynı anda sorgula, CSV olarak dışa aktar",
+};
+
 export default function IctihatSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
 
     // Arama state
     const [gorunum,       setGorunum]       = useState<Gorunum>("arama");
@@ -331,7 +339,7 @@ export default function IctihatSekmesi() {
                     {(["arama", "koleksiyonlar", "toplu"] as Gorunum[]).map(g => (
                         <button
                             key={g}
-                            onClick={() => setGorunum(g)}
+                            onClick={() => { setGorunum(g); goster(g === "arama" ? "Arama" : g === "koleksiyonlar" ? "Koleksiyonlarım" : "Toplu Sorgu", ICTIHAT_ACIKLAMALAR[g]); }}
                             style={{
                                 padding: "0.3rem 0.8rem",
                                 background: "transparent",

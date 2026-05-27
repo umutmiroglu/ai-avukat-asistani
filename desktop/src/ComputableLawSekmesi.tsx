@@ -25,6 +25,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 const API = import.meta.env.VITE_API_BASE ?? "https://api.jussi.tr";
 
@@ -253,8 +254,15 @@ function AgacFlow({ agac }: { agac: KararAgaci }) {
 }
 
 /* ── Ana bileşen ─────────────────────────────────────────────────────────── */
+const CL_ACIKLAMALAR: Record<AltSekme, [string, string]> = {
+    studio:   ["Stüdyo",          "Kanun maddesini karar ağacına dönüştür — adım adım evet/hayır dalları"],
+    library:  ["Kütüphane",       "Kayıtlı karar ağaçlarını incele, karşılaştır ve seç"],
+    evaluate: ["Dava Değerlendir", "Seçili karar ağacını bir davaya uygula — adım adım sonuca ulaş"],
+};
+
 export default function ComputableLawSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
     const [altSekme, setAltSekme] = useState<AltSekme>("studio");
 
     // Studio state
@@ -412,9 +420,9 @@ export default function ComputableLawSekmesi() {
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", height: "100%" }}>
             {/* Alt sekme nav */}
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
-                <button style={tabBtn("studio")}   onClick={() => setAltSekme("studio")}>Stüdyo</button>
-                <button style={tabBtn("library")}  onClick={() => setAltSekme("library")}>Kütüphane</button>
-                <button style={tabBtn("evaluate")} onClick={() => setAltSekme("evaluate")}>Dava Değerlendir</button>
+                <button style={tabBtn("studio")}   onClick={() => { setAltSekme("studio");   goster(...CL_ACIKLAMALAR.studio);   }}>Stüdyo</button>
+                <button style={tabBtn("library")}  onClick={() => { setAltSekme("library");  goster(...CL_ACIKLAMALAR.library);  }}>Kütüphane</button>
+                <button style={tabBtn("evaluate")} onClick={() => { setAltSekme("evaluate"); goster(...CL_ACIKLAMALAR.evaluate); }}>Dava Değerlendir</button>
             </div>
 
             {/* ═══ STÜDYo ════════════════════════════════════════════════════ */}

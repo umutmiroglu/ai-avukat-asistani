@@ -9,6 +9,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 const API = import.meta.env.VITE_API_BASE ?? "https://api.jussi.tr";
 
@@ -87,8 +88,14 @@ function MetrikKart({ baslik, deger, renk, alt }: {
 }
 
 /* ── Ana bileşen ─────────────────────────────────────────────────────────── */
+const BURO_ZEKA_ACIKLAMALAR: Record<AltSekme, [string, string]> = {
+    dashboard: ["Büro Metrikleri",  "Finans, kazanma oranı, skill kullanımı ve aktivite özeti"],
+    insight:   ["AI Koç Analizi",   "Haftalık brifing, riskler, fırsatlar ve önerilen aksiyonlar"],
+};
+
 export default function BuroZekaSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
     const [altSekme, setAltSekme] = useState<AltSekme>("dashboard");
 
     // Dashboard state
@@ -180,8 +187,8 @@ export default function BuroZekaSekmesi() {
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {/* Alt sekme nav */}
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
-                <button style={tabBtn("dashboard")} onClick={() => setAltSekme("dashboard")}>Büro Metrikleri</button>
-                <button style={tabBtn("insight")}   onClick={() => setAltSekme("insight")}>AI Koç Analizi</button>
+                <button style={tabBtn("dashboard")} onClick={() => { setAltSekme("dashboard"); goster(...BURO_ZEKA_ACIKLAMALAR.dashboard); }}>Büro Metrikleri</button>
+                <button style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>AI Koç Analizi</button>
             </div>
 
             {/* ═══ DASHBOARD ════════════════════════════════════════════════ */}

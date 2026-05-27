@@ -1,7 +1,8 @@
 /**
  * Dashboard.tsx — Labeled sidebar shell (lexchat × emsaldava × Obsidian Aurum).
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { BannerProvider, useModulBanner } from "./BannerContext";
 import { useAuth } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
 import OnboardingModal, { onboardingDone } from "./OnboardingModal";
@@ -187,10 +188,39 @@ const GRUPLAR: Array<{ id: string; label: string; sekmeler: SekmeId[] }> = [
     { id: "buro",      label: "Büro",       sekmeler: ["buro_zeka", "finans", "ekonomi", "abonelik"] },
 ];
 
+/* ── Modül Giriş Bandı ───────────────────────────────────────────────────── */
+function ModulBanner({ label, Icon, aciklama }: {
+    label: string;
+    Icon: () => React.ReactElement;
+    aciklama: string;
+}) {
+    return (
+        <div className="modul-banner" aria-hidden="true">
+            <div className="modul-banner-shimmer" />
+            <span className="modul-banner-icon"><Icon /></span>
+            <span className="modul-banner-label">{label}</span>
+            <span className="modul-banner-sep">·</span>
+            <span className="modul-banner-desc">{aciklama}</span>
+        </div>
+    );
+}
+
 type KontrolSekme = "politika" | "uslup";
 
+const KONTROL_ACIKLAMALAR: Record<KontrolSekme, string> = {
+    politika: "Büro içi yasaklı konu ve ifade kuralları — dossier üretimine otomatik uygulanır",
+    uslup:    "Kendi dilekçelerinizden üslup profili çıkarın, AI yazımına kişisel ton kazandırın",
+};
+
 function KontrolHub() {
+    const { goster }  = useModulBanner();
     const [alt, setAlt] = useState<KontrolSekme>("politika");
+
+    function switchAlt(id: KontrolSekme) {
+        setAlt(id);
+        goster(id === "politika" ? "Büro Politikaları" : "Üslup Profili", KONTROL_ACIKLAMALAR[id]);
+    }
+
     const tabStyle = (id: KontrolSekme): React.CSSProperties => ({
         padding:      "0.52rem 1.1rem",
         background:   "transparent",
@@ -206,8 +236,8 @@ function KontrolHub() {
     return (
         <div>
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: "1.25rem" }}>
-                <button style={tabStyle("politika")} onClick={() => setAlt("politika")}>Büro Politikaları</button>
-                <button style={tabStyle("uslup")}    onClick={() => setAlt("uslup")}>Üslup Profili</button>
+                <button style={tabStyle("politika")} onClick={() => switchAlt("politika")}>Büro Politikaları</button>
+                <button style={tabStyle("uslup")}    onClick={() => switchAlt("uslup")}>Üslup Profili</button>
             </div>
             {alt === "politika" && <PolitikaSekmesi />}
             {alt === "uslup"   && <UslupSekmesi />}
@@ -230,12 +260,23 @@ const TIER_AD: Record<string, string> = {
 
 /* ── Dashboard ───────────────────────────────────────────────────────────── */
 export default function Dashboard() {
+    return <BannerProvider><DashboardInner /></BannerProvider>;
+}
+
+function DashboardInner() {
     const { username, tier, logout } = useAuth();
     const { theme, toggleTheme }     = useTheme();
+    const { banner, goster }         = useModulBanner();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
     const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
+
+    useEffect(() => {
+        if (showOnboard) return;
+        const s = SEKMELER.find(x => x.id === aktifSekme)!;
+        goster(s.label, s.aciklama, s.Icon);
+    }, [aktifSekme, showOnboard]);
 
     function sekmeAc(id: SekmeId) {
         setAktifSekme(id);
@@ -354,6 +395,7 @@ export default function Dashboard() {
 
                 {/* Content */}
                 <div className="app-content">
+                    {!showOnboard && banner && <ModulBanner key={banner.id} label={banner.label} Icon={banner.Icon ?? aktifObj.Icon} aciklama={banner.aciklama} />}
                     <TourOverlay sekme={aktifSekme} />
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}

@@ -10,6 +10,7 @@
 import React, { useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { useModulBanner } from "./BannerContext";
 
 const API = "https://api.jussi.tr";
 
@@ -66,8 +67,15 @@ function olasilikRengi(p: number) {
 // Ana bileşen
 // ---------------------------------------------------------------------------
 
+const ARB_KOC_ACIKLAMALAR: Record<"hazirlik" | "simulasyon" | "rapor", string> = {
+    hazirlik:   "BATNA/ZOPA hesapla — müzakere aralığını ve alt sınırını belirle",
+    simulasyon: "Teklif gir, karşı taraf tepkisini simüle et — tur tur müzakere pratiği",
+    rapor:      "Genel strateji, taktikler ve simülasyon özeti — hazır müzakere planı",
+};
+
 export default function ArabuluculukKocSekmesi() {
     const { token } = useAuth();
+    const { goster } = useModulBanner();
 
     // Sekme
     const [sekme, setSekme] = useState<"hazirlik" | "simulasyon" | "rapor">("hazirlik");
@@ -254,7 +262,7 @@ export default function ArabuluculukKocSekmesi() {
             {/* Sekmeler */}
             <div style={{ display: "flex", gap: "0.4rem", marginBottom: "1.5rem", borderBottom: "1px solid var(--border-silver)", paddingBottom: "0.75rem" }}>
                 {SEKME_LISTESI.map(s => (
-                    <button key={s.id} onClick={() => setSekme(s.id)} style={tabStyle(s.id)}>{s.label}</button>
+                    <button key={s.id} onClick={() => { setSekme(s.id); goster(s.label.replace(/^[^\w]*/, ""), ARB_KOC_ACIKLAMALAR[s.id]); }} style={tabStyle(s.id)}>{s.label}</button>
                 ))}
             </div>
 
