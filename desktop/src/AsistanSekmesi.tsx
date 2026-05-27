@@ -9,6 +9,7 @@ import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
 import MascotSprite from "./components/MascotSprite";
+import { useMascot } from "./MascotContext";
 
 interface Mesaj {
     rol: "user" | "assistant";
@@ -244,6 +245,7 @@ interface InputAlanProps {
 }
 
 function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef, showYeniSohbet, onYeniSohbet }: InputAlanProps) {
+    const { maskot } = useMascot();
     return (
         <div style={{
             borderTop:  "1px solid var(--border)",
@@ -283,7 +285,7 @@ function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef,
                         bottom:    "100%",
                         left:      "50%",
                         transform: "translateX(-50%)",
-                        marginBottom: "-12px",
+                        marginBottom: maskot === "bear" ? "-12px" : "-4px",
                     }} />
                     <button
                         onClick={onGonder}
