@@ -5,6 +5,7 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import MascotSprite from "./components/MascotSprite";
 
 interface Tutarsizlik {
     konu: string;
@@ -157,12 +158,9 @@ export default function KarsilastirmaPanel({
             <div style={{ padding: "1rem", overflowX: "auto" }}>
                 {yukleniyor && (
                     <div style={{ textAlign: "center", padding: "2.5rem 0" }}>
-                        <div style={{
-                            width: "32px", height: "32px", margin: "0 auto 1rem",
-                            border: "3px solid var(--border)", borderTop: "3px solid var(--gold)",
-                            borderRadius: "50%", animation: "jussi-spin 0.9s linear infinite",
-                        }} />
-                        <style>{`@keyframes jussi-spin { to { transform: rotate(360deg); } }`}</style>
+                        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
+                            <MascotSprite anim="run" size={64} />
+                        </div>
                         <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                             Belgeler karşılaştırılıyor… (30–60 sn)
                         </p>

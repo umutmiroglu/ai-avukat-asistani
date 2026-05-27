@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import MascotSprite from "./components/MascotSprite";
 
 const API = "https://api.jussi.tr";
 
@@ -334,7 +335,9 @@ export default function RiskSkoruSekmesi() {
             {/* ---- Yükleniyor ---- */}
             {yukleniyor && (
                 <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
-                    <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>⏳</div>
+                    <div style={{ display: "flex", justifyContent: "center", marginBottom: "0.5rem" }}>
+                        <MascotSprite anim="run" size={64} />
+                    </div>
                     <div>{ilerlemeMetni}</div>
                     <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>DeepSeek R1 maddeleri inceliyor, Claude Sonnet raporu hazırlıyor...</div>
                 </div>

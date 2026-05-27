@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import MascotSprite from "./components/MascotSprite";
 
 interface SorguGrubu {
     iddia:   string;
@@ -156,12 +157,9 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                 {/* Yükleniyor */}
                 {yukleniyor && (
                     <div style={{ textAlign: "center", padding: "2.5rem 0" }}>
-                        <div style={{
-                            width: "32px", height: "32px", margin: "0 auto 1rem",
-                            border: "3px solid var(--border)", borderTop: "3px solid #a78bfa",
-                            borderRadius: "50%", animation: "jussi-spin 0.9s linear infinite",
-                        }} />
-                        <style>{`@keyframes jussi-spin { to { transform: rotate(360deg); } }`}</style>
+                        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
+                            <MascotSprite anim="run" size={64} />
+                        </div>
                         <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                             Sorgulama stratejisi hazırlanıyor… (30–60 sn)
                         </p>

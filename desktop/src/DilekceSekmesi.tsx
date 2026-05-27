@@ -14,6 +14,7 @@ import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
 import { useModulBanner } from "./BannerContext";
+import MascotSprite from "./components/MascotSprite";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -498,16 +499,7 @@ export default function DilekceSekmesi() {
                 height:         "60vh",
                 gap:            "1.5rem",
             }}>
-                {/* Spinner */}
-                <div style={{
-                    width:        "40px",
-                    height:       "40px",
-                    border:       "3px solid var(--border)",
-                    borderTop:    "3px solid var(--gold)",
-                    borderRadius: "50%",
-                    animation:    "jussi-spin 1s linear infinite",
-                }} />
-                <style>{`@keyframes jussi-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+                <MascotSprite anim="run" size={80} />
 
                 <p style={{ color: "var(--gold)", fontSize: "0.95rem", fontWeight: 500 }}>
                     {ilerleme}

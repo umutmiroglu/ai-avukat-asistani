@@ -265,19 +265,17 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                                 transition:    "border-color 0.2s, background 0.2s",
                                             }}
                                         >
-                                            {/* objectFit:"none" + objectPosition:"0 0" → 1. kare önizleme, animasyon yok */}
-                                            <img
-                                                src={`/mascot/${tur}-wave.png`}
-                                                alt={tur === "bear" ? "Kutup Ayısı" : "Koala"}
-                                                style={{
-                                                    width:          "64px",
-                                                    height:         "64px",
-                                                    imageRendering: "pixelated",
-                                                    objectFit:      "none",
-                                                    objectPosition: "0 0",
-                                                }}
-                                            />
-                                            <div style={{ fontSize: "0.88rem", fontWeight: 600, color: secili ? "var(--gold)" : "var(--text)", fontFamily: "Georgia, serif" }}>
+                                            <div style={{
+                                                width:               "64px",
+                                                height:              "64px",
+                                                backgroundImage:     `url(/mascot/${tur}-wave.png)`,
+                                                backgroundRepeat:    "no-repeat",
+                                                backgroundSize:      "256px 64px",
+                                                backgroundPosition:  "0 0",
+                                                imageRendering:      "pixelated",
+                                                flexShrink:          0,
+                                            }} aria-hidden="true" />
+                                            <div style={{ fontSize: "0.88rem", fontWeight: 600, color: secili ? "var(--gold)" : "#EDE8DF", fontFamily: "Georgia, serif" }}>
                                                 {tur === "bear" ? "Kutup Ayısı" : "Koala"}
                                             </div>
                                             <div style={{ fontSize: "0.75rem", color: "var(--muted)", textAlign: "center", lineHeight: 1.4 }}>
