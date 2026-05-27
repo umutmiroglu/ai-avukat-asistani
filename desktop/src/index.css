@@ -1181,3 +1181,4 @@ input::placeholder, textarea::placeholder {
 .maskot-sprite[data-anim="wave"]      { animation: maskot-oyna 0.7s steps(4) infinite; }
 .maskot-sprite[data-anim="talk"]      { animation: maskot-oyna 0.6s steps(4) infinite; }
 .maskot-sprite[data-anim="idle"]      { animation: maskot-oyna 2.4s steps(4) infinite; }
+.maskot-sprite[data-anim="sit"]       { animation: maskot-oyna 3.0s steps(4) infinite; }

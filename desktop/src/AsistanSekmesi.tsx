@@ -277,26 +277,34 @@ function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef,
                         opacity:      yukleniyor ? 0.6 : 1,
                     }}
                 />
-                <button
-                    onClick={onGonder}
-                    disabled={!value.trim() || yukleniyor}
-                    style={{
-                        padding:      "0.65rem 1.25rem",
-                        background:   "var(--gold)",
-                        color:        "#0f1117",
-                        border:       "none",
-                        borderRadius: "8px",
-                        fontSize:     "0.875rem",
-                        fontWeight:   600,
-                        cursor:       !value.trim() || yukleniyor ? "not-allowed" : "pointer",
-                        opacity:      !value.trim() || yukleniyor ? 0.4 : 1,
-                        fontFamily:   "Georgia, serif",
-                        whiteSpace:   "nowrap",
-                        alignSelf:    "flex-end",
-                    }}
-                >
-                    Gönder
-                </button>
+                <div style={{ position: "relative", alignSelf: "flex-end" }}>
+                    <MascotSprite anim="sit" size={64} style={{
+                        position:  "absolute",
+                        bottom:    "100%",
+                        left:      "50%",
+                        transform: "translateX(-50%)",
+                        marginBottom: "-12px",
+                    }} />
+                    <button
+                        onClick={onGonder}
+                        disabled={!value.trim() || yukleniyor}
+                        style={{
+                            padding:      "0.65rem 1.25rem",
+                            background:   "var(--gold)",
+                            color:        "#0f1117",
+                            border:       "none",
+                            borderRadius: "8px",
+                            fontSize:     "0.875rem",
+                            fontWeight:   600,
+                            cursor:       !value.trim() || yukleniyor ? "not-allowed" : "pointer",
+                            opacity:      !value.trim() || yukleniyor ? 0.4 : 1,
+                            fontFamily:   "Georgia, serif",
+                            whiteSpace:   "nowrap",
+                        }}
+                    >
+                        Gönder
+                    </button>
+                </div>
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

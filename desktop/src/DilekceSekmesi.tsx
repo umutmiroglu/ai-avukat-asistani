@@ -132,6 +132,7 @@ export default function DilekceSekmesi() {
     const [bolumler,   setBolumler]   = useState<Bolumler | null>(null);
     const [aktifSonuc, setAktifSonuc] = useState<keyof Bolumler>("analiz");
     const [indiriliyor, setIndiriliyor] = useState<"pdf" | "docx" | "udf" | null>(null);
+    const [kutlama,     setKutlama]     = useState(false);
 
     // C16: Dilekçe Stüdyosu — editör state
     const [editMod,      setEditMod]      = useState(false);
@@ -165,6 +166,13 @@ export default function DilekceSekmesi() {
     }
 
     useEffect(() => () => temizleRef(), []);
+
+    useEffect(() => {
+        if (durum !== "tamamlandi") return;
+        setKutlama(true);
+        const t = setTimeout(() => setKutlama(false), 2200);
+        return () => clearTimeout(t);
+    }, [durum]);
 
     // ── Dava gönder ──────────────────────────────────────────────────────────
 
@@ -512,6 +520,19 @@ export default function DilekceSekmesi() {
     }
 
     // ── Render: Tamamlandı ───────────────────────────────────────────────────
+
+    if (kutlama) return (
+        <div style={{
+            display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center",
+            height: "60vh", gap: "1rem",
+        }}>
+            <MascotSprite anim="celebrate" size={96} />
+            <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
+                Dossier hazır!
+            </p>
+        </div>
+    );
 
     return (<>
         <div style={{ maxWidth: "900px", margin: "0 auto" }}>
