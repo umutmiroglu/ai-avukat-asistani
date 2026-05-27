@@ -120,32 +120,43 @@ llm_analiz = LLM(model="together_ai/meta-llama/Llama-4-Maverick-17B-128E-Instruc
 - Agentlar `calistir()` içinde tanımlanır — modül düzeyinde değil.
 - `time.sleep()` kullanma.
 
-## Genel Durum (2026-05-25)
+## Genel Durum (2026-05-27)
 
 | Bileşen | Durum |
 |---------|-------|
 | Backend testleri (`pytest tests/`) | ✅ 572 passed, 13 skipped (LLM kalite — kredi/endpoint), 4 skipped (diğer) |
 | Flutter testleri (`flutter test`) | ✅ 12/12 PASSED |
-| VPS `api.jussi.tr` | ✅ AYAKTA |
+| VPS `api.jussi.tr` | ✅ AYAKTA — son deploy 2026-05-27 |
 | Desktop `.msi` | ✅ `Jussi_0.1.0_x64_en-US.msi` üretildi |
 | **Güvenlik Denetimi** | ✅ TÜM P0+P1 KAPATILDI — Beta lansmanı hazır |
 | **P2 Teknik Borç** | ✅ TAMAMLANDI (2026-05-24) |
 | **A5 WhatsApp AI** | ✅ TAMAMLANDI — sadece Meta API credentials kaldı |
 | **Frontend Testler** | ✅ 75+ Vitest smoke test (27 sekme) |
 | **Chrome Ext Testler** | ✅ 30 Jest test (content.js + background.js) |
-| **ChromaDB RAG** | ✅ 10.266 parça — 8 hukuk dalı (TMK/TBK/TCK/İİK/TTK/HMK/Anayasa/İYUK) |
+| **ChromaDB RAG** | ✅ 10.463 parça — 8 hukuk dalı + İş Kanunu 4857 eklendi |
 | **hierarchy.yaml** | ✅ 8 dal (önceki: 2) — İş/Aile/Ceza/Borçlar/İcra/İdare/Usul eklendi |
 | **Pipeline E2E** | ✅ is_hukuku → isse_iade davası başarıyla tamamlandı |
 | **llm_analiz** | ✅ Qwen3-235B-A22B-Instruct-2507-tput (serverless, 235B MoE) |
+| **Modül Banner Animasyonu** | ✅ TAMAMLANDI (2026-05-27) — tüm 27 sekme + alt-sekmeler |
+| **PostgreSQL Günlük Yedek** | ✅ TAMAMLANDI (2026-05-27) — VPS cron 02:00, 14 gün saklama |
 
-### Son Oturumda Tamamlananlar (2026-05-25)
+### Son Oturumda Tamamlananlar (2026-05-27)
 
-**Pipeline Hata Düzeltmeleri:**
+- ✅ `desktop/src/BannerContext.tsx` — yeni context: `goster(label, aciklama, Icon?)` + `key` trick animasyon reset
+- ✅ `desktop/src/Dashboard.tsx` — `ModulBanner` bileşeni, `BannerProvider` sarmalayıcı, `useEffect` sekme geçişi
+- ✅ `desktop/src/index.css` — `.modul-banner` 4.5s animasyon, altın üst-çizgi, shimmer, z-index 50
+- ✅ 13 sekmesi dosyası — `useModulBanner()` + alt-sekme `goster()` çağrıları (tüm modüller)
+- ✅ `desktop/src/AuthContext.tsx` — `VITE_API_BASE` env override (dev → production API yönlendirme)
+- ✅ `app.py` — login rate limiter fail-open (Redis yokken 500 hatası vermez)
+- ✅ `mevzuat/is_hukuku/IK_4857.pdf` — İş Kanunu RAG'a eklendi, 10.463 parçaya çıkıldı
+- ✅ VPS deploy — `git pull` + `docker restart`, `api.jussi.tr` canlı
+- ✅ `/opt/scripts/backup_jussi_db.sh` — VPS cron aktif, her gece 02:00, 14 gün saklama
+
+**Pipeline Hata Düzeltmeleri (2026-05-25):**
 - ✅ `crews/tools.py` — `sanitize_mcp_tools`: sarmalama yerine `_run` instance patch; `args_schema` korunur (LLM doğru argüman adlarını görür), istisnalar yakalanır
 - ✅ `crews/yargilama.py` + `nihai.py` — `max_iter=8`; sonsuz araç-deneme döngüsü sınırlandırıldı
 - ✅ `crews/dilekce.py` — `crew.kickoff()` etrafına `StackDepthExceededError` yakalama; kısmi çıktı korunur
 - ✅ `crews/llms.py` — `llm_analiz` = Qwen3-235B-A22B-Instruct-2507-tput (Maverick dedicated → serverless geçişi)
-- ⚠️ `is_hukuku` RAG eksik — İş Kanunu 4857 PDF'i henüz yok; `mevzuat/is_hukuku/IK_4857.pdf` ekleyip `python veri_yukleyici.py` çalıştır
 
 **RAG & Routing (önceki oturum):**
 - ✅ `config/hierarchy.yaml` — 2 → 8 dal: `is_hukuku`, `aile_hukuku`, `ceza_hukuku`, `borclar_hukuku`, `icra_hukuku`, `idare_hukuku`, `usul_hukuku` eklendi
@@ -218,9 +229,9 @@ moduller/whatsapp/       ← whatsapp_db.py, api_whatsapp.py (YENİ — A5)
 | Görev | Açıklama |
 |-------|----------|
 | ✅ VPS kurtarma | Tamamlandı 2026-05-24 |
+| ✅ PostgreSQL yedek | Tamamlandı 2026-05-27 — `/opt/scripts/backup_jussi_db.sh` cron aktif |
 | Meta WhatsApp API | business.facebook.com → token + phone_id + verify_token + app_secret → `.env` |
 | EV Kod İmzalama | Windows Defender false positive — ~$300-500/yıl |
-| PostgreSQL yedek | pg_dump + cron + S3 (VPS üzerinde) |
 
 ## Deployment
 
