@@ -278,6 +278,7 @@ function DashboardInner() {
     const { username, tier, logout } = useAuth();
     const { theme, toggleTheme }     = useTheme();
     const { banner, goster }         = useModulBanner();
+    const { maskot, setMaskot }      = useMascot();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
@@ -381,6 +382,15 @@ function DashboardInner() {
 
                 {/* Footer controls */}
                 <div className="sidebar-footer">
+                    {/* Karakter değiştirme butonu */}
+                    <button
+                        className="sidebar-icon-btn"
+                        onClick={() => setMaskot(maskot === "bear" ? "koala" : "bear")}
+                        title={maskot === "bear" ? "Koala'ya geç" : "Kutup Ayısı'na geç"}
+                        style={{ fontSize: "14px", lineHeight: 1 }}
+                    >
+                        {maskot === "bear" ? "🐨" : "🐻‍❄️"}
+                    </button>
                     <button
                         className="sidebar-icon-btn"
                         onClick={toggleTheme}
