@@ -283,6 +283,28 @@ function DashboardInner() {
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3 | 4>(1);
     const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
+    const [maskotAnim,  setMaskotAnim]  = useState<"work" | "wave">("work");
+
+    // Wake Lock — ekranı uyanık tut, sekme geri gelince yenile
+    useEffect(() => {
+        if (!("wakeLock" in navigator)) return;
+        let lock: WakeLockSentinel | null = null;
+
+        async function iste() {
+            try { lock = await (navigator as any).wakeLock.request("screen"); } catch {}
+        }
+
+        function gorunurOlunca() {
+            if (document.visibilityState === "visible") iste();
+        }
+
+        iste();
+        document.addEventListener("visibilitychange", gorunurOlunca);
+        return () => {
+            document.removeEventListener("visibilitychange", gorunurOlunca);
+            lock?.release();
+        };
+    }, []);
 
     useEffect(() => {
         if (showOnboard) return;
@@ -425,9 +447,32 @@ function DashboardInner() {
                 </header>
 
                 {/* Content */}
-                <div className="app-content">
+                <div className="app-content" style={{ position: "relative" }}>
                     {!showOnboard && banner && <ModulBanner key={banner.id} label={banner.label} Icon={banner.Icon ?? aktifObj.Icon} aciklama={banner.aciklama} />}
                     <TourOverlay sekme={aktifSekme} />
+                    {/* Sağ kenar work maskotu — tıklayınca Asistan */}
+                    <div
+                        onClick={() => {
+                            setMaskotAnim("wave");
+                            setTimeout(() => setMaskotAnim("work"), 1500);
+                            sekmeAc("asistan");
+                        }}
+                        title="Asistana sor"
+                        style={{
+                            position:  "absolute",
+                            right:     "-8px",
+                            top:       "50%",
+                            transform: "translateY(-50%)",
+                            opacity:   0.4,
+                            cursor:    "pointer",
+                            zIndex:    10,
+                            transition: "opacity 0.2s",
+                        }}
+                        onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
+                        onMouseLeave={e => (e.currentTarget.style.opacity = "0.4")}
+                    >
+                        <MascotSprite anim={maskotAnim} size={56} />
+                    </div>
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}
                         {aktifSekme === "sablon"   && <SablonSekmesi />}
