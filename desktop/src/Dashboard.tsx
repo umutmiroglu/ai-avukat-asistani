@@ -2,6 +2,8 @@
  * Dashboard.tsx — Labeled sidebar shell (lexchat × emsaldava × Obsidian Aurum).
  */
 import { useState, useEffect } from "react";
+import { MascotProvider, useMascot } from "./MascotContext";
+import MascotSprite from "./components/MascotSprite";
 import { BannerProvider, useModulBanner } from "./BannerContext";
 import { useAuth } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
@@ -260,7 +262,11 @@ const TIER_AD: Record<string, string> = {
 
 /* ── Dashboard ───────────────────────────────────────────────────────────── */
 export default function Dashboard() {
-    return <BannerProvider><DashboardInner /></BannerProvider>;
+    return (
+        <MascotProvider>
+            <BannerProvider><DashboardInner /></BannerProvider>
+        </MascotProvider>
+    );
 }
 
 function DashboardInner() {
@@ -357,6 +363,16 @@ function DashboardInner() {
                         );
                     })}
                 </nav>
+
+                {/* Köşe Maskotu */}
+                <div style={{ padding: "0 0 8px 0", display: "flex", justifyContent: "center" }}>
+                    <div
+                        style={{ cursor: "pointer" }}
+                        title="Merhaba! Nasıl yardımcı olabilirim?"
+                    >
+                        <MascotSprite anim="idle" size={48} />
+                    </div>
+                </div>
 
                 {/* Footer controls */}
                 <div className="sidebar-footer">
