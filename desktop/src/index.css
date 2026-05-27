@@ -1072,22 +1072,25 @@ input::placeholder, textarea::placeholder {
 .modul-banner {
   position: absolute;
   top: 0; left: 0; right: 0;
-  z-index: 20;
-  height: 34px;
+  z-index: 50;
+  height: 40px;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   padding: 0 1.5rem;
   background: linear-gradient(90deg,
-    var(--bg-2) 0%,
-    var(--surface) 40%,
-    var(--surface) 60%,
-    var(--bg-2) 100%
+    var(--bg) 0%,
+    var(--bg-2) 20%,
+    var(--surface) 50%,
+    var(--bg-2) 80%,
+    var(--bg) 100%
   );
+  border-top: 2px solid var(--gold);
   border-bottom: 1px solid var(--border-gold);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45), 0 1px 0 rgba(212,175,112,0.12);
   overflow: hidden;
   pointer-events: none;
-  animation: modulBannerLife 3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: modulBannerLife 4.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .modul-banner-shimmer {
@@ -1095,14 +1098,16 @@ input::placeholder, textarea::placeholder {
   inset: 0;
   background: linear-gradient(
     105deg,
-    transparent 30%,
-    var(--gold-glow) 48%,
-    rgba(212,175,112,0.18) 50%,
-    var(--gold-glow) 52%,
-    transparent 70%
+    transparent 20%,
+    rgba(212,175,112,0.06) 35%,
+    rgba(212,175,112,0.25) 48%,
+    rgba(212,175,112,0.32) 50%,
+    rgba(212,175,112,0.25) 52%,
+    rgba(212,175,112,0.06) 65%,
+    transparent 80%
   );
-  background-size: 250% 100%;
-  animation: modulBannerShimmer 1s 0.15s ease-out forwards;
+  background-size: 280% 100%;
+  animation: modulBannerShimmer 1.2s 0.1s ease-out forwards;
 }
 
 .modul-banner-icon {
@@ -1110,15 +1115,14 @@ input::placeholder, textarea::placeholder {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  opacity: 0.9;
 }
 
 .modul-banner-label {
   font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.73rem;
+  font-weight: 700;
   color: var(--gold);
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1126,14 +1130,14 @@ input::placeholder, textarea::placeholder {
 
 .modul-banner-sep {
   color: var(--gold-dim);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   flex-shrink: 0;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .modul-banner-desc {
   font-family: var(--font-body);
-  font-size: 0.7rem;
+  font-size: 0.71rem;
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -1142,13 +1146,13 @@ input::placeholder, textarea::placeholder {
 }
 
 @keyframes modulBannerLife {
-  0%   { opacity: 0; transform: translateY(-4px); }
-  8%   { opacity: 1; transform: translateY(0); }
-  72%  { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-2px); }
+  0%   { opacity: 0; transform: translateY(-6px); }
+  6%   { opacity: 1; transform: translateY(0); }
+  78%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-3px); }
 }
 
 @keyframes modulBannerShimmer {
-  0%   { background-position: -100% center; }
-  100% { background-position: 220% center; }
+  0%   { background-position: -120% center; }
+  100% { background-position: 240% center; }
 }
