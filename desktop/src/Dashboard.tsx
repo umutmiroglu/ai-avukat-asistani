@@ -281,7 +281,7 @@ function DashboardInner() {
     const { maskot, setMaskot }      = useMascot();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
-    const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
+    const [onboardStep, setOnboardStep] = useState<1 | 2 | 3 | 4>(1);
     const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
 
     useEffect(() => {

@@ -265,6 +265,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                                 transition:    "border-color 0.2s, background 0.2s",
                                             }}
                                         >
+                                            {/* objectFit:"none" + objectPosition:"0 0" → 1. kare önizleme, animasyon yok */}
                                             <img
                                                 src={`/mascot/${tur}-wave.png`}
                                                 alt={tur === "bear" ? "Kutup Ayısı" : "Koala"}
