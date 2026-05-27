@@ -203,6 +203,11 @@ function ModulBanner({ label, Icon, aciklama }: {
             <span className="modul-banner-label">{label}</span>
             <span className="modul-banner-sep">·</span>
             <span className="modul-banner-desc">{aciklama}</span>
+            <MascotSprite
+                anim="wave"
+                size={48}
+                style={{ marginLeft: "auto", flexShrink: 0 }}
+            />
         </div>
     );
 }
