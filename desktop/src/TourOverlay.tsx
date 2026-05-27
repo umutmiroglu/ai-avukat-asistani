@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { TUR_ADIMLARI } from "./tour-config";
+import MascotSprite from "./components/MascotSprite";
 
 interface SpotRect { top: number; left: number; width: number; height: number; }
 interface Props     { sekme: string; }
@@ -108,8 +109,12 @@ export default function TourOverlay({ sekme }: Props) {
                     pointerEvents: "auto",
                 }}
             >
-                <div style={{ fontSize: "0.82rem", color: "#c9a84c", fontWeight: 600, marginBottom: "4px" }}>
-                    {step.baslik}
+                {/* Tooltip üst kısım: maskot + başlık */}
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                    <MascotSprite anim="talk" size={40} style={{ flexShrink: 0 }} />
+                    <div style={{ fontSize: "0.82rem", color: "#c9a84c", fontWeight: 600 }}>
+                        {step.baslik}
+                    </div>
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "#ccc", lineHeight: 1.5 }}>
                     {step.aciklama}
