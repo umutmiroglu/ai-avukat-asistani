@@ -228,23 +228,11 @@ function KontrolHub() {
         goster(id === "politika" ? "Büro Politikaları" : "Üslup Profili", KONTROL_ACIKLAMALAR[id]);
     }
 
-    const tabStyle = (id: KontrolSekme): React.CSSProperties => ({
-        padding:      "0.52rem 1.1rem",
-        background:   "transparent",
-        border:       "none",
-        borderBottom: alt === id ? "2px solid var(--blue)" : "2px solid transparent",
-        color:        alt === id ? "var(--blue)" : "var(--muted)",
-        fontSize:     "0.82rem",
-        fontWeight:   alt === id ? 500 : 400,
-        cursor:       "pointer",
-        fontFamily:   "var(--font-body)",
-        transition:   "color 0.15s, border-color 0.15s",
-    });
     return (
         <div>
-            <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: "1.25rem" }}>
-                <button style={tabStyle("politika")} onClick={() => switchAlt("politika")}>Büro Politikaları</button>
-                <button style={tabStyle("uslup")}    onClick={() => switchAlt("uslup")}>Üslup Profili</button>
+            <div className="kontrol-tab-bar">
+                <button className={`kontrol-tab${alt === "politika" ? " active" : ""}`} onClick={() => switchAlt("politika")}>Büro Politikaları</button>
+                <button className={`kontrol-tab${alt === "uslup"    ? " active" : ""}`} onClick={() => switchAlt("uslup")}>Üslup Profili</button>
             </div>
             {alt === "politika" && <PolitikaSekmesi />}
             {alt === "uslup"   && <UslupSekmesi />}
@@ -378,6 +366,7 @@ function DashboardInner() {
                                                     className={`sidebar-nav-item${aktifSekme === sekme.id ? " active" : ""}`}
                                                     onClick={() => sekmeAc(sekme.id)}
                                                     aria-label={sekme.label}
+                                                    aria-current={aktifSekme === sekme.id ? "page" : undefined}
                                                     title={sekme.aciklama}
                                                 >
                                                     <span className="nav-icon"><sekme.Icon /></span>

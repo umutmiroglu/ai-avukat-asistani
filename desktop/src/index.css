@@ -243,7 +243,7 @@ input:focus, textarea:focus, select:focus {
   border-radius: 12px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--muted);
+  color: var(--text-2);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -312,7 +312,7 @@ input:focus, textarea:focus, select:focus {
   flex-shrink: 0;
 }
 
-/* collapsible nav groups */
+/* ── Collapsible nav groups ──────────────────────────────────────────────── */
 .sidebar-nav-group {
   width: 100%;
   display: flex;
@@ -351,6 +351,35 @@ input:focus, textarea:focus, select:focus {
   gap: 2px;
 }
 
+/* ── KontrolHub tabs ─────────────────────────────────────────────────────── */
+.kontrol-tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.kontrol-tab {
+  padding: 0.52rem 1.1rem;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  font-weight: 400;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: color 0.15s, border-color 0.15s;
+  margin-bottom: -1px;
+}
+.kontrol-tab:hover:not(.active) {
+  color: var(--text);
+}
+.kontrol-tab.active {
+  border-bottom-color: var(--blue);
+  color: var(--blue);
+  font-weight: 500;
+}
+
 .sidebar-footer {
   width: 100%;
   padding: 10px 0 12px;
@@ -368,7 +397,7 @@ input:focus, textarea:focus, select:focus {
   border-radius: 9px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--muted);
+  color: var(--text-2);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -427,7 +456,7 @@ input:focus, textarea:focus, select:focus {
 
 .app-header-module-desc {
   font-size: 0.7rem;
-  color: var(--muted);
+  color: var(--silver-dim);
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
