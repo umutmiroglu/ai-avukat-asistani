@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jussi — Türk Hukuku için Yapay Zeka Danışmanı</title>
+<meta name="description" content="19+ modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde kapsamlı Dava Analiz Raporu. Solo Pro 1.500 TRY/ay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,300;1,8..60,400;1,8..60,600;1,8..60,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+/* ===== RESET & TOKENS ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D1B2A;--navy-1:#07111A;--navy-2:#111E30;
+  --gold:#D4AF5A;--gold-dim:#B8973A;--gold-pale:#E8C97A;
+  --silver:#8BAABB;--silver-2:#6A8FA8;--silver-3:#A8C4D4;
+  --cream:#EDE8DF;--muted:#4A6A80;
+  --serif:'Source Serif 4',Georgia,serif;
+  --sans:'Plus Jakarta Sans',system-ui,sans-serif;
+  --expo:cubic-bezier(0.16,1,0.3,1);
+}
+html{scroll-behavior:auto}
+body{
+  background:var(--navy-1);color:var(--cream);font-family:var(--sans);
+  line-height:1.6;overflow-x:hidden;cursor:none;
+}
+@media(hover:none),(pointer:coarse){body{cursor:auto}}
+::-webkit-scrollbar{width:2px}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--gold-dim),var(--silver-2))}
+
+/* ===== PROGRESS BAR ===== */
+#progress-bar{
+  position:fixed;top:0;left:0;height:2px;z-index:8000;width:0%;
+  background:linear-gradient(90deg,var(--gold-dim),var(--gold),var(--silver));
+  transition:width .05s linear;
+  pointer-events:none;
+}
+
+/* ===== PRELOADER ===== */
+#preloader{
+  position:fixed;inset:0;z-index:9000;background:var(--navy-1);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;
+  transition:transform 1s cubic-bezier(0.16,1,0.3,1);
+}
+#preloader.exit{transform:translateY(-100%)}
+#pre-symbol{
+  font-family:var(--serif);font-size:110px;color:var(--gold);line-height:1;
+  opacity:0;transform:translateY(60px);
+  transition:opacity .6s var(--expo), transform .6s var(--expo);
+}
+#pre-symbol.show{opacity:1;transform:translateY(0)}
+#pre-bottom{display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transition:opacity .4s ease .3s}
+#pre-bottom.show{opacity:1}
+#pre-count{
+  font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:0.2em;
+  color:var(--silver-2);text-transform:uppercase;
+}
+#pre-track{width:120px;height:1px;background:rgba(212,175,90,0.2);overflow:hidden}
+#pre-fill{height:100%;width:0%;background:var(--gold);transition:width .05s linear}
+
+/* ===== CUSTOM CURSOR ===== */
+#cur-dot{
+  position:fixed;width:7px;height:7px;border-radius:50%;
+  background:var(--gold);pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);transition:transform .1s;
+}
+#cur-ring{
+  position:fixed;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(212,175,90,0.55);pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);transition:width .3s,height .3s,border-color .3s;
+}
+#cur-dot.big,#cur-ring.big{width:48px;height:48px;border-color:rgba(212,175,90,0.9)}
+#cur-dot.big{background:transparent}
+@media(hover:none),(pointer:coarse){#cur-dot,#cur-ring{display:none}}
+
+/* ===== FILM GRAIN ===== */
+#grain{
+  position:fixed;inset:0;z-index:8999;pointer-events:none;opacity:0.032;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px 200px;
+  animation:grain 0.4s steps(1) infinite;
+}
+@keyframes grain{
+  0%{background-position:0 0}25%{background-position:-50px -50px}
+  50%{background-position:100px 50px}75%{background-position:-100px 100px}100%{background-position:50px -100px}
+}
+
+/* ===== SCROLL STAGE ARCHITECTURE ===== */
+#spacer{height:7200px;position:relative}
+#stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.scene{position:absolute;inset:0;opacity:0;pointer-events:none}
+.scene.active{pointer-events:auto}
+
+/* ===== NAV ===== */
+#nav{
+  position:absolute;top:0;left:0;right:0;z-index:100;
+  padding:28px 7vw;display:flex;align-items:center;justify-content:space-between;
+  opacity:0;transition:opacity .8s ease;
+}
+#nav.show{opacity:1}
+.nav-logo{
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;flex-shrink:0;
+}
+.nav-mark{display:block;flex-shrink:0}
+.nav-wordmark{
+  font-family:var(--serif);font-size:16px;font-weight:700;
+  color:var(--cream);letter-spacing:5px;
+}
+.nav-links{display:flex;align-items:center;gap:36px;list-style:none}
+.nav-links a{
+  font-size:11px;font-weight:500;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--silver-2);text-decoration:none;transition:color .3s;
+}
+.nav-links a:hover{color:var(--gold)}
+.nav-cta{
+  font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--navy-1) !important;background:var(--gold);
+  padding:9px 22px;border:none;text-decoration:none;
+  transition:background .3s !important;
+}
+.nav-cta:hover{background:var(--gold-pale) !important;color:var(--navy-1) !important}
+#hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;z-index:200;background:none;border:none;padding:4px}
+#hamburger span{display:block;width:22px;height:1.5px;background:var(--cream);transition:all .3s}
+#hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+#hamburger.open span:nth-child(2){opacity:0}
+#hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+#mobile-menu{
+  position:fixed;inset:0;z-index:150;background:var(--navy-1);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;
+  transform:translateX(100%);transition:transform .6s var(--expo);
+}
+#mobile-menu.open{transform:translateX(0)}
+#mobile-menu a{
+  font-family:var(--serif);font-size:28px;font-weight:400;color:var(--cream);
+  text-decoration:none;letter-spacing:0.05em;transition:color .2s;
+}
+#mobile-menu a:hover{color:var(--gold)}
+#mobile-menu .mob-cta{
+  font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:0.2em;
+  text-transform:uppercase;background:var(--gold);color:var(--navy-1);
+  padding:12px 32px;text-decoration:none;
+}
+@media(max-width:800px){
+  .nav-links{display:none}
+  #hamburger{display:flex}
+  body{cursor:auto}
+}
+
+/* ===== HERO SCENE ===== */
+#hero{opacity:1}
+#hero-canvas{position:absolute;inset:0;z-index:0}
+#hero-glow{
+  position:absolute;inset:0;z-index:1;
+  background:radial-gradient(ellipse 70% 55% at 50% 45%, rgba(184,151,58,0.11) 0%, transparent 70%);
+}
+#hero-grid{
+  position:absolute;inset:0;z-index:1;
+  background-image:
+    linear-gradient(rgba(212,175,90,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,175,90,0.035) 1px, transparent 1px);
+  background-size:80px 80px;
+  transform:skewY(-6deg) translateY(-20%);
+  transform-origin:50% 0;
+}
+#hero-content{
+  position:absolute;inset:0;z-index:10;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:0 24px;
+  padding-top:80px;
+}
+.hero-eyebrow{
+  display:flex;align-items:center;gap:14px;margin-bottom:28px;
+  font-size:10px;font-weight:500;letter-spacing:0.3em;text-transform:uppercase;
+  color:var(--silver-2);
+  opacity:0;transform:translateY(20px);
+  transition:opacity .8s var(--expo) .2s, transform .8s var(--expo) .2s;
+}
+.hero-eyebrow.in{opacity:1;transform:translateY(0)}
+.eyebrow-line{height:1px;width:40px;background:linear-gradient(90deg,transparent,var(--silver-2))}
+.eyebrow-line.r{background:linear-gradient(90deg,var(--silver-2),transparent)}
+#hero-h1{
+  font-family:var(--serif);font-size:clamp(52px,9.5vw,108px);line-height:1.0;
+  font-weight:400;color:var(--cream);margin-bottom:10px;
+  opacity:0;transform:translateY(30px);
+  transition:opacity .9s var(--expo) .4s, transform .9s var(--expo) .4s;
+}
+#hero-h1.in{opacity:1;transform:translateY(0)}
+#hero-h1 em{color:var(--gold);font-style:italic}
+#hero-sub{
+  font-family:var(--serif);font-size:clamp(28px,4.5vw,52px);
+  font-weight:300;color:var(--silver-2);margin-bottom:36px;
+  opacity:0;transform:translateY(25px);
+  transition:opacity .9s var(--expo) .55s, transform .9s var(--expo) .55s;
+}
+#hero-sub.in{opacity:1;transform:translateY(0)}
+.hero-divider{
+  height:1px;width:0;background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  margin:0 auto 30px;
+  transition:width 1.2s var(--expo) .7s;
+}
+.hero-divider.in{width:200px}
+#hero-desc{
+  font-size:clamp(13px,1.4vw,16px);color:var(--silver);max-width:560px;
+  line-height:1.7;margin-bottom:44px;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .8s var(--expo) .8s, transform .8s var(--expo) .8s;
+}
+#hero-desc.in{opacity:1;transform:translateY(0)}
+.hero-cta-row{
+  display:flex;align-items:center;gap:28px;flex-wrap:wrap;justify-content:center;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .8s var(--expo) .95s, transform .8s var(--expo) .95s;
+}
+.hero-cta-row.in{opacity:1;transform:translateY(0)}
+.btn-gold{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--navy-1);background:linear-gradient(135deg,var(--gold-dim),var(--gold),var(--gold-pale));
+  padding:14px 34px;text-decoration:none;border:none;cursor:pointer;
+  position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;
+}
+.btn-gold::after{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent);
+  transition:left .55s ease;
+}
+.btn-gold:hover::after{left:100%}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 10px 40px rgba(212,175,90,0.35)}
+.btn-ghost{
+  font-size:11px;font-weight:500;letter-spacing:0.12em;
+  color:var(--silver-2);text-decoration:none;
+  border-bottom:1px solid rgba(107,143,168,0.4);padding-bottom:2px;
+  transition:color .3s,border-color .3s;
+}
+.btn-ghost:hover{color:var(--gold);border-color:var(--gold)}
+.hero-scroll-ind{
+  position:absolute;bottom:36px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:fadeInUp .8s var(--expo) 1.4s forwards;
+}
+@keyframes fadeInUp{to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.scroll-line{
+  width:1px;height:40px;background:linear-gradient(var(--gold),transparent);
+  animation:scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse{0%,100%{opacity:0.4;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.15)}}
+.scroll-label{font-size:9px;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted)}
+
+/* ===== PAIN SCENE ===== */
+#pain{background:var(--navy)}
+.pain-inner{
+  position:absolute;inset:0;display:grid;grid-template-columns:42% 58%;
+  padding:0 7vw;align-items:center;
+}
+.pain-left{padding-right:5vw}
+.section-label{
+  font-size:9.5px;font-weight:600;letter-spacing:0.35em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:20px;display:block;
+}
+.pain-h2{
+  font-family:var(--serif);font-size:clamp(32px,3.8vw,52px);
+  font-weight:400;line-height:1.15;color:var(--cream);margin-bottom:16px;
+}
+.pain-h2 em{color:var(--gold);font-style:italic;display:block}
+.pain-sub{font-size:14px;color:var(--silver-2);line-height:1.7;max-width:320px}
+.pain-right{display:flex;flex-direction:column;gap:0}
+.pain-item{
+  display:flex;align-items:flex-start;gap:20px;
+  padding:22px 0;border-bottom:1px solid rgba(139,170,187,0.1);
+  clip-path:inset(0 100% 0 0);
+  transition:clip-path .6s var(--expo);
+}
+.pain-item:first-child{border-top:1px solid rgba(139,170,187,0.1)}
+.pain-item.in{clip-path:inset(0 0% 0 0)}
+.pain-num{
+  font-family:var(--serif);font-size:11px;letter-spacing:0.2em;
+  color:var(--gold-dim);padding-top:4px;min-width:28px;font-weight:600;
+}
+.pain-svg{width:22px;height:22px;flex-shrink:0;margin-top:2px;color:rgba(212,175,90,.55)}
+.pain-text h3{font-size:14px;font-weight:600;color:var(--cream);margin-bottom:4px}
+.pain-text p{font-size:13px;color:var(--silver-2);line-height:1.6}
+.pain-solution{
+  margin-top:28px;display:flex;align-items:center;gap:14px;
+  clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--expo) .2s;
+}
+.pain-solution.in{clip-path:inset(0 0% 0 0)}
+.solution-arrow{
+  font-size:18px;color:var(--gold);
+  animation:bounceR 1.8s ease-in-out infinite;
+}
+@keyframes bounceR{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.solution-text{font-size:13px;color:var(--silver-3);line-height:1.6}
+.solution-text strong{color:var(--gold)}
+@media(max-width:800px){
+  .pain-inner{grid-template-columns:1fr;padding:80px 6vw 40px;gap:40px;overflow-y:auto}
+  .pain-left{padding-right:0}
+}
+
+/* ===== FEATURES SCENE ===== */
+#features{background:var(--navy-1)}
+.feat-inner{
+  position:absolute;inset:0;display:grid;grid-template-columns:48% 52%;
+  padding:0 7vw;align-items:center;
+}
+.feat-left{padding-right:5vw;position:relative}
+.feat-name-wrap{position:relative;min-height:70px;margin-bottom:8px}
+.feat-name{
+  position:absolute;top:0;left:0;
+  font-family:var(--serif);font-size:clamp(26px,3vw,42px);
+  font-weight:400;color:var(--cream);
+  opacity:0;transform:translateY(12px);
+  transition:opacity .5s ease, transform .5s ease;
+  white-space:nowrap;
+}
+.feat-name.active{opacity:1;transform:translateY(0)}
+.feat-num-bg{
+  position:absolute;right:-10px;bottom:-20px;
+  font-family:var(--serif);font-size:130px;font-weight:700;
+  color:var(--cream);opacity:0.04;line-height:1;
+  pointer-events:none;transition:opacity .4s;
+  user-select:none;
+}
+.feat-dots{display:flex;gap:8px;margin-bottom:20px}
+.feat-dot{
+  height:3px;width:16px;border-radius:2px;
+  background:rgba(212,175,90,0.2);transition:width .4s var(--expo),background .4s;
+}
+.feat-dot.active{width:32px;background:var(--gold)}
+.feat-progress{
+  width:100%;height:1px;background:rgba(212,175,90,0.12);
+  overflow:hidden;margin-top:24px;
+}
+.feat-progress-fill{height:100%;background:var(--gold);transition:width .4s ease}
+.feat-right{position:relative}
+.feat-desc-wrap{position:relative;min-height:180px}
+.feat-desc{
+  position:absolute;top:0;left:0;width:100%;
+  opacity:0;transform:translateY(12px);
+  transition:opacity .5s ease, transform .5s ease;
+}
+.feat-desc.active{opacity:1;transform:translateY(0)}
+.feat-icon{width:42px;height:42px;display:block;margin-bottom:20px;color:var(--gold)}
+.feat-icon path,.feat-icon line,.feat-icon circle,.feat-icon rect,.feat-icon polyline{
+  stroke-dasharray:300;stroke-dashoffset:300;transition:none;
+}
+.feat-desc.active .feat-icon path,
+.feat-desc.active .feat-icon line,
+.feat-desc.active .feat-icon circle,
+.feat-desc.active .feat-icon rect,
+.feat-desc.active .feat-icon polyline{
+  stroke-dashoffset:0;
+  transition:stroke-dashoffset 1.4s .15s var(--expo);
+}
+.feat-desc.active .feat-icon *:nth-child(2){transition-delay:.28s}
+.feat-desc.active .feat-icon *:nth-child(3){transition-delay:.42s}
+.feat-desc.active .feat-icon *:nth-child(4){transition-delay:.56s}
+.feat-desc.active .feat-icon *:nth-child(5){transition-delay:.70s}
+.feat-body{font-size:14px;color:var(--silver);line-height:1.75;margin-bottom:16px}
+.feat-tag{
+  display:inline-flex;gap:8px;
+  font-size:10px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--gold-dim);border:1px solid rgba(184,151,58,0.3);
+  padding:5px 12px;
+}
+@media(max-width:800px){
+  .feat-inner{grid-template-columns:1fr;padding:80px 6vw 40px;gap:36px;overflow-y:auto}
+  .feat-left{padding-right:0}
+  .feat-name{white-space:normal}
+}
+
+/* ===== HOW IT WORKS ===== */
+#how{background:var(--navy)}
+.how-inner{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:0 7vw;text-align:center;
+}
+.how-h2{
+  font-family:var(--serif);font-size:clamp(30px,4vw,54px);
+  font-weight:400;color:var(--cream);margin-bottom:12px;
+}
+.how-divider{
+  height:1px;width:0;background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  margin:0 auto 52px;transition:width 1s var(--expo);
+}
+.how-divider.in{width:160px}
+.how-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;max-width:900px;width:100%;position:relative}
+.how-connectors{
+  position:absolute;top:32px;left:16.66%;right:16.66%;height:2px;
+  display:flex;align-items:center;justify-content:space-between;
+  pointer-events:none;
+}
+.how-step{
+  display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 24px;
+  opacity:0;transform:translateY(24px);
+  transition:opacity .6s var(--expo),transform .6s var(--expo);
+}
+.how-step.in{opacity:1;transform:translateY(0)}
+.step-circle{
+  width:64px;height:64px;border-radius:50%;
+  border:1px solid var(--gold-dim);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-size:20px;color:var(--gold);
+  background:rgba(184,151,58,0.07);
+  position:relative;z-index:1;
+}
+.how-svg{
+  position:absolute;top:0;left:0;width:100%;height:2px;overflow:visible;
+}
+.how-line{
+  stroke:var(--gold-dim);stroke-width:1;fill:none;stroke-dasharray:200;stroke-dashoffset:200;
+  transition:stroke-dashoffset 1s var(--expo);
+}
+.how-line.in{stroke-dashoffset:0}
+.step-h3{font-size:15px;font-weight:600;color:var(--cream);margin-bottom:4px}
+.step-detail{font-size:12px;color:var(--silver-2);line-height:1.6}
+.step-sub{
+  font-size:11px;color:var(--gold-dim);letter-spacing:0.1em;margin-top:6px;
+}
+@media(max-width:700px){
+  .how-steps{grid-template-columns:1fr;gap:32px}
+  .how-connectors{display:none}
+}
+
+/* ===== PRICING SCENE ===== */
+#pricing{background:var(--navy-1)}
+.pricing-inner{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:0 5vw;
+}
+.pricing-h2{
+  font-family:var(--serif);font-size:clamp(28px,3.5vw,48px);
+  font-weight:400;color:var(--cream);text-align:center;margin-bottom:52px;
+}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:960px;width:100%}
+.price-card{
+  background:var(--navy);padding:40px 34px;
+  border:1px solid rgba(139,170,187,0.1);
+  opacity:0;transform:translateY(50px);
+  transition:opacity .65s var(--expo),transform .65s var(--expo);
+  position:relative;display:flex;flex-direction:column;gap:0;
+}
+.price-card.in{opacity:1;transform:translateY(0)}
+.price-card.featured{
+  background:var(--navy-2);border-color:rgba(212,175,90,0.25);
+  border-top:2px solid var(--gold);
+}
+.feat-badge{
+  position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+  font-size:9px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--navy-1);background:var(--gold);padding:4px 14px;white-space:nowrap;
+}
+.card-tier{
+  font-size:10px;font-weight:600;letter-spacing:0.25em;text-transform:uppercase;
+  color:var(--silver-2);margin-bottom:16px;
+}
+.card-price{
+  font-family:var(--serif);font-size:clamp(32px,3.5vw,44px);
+  font-weight:600;color:var(--cream);line-height:1.1;margin-bottom:6px;
+}
+.card-price span{font-size:14px;font-weight:400;color:var(--silver-2);font-family:var(--sans)}
+.card-volume{font-size:12px;color:var(--silver-2);margin-bottom:28px}
+.card-divider{height:1px;background:rgba(139,170,187,0.1);margin-bottom:24px}
+.card-features{list-style:none;margin-bottom:36px;flex:1}
+.card-features li{
+  font-size:13px;color:var(--silver);padding:7px 0;display:flex;gap:10px;align-items:flex-start;
+}
+.card-features li::before{content:'—';color:var(--gold-dim);flex-shrink:0}
+.card-btn-outline{
+  display:block;text-align:center;
+  font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--cream);border:1px solid rgba(139,170,187,0.3);
+  padding:13px;text-decoration:none;transition:border-color .3s,color .3s;
+}
+.card-btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.card-btn-gold{
+  display:block;text-align:center;
+  font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--navy-1);background:linear-gradient(135deg,var(--gold-dim),var(--gold),var(--gold-pale));
+  padding:13px;text-decoration:none;position:relative;overflow:hidden;transition:transform .2s;
+}
+.card-btn-gold::after{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent);
+  transition:left .55s ease;
+}
+.card-btn-gold:hover::after{left:100%}
+.card-btn-gold:hover{transform:translateY(-1px)}
+@media(max-width:800px){
+  .pricing-grid{grid-template-columns:1fr;max-width:380px}
+  .price-card{padding:32px 24px}
+}
+
+/* ===== FAQ SCENE ===== */
+#faq{background:var(--navy)}
+.faq-inner{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:0 7vw;
+}
+.faq-content{width:100%;max-width:720px}
+.faq-h2{
+  font-family:var(--serif);font-size:clamp(28px,3.5vw,46px);
+  font-weight:400;color:var(--cream);text-align:center;margin-bottom:48px;
+}
+.faq-item{border-bottom:1px solid rgba(139,170,187,0.12)}
+.faq-q{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:20px 0;font-size:14px;font-weight:500;color:var(--cream);
+  background:none;border:none;cursor:pointer;text-align:left;gap:20px;
+  transition:color .3s;
+}
+.faq-q:hover{color:var(--gold)}
+.faq-icon{
+  font-size:18px;color:var(--gold);flex-shrink:0;line-height:1;
+  transition:transform .4s var(--expo);
+}
+.faq-item.open .faq-icon{transform:rotate(45deg)}
+.faq-a{
+  max-height:0;overflow:hidden;
+  transition:max-height .5s var(--expo);
+}
+.faq-item.open .faq-a{max-height:200px}
+.faq-a p{font-size:13px;color:var(--silver-2);line-height:1.75;padding-bottom:20px}
+
+/* ===== CTA SCENE ===== */
+#cta{background:var(--navy-1)}
+#cta-glow{
+  position:absolute;inset:0;z-index:0;
+  background:radial-gradient(ellipse 0% 0% at 50% 50%, rgba(184,151,58,0.18) 0%, transparent 60%);
+  transition:background .8s ease;
+}
+#cta-glow.active{background:radial-gradient(ellipse 80% 70% at 50% 50%, rgba(184,151,58,0.14) 0%, transparent 70%)}
+.cta-inner{
+  position:absolute;inset:0;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:0 24px;
+}
+.cta-h2{
+  font-family:var(--serif);font-size:clamp(34px,5.5vw,72px);
+  font-weight:400;color:var(--cream);line-height:1.1;margin-bottom:24px;
+}
+.cta-h2 em{display:block;color:var(--gold);font-style:italic}
+.cta-sub{font-size:14px;color:var(--silver-2);margin-bottom:44px}
+.cta-sub strong{color:var(--silver-3)}
+
+/* ===== TICKER ===== */
+#ticker{
+  background:var(--navy-1);border-top:1px solid rgba(212,175,90,0.18);
+  border-bottom:1px solid rgba(212,175,90,0.18);
+  overflow:hidden;padding:14px 0;
+}
+.ticker-track{
+  display:flex;white-space:nowrap;gap:0;
+  animation:ticker 28s linear infinite;
+}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker-item{
+  font-size:10.5px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--silver-2);padding:0 32px;display:flex;align-items:center;gap:32px;
+  white-space:nowrap;
+}
+.ticker-item .sep{color:var(--gold-dim);font-size:8px}
+
+/* ===== FOOTER ===== */
+#footer{background:var(--navy-1);padding:64px 7vw 0}
+.footer-grid{
+  display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;
+  gap:48px;padding-bottom:48px;
+  border-bottom:1px solid rgba(139,170,187,0.1);
+}
+.footer-brand .logo{
+  display:flex;align-items:center;gap:11px;
+  text-decoration:none;margin-bottom:18px;
+}
+.footer-brand .logo .foot-wordmark{
+  font-family:var(--serif);font-size:17px;font-weight:700;
+  color:var(--cream);letter-spacing:5px;
+}
+.footer-brand p{font-size:12.5px;color:var(--muted);line-height:1.7;max-width:240px}
+.footer-col h4{
+  font-size:10px;font-weight:600;letter-spacing:0.25em;text-transform:uppercase;
+  color:var(--silver-2);margin-bottom:18px;
+}
+.footer-col ul{list-style:none}
+.footer-col ul li{margin-bottom:10px}
+.footer-col ul li a{font-size:13px;color:var(--muted);text-decoration:none;transition:color .3s}
+.footer-col ul li a:hover{color:var(--gold)}
+.footer-col .email-link{
+  font-size:13px;color:var(--gold-dim);text-decoration:none;transition:color .3s;
+}
+.footer-col .email-link:hover{color:var(--gold)}
+.footer-bottom{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 0;flex-wrap:wrap;gap:12px;
+}
+.footer-copy{font-size:11px;color:var(--muted);letter-spacing:0.05em}
+.footer-legal{display:flex;gap:24px;list-style:none}
+.footer-legal a{font-size:11px;color:var(--muted);text-decoration:none;transition:color .3s}
+.footer-legal a:hover{color:var(--silver-2)}
+@media(max-width:800px){
+  .footer-grid{grid-template-columns:1fr 1fr;gap:32px}
+  .footer-brand{grid-column:1/-1}
+}
+@media(max-width:500px){
+  .footer-grid{grid-template-columns:1fr}
+}
+
+/* ===== MAGNETIC HELPER ===== */
+[data-mag]{transition:transform .3s var(--expo)}
+
+/* ===== SHARED UTILITIES ===== */
+.gold{color:var(--gold)}
+.italic{font-style:italic}
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar"></div>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div id="pre-symbol">§</div>
+  <div id="pre-bottom">
+    <div id="pre-count">0</div>
+    <div id="pre-track"><div id="pre-fill"></div></div>
+  </div>
+</div>
+
+<!-- FILM GRAIN -->
+<div id="grain"></div>
+
+<!-- CUSTOM CURSOR -->
+<div id="cur-dot"></div>
+<div id="cur-ring"></div>
+
+<!-- MOBILE MENU -->
+<div id="mobile-menu">
+  <a href="#" data-scroll-to="0">Sorun</a>
+  <a href="#" data-scroll-to="500">Özellikler</a>
+  <a href="#" data-scroll-to="1900">Fiyat</a>
+  <a href="#" data-scroll-to="4700">SSS</a>
+  <a href="https://api.jussi.tr" class="mob-cta" target="_blank" rel="noopener">Hesap Oluştur</a>
+</div>
+
+<!-- SCROLL SPACER + STICKY STAGE -->
+<div id="spacer">
+  <div id="stage">
+
+    <!-- NAV -->
+    <nav id="nav">
+      <a href="#" class="nav-logo" id="nav-logo">
+        <svg class="nav-mark" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="nav-g" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#B8973A"/><stop offset="1" stop-color="#E8C97A"/></linearGradient></defs>
+          <circle cx="15" cy="15" r="13" stroke="url(#nav-g)" stroke-width="1.1"/>
+          <text x="15" y="20.5" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="17" font-weight="600" font-style="italic" fill="url(#nav-g)">§</text>
+        </svg>
+        <span class="nav-wordmark">JUSSI</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#" data-nav-to="400">Sorun</a></li>
+        <li><a href="#" data-nav-to="1800">Özellikler</a></li>
+        <li><a href="#" data-nav-to="3800">Nasıl Çalışır</a></li>
+        <li><a href="#" data-nav-to="4700">Fiyat</a></li>
+        <li><a href="#" data-nav-to="5600">SSS</a></li>
+        <li><a href="https://api.jussi.tr" class="nav-cta" target="_blank" rel="noopener" data-mag>HESAP OLUŞTUR</a></li>
+      </ul>
+      <button id="hamburger" aria-label="Menü" onclick="toggleMobileMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+
+    <!-- SCENE: HERO -->
+    <section id="hero" class="scene">
+      <canvas id="hero-canvas"></canvas>
+      <div id="hero-glow"></div>
+      <div id="hero-grid"></div>
+      <div id="hero-content">
+        <div class="hero-eyebrow" id="he-eyebrow">
+          <span class="eyebrow-line"></span>
+          <span>— Yapay Zeka · Türk Hukuku —</span>
+          <span class="eyebrow-line r"></span>
+        </div>
+        <h1 id="hero-h1">Hukuki <em>Zeka,</em></h1>
+        <p id="hero-sub">artık erişilebilir fiyatta.</p>
+        <div class="hero-divider" id="hero-div"></div>
+        <p id="hero-desc">19+ modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde 4 bölümlü <strong>Dava Analiz Raporu</strong> — analiz, dilekçe taslağı, strateji, emsal.</p>
+        <div class="hero-cta-row" id="hero-ctas">
+          <a href="https://api.jussi.tr" class="btn-gold" target="_blank" rel="noopener" data-mag>HESAP OLUŞTUR</a>
+          <a href="#" class="btn-ghost" data-nav-to="3800">Nasıl Çalışır? ↓</a>
+        </div>
+      </div>
+      <div class="hero-scroll-ind">
+        <div class="scroll-line"></div>
+        <span class="scroll-label">Scroll</span>
+      </div>
+    </section>
+
+    <!-- SCENE: PAIN -->
+    <section id="pain" class="scene">
+      <div class="pain-inner">
+        <div class="pain-left">
+          <span class="section-label">Sorun</span>
+          <h2 class="pain-h2"><em>Bildik sorunlar,</em> yeni çözüm.</h2>
+          <p class="pain-sub">Avukatlık zaten yeterince karmaşık. Araçlarınız da öyle olmak zorunda değil.</p>
+        </div>
+        <div class="pain-right">
+          <div class="pain-item" id="pi-0">
+            <span class="pain-num">01</span>
+            <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12,7 12,12 15.5,14"/></svg>
+            <div class="pain-text">
+              <h3>Dilekçe yazmak saatler alıyor</h3>
+              <p>Her dava için sıfırdan başlayan, yorucu ve tekrar eden yazım süreci.</p>
+            </div>
+          </div>
+          <div class="pain-item" id="pi-1">
+            <span class="pain-num">02</span>
+            <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+            <div class="pain-text">
+              <h3>İçtihat bulmak zahmetli</h3>
+              <p>Yargıtay veritabanları arasında kaybolmak, ilgili emsal bulmakta yetersizlik.</p>
+            </div>
+          </div>
+          <div class="pain-item" id="pi-2">
+            <span class="pain-num">03</span>
+            <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <div class="pain-text">
+              <h3>Her dava sıfırdan başlıyor</h3>
+              <p>Önceki davalardan öğrenilenler bir sonrakine aktarılamıyor, birikim kayboluyor.</p>
+            </div>
+          </div>
+          <div class="pain-item" id="pi-3">
+            <span class="pain-num">04</span>
+            <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7a5 5 0 0 1 0-10h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M9 12h3M12 12h3" stroke-opacity=".4"/></svg>
+            <div class="pain-text">
+              <h3>Araçlar birbirine bağlı değil</h3>
+              <p>Lexpera, ChatGPT, Excel, e-posta — hepsi ayrı, hiçbiri birlikte.</p>
+            </div>
+          </div>
+          <div class="pain-solution" id="pain-sol">
+            <span class="solution-arrow">→</span>
+            <p class="solution-text"><strong>Jussi</strong> bütün bu süreçleri tek platformda birleştiriyor — sadece hukuk için, sadece Türk hukuku için.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE: FEATURES -->
+    <section id="features" class="scene">
+      <div class="feat-inner">
+        <div class="feat-left">
+          <span class="section-label">Özellikler</span>
+          <div class="feat-name-wrap">
+            <div class="feat-name active" data-feat="0">Dava Analiz<br><em>Raporu</em></div>
+            <div class="feat-name" data-feat="1">İçtihat Motoru</div>
+            <div class="feat-name" data-feat="2">Kazanma Analizi</div>
+            <div class="feat-name" data-feat="3">Dilekçe Stüdyosu</div>
+            <div class="feat-name" data-feat="4">Mevzuat Radar</div>
+            <div class="feat-name" data-feat="5">Desktop + Mobil</div>
+            <div class="feat-num-bg" id="feat-num-bg">01</div>
+          </div>
+          <div class="feat-dots" id="feat-dots">
+            <div class="feat-dot active"></div>
+            <div class="feat-dot"></div>
+            <div class="feat-dot"></div>
+            <div class="feat-dot"></div>
+            <div class="feat-dot"></div>
+            <div class="feat-dot"></div>
+          </div>
+          <div class="feat-progress">
+            <div class="feat-progress-fill" id="feat-prog" style="width:16.66%"></div>
+          </div>
+        </div>
+        <div class="feat-right">
+          <div class="feat-desc-wrap">
+            <div class="feat-desc active" data-feat="0">
+              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h20l8 8v28H8z"/><path d="M28 4v8h8" stroke-opacity=".35"/><line x1="14" y1="20" x2="30" y2="20"/><line x1="14" y1="26" x2="30" y2="26"/><line x1="14" y1="32" x2="22" y2="32"/></svg>
+              <p class="feat-body">Davayı 6 alanda anlatın; yapay zeka birden fazla hukuki bakış açısından analiz eder. Dakikalar içinde elinizde: hukuki analiz, dilekçe taslağı, dava stratejisi ve emsal listesi — PDF, DOCX veya UYAP formatında.</p>
+              <span class="feat-tag">Analiz · Dilekçe · Strateji · Emsal</span>
+            </div>
+            <div class="feat-desc" data-feat="1">
+              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="18" cy="18" r="13"/><line x1="27.5" y1="27.5" x2="40" y2="40"/><line x1="13" y1="18" x2="23" y2="18" stroke-opacity=".4"/><line x1="18" y1="13" x2="18" y2="23" stroke-opacity=".4"/></svg>
+              <p class="feat-body">10.463 Yargıtay ve Danıştay kararı anında erişilebilir. Dava koşullarınıza göre ilgili emsal otomatik bulunur; esas/karar no ile doğrudan arama, atıf doğrulama ve geçerlilik kontrolü dahil.</p>
+              <span class="feat-tag">10.463 Karar · Anlamsal Arama · Atıf Kontrolü</span>
+            </div>
+            <div class="feat-desc" data-feat="2">
+              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="4" y1="40" x2="40" y2="40"/><line x1="4" y1="40" x2="4" y2="6"/><rect x="9" y="28" width="8" height="12"/><rect x="20" y="19" width="8" height="21"/><rect x="31" y="11" width="8" height="29"/></svg>
+              <p class="feat-body">Davayı girdikten sonra yapay zeka emsal kararlarla desteklenmiş %0–100 kazanma olasılığı hesaplar. Risk faktörleri, güçlü/zayıf taraflar ve önerilen strateji açıkça gösterilir.</p>
+              <span class="feat-tag">Kazanma Olasılığı · Risk Analizi · Emsal Destekli</span>
+            </div>
+            <div class="feat-desc" data-feat="3">
+              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 38l4-12 22-22 8 8-22 22z"/><line x1="28" y1="8" x2="36" y2="16"/><line x1="6" y1="38" x2="14" y2="38" stroke-opacity=".4"/></svg>
+              <p class="feat-body">Sağ-tık AI yeniden yaz, üslup öğrenme, Bespoke AI DNA profili. UYAP UDF, DOCX ve PDF export. Modüler araç çubuğu: Anti-Hakim modu, HMK uygunluk kontrolü, büro politikası denetimi.</p>
+              <span class="feat-tag">UDF · DOCX · PDF · UYAP</span>
+            </div>
+            <div class="feat-desc" data-feat="4">
+              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="22" y1="40" x2="22" y2="28"/><circle cx="22" cy="26" r="3.5"/><path d="M11 38a16 16 0 0 1 22 0"/><path d="M5 44a24 24 0 0 1 34 0" stroke-opacity=".4"/></svg>
+              <p class="feat-body">Resmi Gazete her gün otomatik taranır. Yeni bir kanun değişikliği aktif davalarınızı etkiliyor mu? Hangi davalar kritik etkileniyor, hangisi bilgi amaçlı — anlık bildirimle öğrenin.</p>
+              <span class="feat-tag">Günlük Tarama · Dava Eşleştirme · Anlık Bildirim</span>
+            </div>
+            <div class="feat-desc" data-feat="5">
+              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="28" height="20" rx="2"/><line x1="16" y1="28" x2="16" y2="34"/><line x1="10" y1="34" x2="22" y2="34"/><rect x="32" y="13" width="10" height="16" rx="1.5"/><line x1="37" y1="25.5" x2="37" y2="26.5"/></svg>
+              <p class="feat-body">Masaüstünde, telefonda, UYAP'ta — Jussi her yerde. Windows masaüstü uygulaması, iOS ve Android mobil uygulama, UYAP'a entegre Chrome eklentisi. Tek hesap, tüm cihazlarda senkron.</p>
+              <span class="feat-tag">Windows · iOS · Android · UYAP Chrome</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE: HOW IT WORKS -->
+    <section id="how" class="scene">
+      <div class="how-inner">
+        <span class="section-label">Süreç</span>
+        <h2 class="how-h2">3 adımda <em>Dava Analiz Raporu.</em></h2>
+        <div class="how-divider" id="how-div"></div>
+        <div class="how-steps" id="how-steps">
+          <div class="how-connectors">
+            <svg class="how-svg" viewBox="0 0 400 2" preserveAspectRatio="none">
+              <line class="how-line" id="how-line-1" x1="0" y1="1" x2="200" y2="1"/>
+              <line class="how-line" id="how-line-2" x1="200" y1="1" x2="400" y2="1"/>
+            </svg>
+          </div>
+          <div class="how-step" id="hs-0">
+            <div class="step-circle">I</div>
+            <h3 class="step-h3">Davayı Anlatın</h3>
+            <p class="step-detail">6 alan form: davacı, davalı, olay özeti, talep, deliller, karşı argümanlar.</p>
+            <p class="step-sub">"İşe iade davası açmak istiyorum..."</p>
+          </div>
+          <div class="how-step" id="hs-1">
+            <div class="step-circle">II</div>
+            <h3 class="step-h3">Yapay Zeka Çalışır</h3>
+            <p class="step-detail">Baş Hakim yönlendirir, 2 rakip avukat tartışır, denetim katmanı inceler.</p>
+            <p class="step-sub">Ortalama süre: 4–8 dakika</p>
+          </div>
+          <div class="how-step" id="hs-2">
+            <div class="step-circle">III</div>
+            <h3 class="step-h3">Raporu Alın</h3>
+            <p class="step-detail">4 bölümlü Dava Analiz Raporu hazır: hukuki analiz, dilekçe taslağı, strateji, emsal listesi.</p>
+            <p class="step-sub">PDF · DOCX · UYAP UDF</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE: PRICING -->
+    <section id="pricing" class="scene">
+      <div class="pricing-inner">
+        <span class="section-label">Fiyatlandırma</span>
+        <h2 class="pricing-h2">Büronuzun ölçeğine göre.</h2>
+        <div class="pricing-grid">
+          <!-- Stajyer -->
+          <div class="price-card" id="pc-0">
+            <span class="card-tier">Stajyer</span>
+            <div class="card-price">Ücretsiz<span></span></div>
+            <div class="card-volume">5 dava / ay</div>
+            <div class="card-divider"></div>
+            <ul class="card-features">
+              <li>Dava Analiz Raporu (temel)</li>
+              <li>İçtihat Motoru</li>
+              <li>Hukuki Hesaplama Araçları</li>
+              <li>PDF Export</li>
+            </ul>
+            <a href="https://api.jussi.tr" class="card-btn-outline" target="_blank" rel="noopener">BAŞLA</a>
+          </div>
+          <!-- Solo Pro (featured) -->
+          <div class="price-card featured" id="pc-1">
+            <span class="feat-badge">En Popüler</span>
+            <span class="card-tier">Solo Pro</span>
+            <div class="card-price">1.500 <span>TRY / ay</span></div>
+            <div class="card-volume">150 dava / ay · Tüm 19+ modül</div>
+            <div class="card-divider"></div>
+            <ul class="card-features">
+              <li>Tam Dava Analiz Raporu</li>
+              <li>Kazanma Olasılığı Analizi</li>
+              <li>Dilekçe Stüdyosu + UDF export</li>
+              <li>Mevzuat Radar bildirimleri</li>
+              <li>UYAP Chrome Extension</li>
+              <li>Windows + iOS + Android uygulama</li>
+            </ul>
+            <a href="https://api.jussi.tr" class="card-btn-gold" target="_blank" rel="noopener" data-mag>HEMEN BAŞLA</a>
+          </div>
+          <!-- Büro Pro -->
+          <div class="price-card" id="pc-2">
+            <span class="card-tier">Büro Pro</span>
+            <div class="card-price">Özel<span></span></div>
+            <div class="card-volume">Sınırsız · Çoklu kullanıcı</div>
+            <div class="card-divider"></div>
+            <ul class="card-features">
+              <li>Tüm Solo Pro özellikleri</li>
+              <li>Büro Zeka Paneli</li>
+              <li>Müvekkil Portalı (magic link)</li>
+              <li>Öncelikli teknik destek</li>
+              <li>Özel entegrasyon</li>
+            </ul>
+            <a href="mailto:info@jussi.tr" class="card-btn-outline">İLETİŞİME GEÇ</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE: FAQ -->
+    <section id="faq" class="scene">
+      <div class="faq-inner">
+        <div class="faq-content">
+          <span class="section-label" style="text-align:center;display:block">SSS</span>
+          <h2 class="faq-h2">Aklınızdaki sorular.</h2>
+          <div class="faq-item" id="faq-0">
+            <button class="faq-q" onclick="toggleFaq(0)">
+              Jussi hukuki tavsiye veriyor mu?
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Hayır. Jussi hukuki tavsiye vermez, hukuki danışmanlık ilişkisi kurmaz. Üretilen içerikler bilgilendirme amaçlıdır; nihai hukuki karar ve sorumluluk avukata aittir. Her çıktının başında açık bir sorumluluk reddi bulunur.</p>
+            </div>
+          </div>
+          <div class="faq-item" id="faq-1">
+            <button class="faq-q" onclick="toggleFaq(1)">
+              Verilerim güvende mi?
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Evet. Tüm veriler şifreli aktarım (TLS), KVKK uyumlu anonimleştirme ve JWT tabanlı yetkilendirme ile korunur. Kullanıcı verileri üçüncü taraflarla paylaşılmaz. Hukuki verilere Together AI servislerinde LLM inference sırasında erişilmez; PII maskeleme girişte uygulanır.</p>
+            </div>
+          </div>
+          <div class="faq-item" id="faq-2">
+            <button class="faq-q" onclick="toggleFaq(2)">
+              Hangi hukuk dallarını destekliyor?
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-a">
+              <p>8 hukuk dalı aktif: İş Hukuku, Aile Hukuku, Ceza Hukuku, Borçlar Hukuku, İcra-İflas Hukuku, İdare Hukuku, Usul Hukuku, Ticaret Hukuku. Her dal ayrı alt-dal yönlendirmesi ve özel içtihat koleksiyonuyla desteklenmektedir. Yeni dallar YAML konfigürasyonuyla eklenir.</p>
+            </div>
+          </div>
+          <div class="faq-item" id="faq-3">
+            <button class="faq-q" onclick="toggleFaq(3)">
+              İçtihat veritabanı güncel mi?
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-a">
+              <p>10.463 Yargıtay ve Danıştay kararı anlık erişilebilir, sürekli güncellenir. Mevzuat Radar ayrıca Resmi Gazete'yi her gün otomatik tarayarak yeni değişikliklerin aktif davalarınıza etkisini analiz eder.</p>
+            </div>
+          </div>
+          <div class="faq-item" id="faq-4">
+            <button class="faq-q" onclick="toggleFaq(4)">
+              Aboneliği istediğimde iptal edebilir miyim?
+              <span class="faq-icon">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Evet, herhangi bir zamanda iptal edebilirsiniz. Paddle ödeme sistemi üzerinden yönetilen abonelikler bir sonraki faturalandırma dönemine kadar aktif kalır. Uzun dönemli taahhüt ya da ceza söz konusu değildir.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE: CTA -->
+    <section id="cta" class="scene">
+      <div id="cta-glow"></div>
+      <div class="cta-inner">
+        <span class="section-label">Beta'ya Katıl</span>
+        <h2 class="cta-h2">Hukuki <em>zekanız sizi bekliyor.</em></h2>
+        <p class="cta-sub"><strong>14 gün ücretsiz deneyin.</strong> Kredi kartı gerekmez.</p>
+        <a href="https://api.jussi.tr" class="btn-gold" target="_blank" rel="noopener" data-mag style="font-size:12px;padding:17px 44px;letter-spacing:0.22em">HESAP OLUŞTUR — ÜCRETSİZ</a>
+      </div>
+    </section>
+
+  </div><!-- /stage -->
+</div><!-- /spacer -->
+
+<!-- TICKER -->
+<div id="ticker">
+  <div class="ticker-track">
+    <span class="ticker-item">Dava Analiz Raporu <span class="sep">✦</span> 8 Hukuk Dalı <span class="sep">✦</span> 10.463 İçtihat <span class="sep">✦</span> Kazanma Analizi <span class="sep">✦</span> Dilekçe Stüdyosu <span class="sep">✦</span> KVKK Uyumlu <span class="sep">✦</span> Desktop + Mobil <span class="sep">✦</span> Mevzuat Radar <span class="sep">✦</span></span>
+    <span class="ticker-item">Dava Analiz Raporu <span class="sep">✦</span> 8 Hukuk Dalı <span class="sep">✦</span> 10.463 İçtihat <span class="sep">✦</span> Kazanma Analizi <span class="sep">✦</span> Dilekçe Stüdyosu <span class="sep">✦</span> KVKK Uyumlu <span class="sep">✦</span> Desktop + Mobil <span class="sep">✦</span> Mevzuat Radar <span class="sep">✦</span></span>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer id="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="#" class="logo">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="foot-g" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#B8973A"/><stop offset="1" stop-color="#E8C97A"/></linearGradient></defs>
+          <circle cx="17" cy="17" r="15" stroke="url(#foot-g)" stroke-width="1.2"/>
+          <text x="17" y="23.5" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="20" font-weight="600" font-style="italic" fill="url(#foot-g)">§</text>
+        </svg>
+        <span class="foot-wordmark">JUSSI</span>
+      </a>
+      <p>Türk hukuku için yapay zeka danışmanı. 19+ modül, 8 hukuk dalı, dakikalar içinde Dava Analiz Raporu.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Ürün</h4>
+      <ul>
+        <li><a href="#">Özellikler</a></li>
+        <li><a href="#">Fiyatlandırma</a></li>
+        <li><a href="#">Nasıl Çalışır</a></li>
+        <li><a href="#">Chrome Extension</a></li>
+        <li><a href="#">Mobil Uygulama</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Hukuki</h4>
+      <ul>
+        <li><a href="#">Gizlilik Politikası</a></li>
+        <li><a href="#">Kullanım Koşulları</a></li>
+        <li><a href="#">KVKK Aydınlatma</a></li>
+        <li><a href="#">Sorumluluk Reddi</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>İletişim</h4>
+      <ul>
+        <li><a href="mailto:info@jussi.tr" class="email-link">info@jussi.tr</a></li>
+        <li><a href="https://api.jussi.tr" target="_blank" rel="noopener">api.jussi.tr</a></li>
+        <li><a href="#">Beta Programı</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p class="footer-copy">© 2026 Jussi. Tüm hakları saklıdır.</p>
+    <ul class="footer-legal">
+      <li><a href="#">Gizlilik</a></li>
+      <li><a href="#">Koşullar</a></li>
+      <li><a href="#">KVKK</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+/* ======================================================
+   JUSSI LANDING — SCROLL STAGE ENGINE
+   ====================================================== */
+
+/* ── Utility ── */
+const $ = id => document.getElementById(id);
+const prog = (s, a, b) => Math.min(1, Math.max(0, (s - a) / (b - a)));
+const ease3 = t => 1 - Math.pow(1 - t, 3);
+const ease4 = t => 1 - Math.pow(1 - t, 4);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ── State ── */
+let scrollY = 0;
+let rafId = null;
+let curX = window.innerWidth / 2, curY = window.innerHeight / 2;
+let ringX = curX, ringY = curY;
+let prevFeatIdx = -1;
+let mobileMenuOpen = false;
+let preloaderDone = false;
+
+/* ══════════════════════════════════════════════
+   PRELOADER
+══════════════════════════════════════════════ */
+(function initPreloader() {
+  const sym = $('pre-symbol');
+  const bot = $('pre-bottom');
+  const fill = $('pre-fill');
+  const count = $('pre-count');
+
+  let pct = 0;
+  let interval;
+
+  setTimeout(() => {
+    sym.classList.add('show');
+    bot.classList.add('show');
+  }, 200);
+
+  setTimeout(() => {
+    interval = setInterval(() => {
+      pct = Math.min(100, pct + Math.random() * 8 + 2);
+      fill.style.width = pct + '%';
+      count.textContent = Math.floor(pct);
+      if (pct >= 100) {
+        clearInterval(interval);
+        count.textContent = '100';
+        setTimeout(finishPreloader, 300);
+      }
+    }, 60);
+  }, 400);
+
+  function finishPreloader() {
+    $('preloader').classList.add('exit');
+    preloaderDone = true;
+    setTimeout(() => {
+      $('preloader').style.display = 'none';
+      $('nav').classList.add('show');
+      // Trigger hero animations
+      document.getElementById('he-eyebrow').classList.add('in');
+      document.getElementById('hero-h1').classList.add('in');
+      document.getElementById('hero-sub').classList.add('in');
+      document.getElementById('hero-div').classList.add('in');
+      document.getElementById('hero-desc').classList.add('in');
+      document.getElementById('hero-ctas').classList.add('in');
+      startScrollEngine();
+    }, 1050);
+  }
+})();
+
+/* ══════════════════════════════════════════════
+   CANVAS PARTICLES
+══════════════════════════════════════════════ */
+(function initCanvas() {
+  const canvas = $('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  const PARTICLES = [];
+  const COUNT = 70;
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const goldColors = ['rgba(212,175,90,', 'rgba(184,151,58,', 'rgba(139,170,187,', 'rgba(106,143,168,'];
+
+  for (let i = 0; i < COUNT; i++) {
+    PARTICLES.push({
+      x: Math.random() * 1920,
+      y: Math.random() * 1080,
+      r: Math.random() * 1.8 + 0.3,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: (Math.random() - 0.5) * 0.25,
+      color: goldColors[Math.floor(Math.random() * goldColors.length)],
+      alpha: Math.random() * 0.55 + 0.1,
+    });
+  }
+
+  function drawParticles(heroOpacity) {
+    ctx.clearRect(0, 0, W, H);
+    if (heroOpacity < 0.01) return;
+    for (const p of PARTICLES) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < -10) p.x = W + 10;
+      if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10;
+      if (p.y > H + 10) p.y = -10;
+      ctx.beginPath();
+      ctx.arc(p.x * (W / 1920), p.y * (H / 1080), p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + (p.alpha * heroOpacity) + ')';
+      ctx.fill();
+    }
+  }
+
+  window._drawParticles = drawParticles;
+})();
+
+/* ══════════════════════════════════════════════
+   CUSTOM CURSOR
+══════════════════════════════════════════════ */
+(function initCursor() {
+  const dot = $('cur-dot');
+  const ring = $('cur-ring');
+  const isMobile = window.matchMedia('(hover:none),(pointer:coarse)').matches;
+  if (isMobile) return;
+
+  document.addEventListener('mousemove', e => {
+    curX = e.clientX;
+    curY = e.clientY;
+    dot.style.left = curX + 'px';
+    dot.style.top = curY + 'px';
+  });
+
+  document.querySelectorAll('[data-mag], a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => { dot.classList.add('big'); ring.classList.add('big'); });
+    el.addEventListener('mouseleave', () => { dot.classList.remove('big'); ring.classList.remove('big'); });
+  });
+
+  function animRing() {
+    ringX = lerp(ringX, curX, 0.12);
+    ringY = lerp(ringY, curY, 0.12);
+    ring.style.left = ringX + 'px';
+    ring.style.top = ringY + 'px';
+    requestAnimationFrame(animRing);
+  }
+  animRing();
+})();
+
+/* ══════════════════════════════════════════════
+   MAGNETIC BUTTONS
+══════════════════════════════════════════════ */
+(function initMagnetic() {
+  const els = document.querySelectorAll('[data-mag]');
+  els.forEach(el => {
+    el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      el.style.transform = `translate(${dx * 0.28}px, ${dy * 0.28}px)`;
+    });
+    el.addEventListener('mouseleave', () => {
+      el.style.transform = 'translate(0,0)';
+    });
+  });
+})();
+
+/* ══════════════════════════════════════════════
+   NAV SCROLL
+══════════════════════════════════════════════ */
+document.querySelectorAll('[data-nav-to]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    const target = parseInt(el.dataset.navTo);
+    window.scrollTo({ top: target, behavior: 'smooth' });
+  });
+});
+document.querySelectorAll('[data-scroll-to]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    const target = parseInt(el.dataset.scrollTo);
+    window.scrollTo({ top: target, behavior: 'smooth' });
+    closeMobileMenu();
+  });
+});
+
+/* ══════════════════════════════════════════════
+   MOBILE MENU
+══════════════════════════════════════════════ */
+function toggleMobileMenu() {
+  mobileMenuOpen = !mobileMenuOpen;
+  $('hamburger').classList.toggle('open', mobileMenuOpen);
+  $('mobile-menu').classList.toggle('open', mobileMenuOpen);
+}
+function closeMobileMenu() {
+  mobileMenuOpen = false;
+  $('hamburger').classList.remove('open');
+  $('mobile-menu').classList.remove('open');
+}
+
+/* ══════════════════════════════════════════════
+   FAQ ACCORDION
+══════════════════════════════════════════════ */
+function toggleFaq(i) {
+  const item = $('faq-' + i);
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(f => f.classList.remove('open'));
+  if (!wasOpen) item.classList.add('open');
+}
+
+/* ══════════════════════════════════════════════
+   SCROLL ENGINE
+══════════════════════════════════════════════ */
+function startScrollEngine() {
+  window.addEventListener('scroll', () => {
+    scrollY = window.scrollY;
+    if (!rafId) rafId = requestAnimationFrame(update);
+  }, { passive: true });
+
+  // Initial render
+  scrollY = window.scrollY;
+  update();
+}
+
+function update() {
+  rafId = null;
+  const s = scrollY;
+  const maxS = 7200;
+
+  /* ── Progress bar ── */
+  $('progress-bar').style.width = (s / maxS * 100) + '%';
+
+  /* ── Hero ── */
+  const heroP = ease4(prog(s, 0, 600));
+  const heroOp = 1 - heroP;
+  const heroEl = $('hero');
+  heroEl.style.opacity = heroOp;
+  heroEl.style.transform = `translateY(${-heroP * 30}px)`;
+  if (window._drawParticles) window._drawParticles(heroOp);
+
+  /* ── Pain ── */
+  const painInP = ease3(prog(s, 400, 700));
+  const painOutP = ease3(prog(s, 1900, 2100));
+  const painOp = Math.max(0, painInP - painOutP);
+  const painEl = $('pain');
+  painEl.style.opacity = painOp;
+  painEl.style.pointerEvents = painOp > 0.05 ? 'auto' : 'none';
+  painEl.style.transform = `translateY(${(1 - painInP) * 40 + painOutP * -30}px)`;
+
+  // Pain items reveal
+  const painStarts = [600, 850, 1100, 1350];
+  painStarts.forEach((start, i) => {
+    const p = prog(s, start, start + 200);
+    const el = $('pi-' + i);
+    if (p > 0.05) el.classList.add('in');
+    else el.classList.remove('in');
+  });
+
+  // Solution bar
+  const solP = prog(s, 1600, 1800);
+  if (solP > 0.05) $('pain-sol').classList.add('in');
+  else $('pain-sol').classList.remove('in');
+
+  /* ── Features ── */
+  const featInP = ease3(prog(s, 1800, 2100));
+  const featOutP = ease3(prog(s, 3700, 4000));
+  const featOp = Math.max(0, featInP - featOutP);
+  const featEl = $('features');
+  featEl.style.opacity = featOp;
+  featEl.style.pointerEvents = featOp > 0.05 ? 'auto' : 'none';
+  featEl.style.transform = `translateY(${(1 - featInP) * 40 + featOutP * -30}px)`;
+
+  const featIdx = Math.min(5, Math.max(0, Math.floor((s - 1800) / 350)));
+  if (featIdx !== prevFeatIdx) {
+    prevFeatIdx = featIdx;
+    setFeature(featIdx);
+  }
+
+  /* ── How ── */
+  const howInP = ease3(prog(s, 3800, 4100));
+  const howOutP = ease3(prog(s, 4600, 4900));
+  const howOp = Math.max(0, howInP - howOutP);
+  const howEl = $('how');
+  howEl.style.opacity = howOp;
+  howEl.style.pointerEvents = howOp > 0.05 ? 'auto' : 'none';
+  howEl.style.transform = `translateY(${(1 - howInP) * 40 + howOutP * -30}px)`;
+
+  // How divider
+  if (howOp > 0.5) $('how-div').classList.add('in');
+  else $('how-div').classList.remove('in');
+
+  // Steps reveal
+  const stepStarts = [3900, 4100, 4300];
+  stepStarts.forEach((start, i) => {
+    const p = prog(s, start, start + 200);
+    const el = $('hs-' + i);
+    if (el) {
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - ease3(p)) * 24}px)`;
+    }
+  });
+
+  // SVG lines
+  const line1P = prog(s, 4050, 4250);
+  const line2P = prog(s, 4250, 4450);
+  const l1 = $('how-line-1'), l2 = $('how-line-2');
+  if (l1) l1.style.strokeDashoffset = 200 * (1 - ease3(line1P));
+  if (l2) l2.style.strokeDashoffset = 200 * (1 - ease3(line2P));
+
+  /* ── Pricing ── */
+  const pricInP = ease3(prog(s, 4700, 5000));
+  const pricOutP = ease3(prog(s, 5500, 5800));
+  const pricOp = Math.max(0, pricInP - pricOutP);
+  const pricEl = $('pricing');
+  pricEl.style.opacity = pricOp;
+  pricEl.style.pointerEvents = pricOp > 0.05 ? 'auto' : 'none';
+  pricEl.style.transform = `translateY(${(1 - pricInP) * 40 + pricOutP * -30}px)`;
+
+  // Pricing cards stagger
+  const cardStarts = [4900, 5050, 5200];
+  cardStarts.forEach((start, i) => {
+    const p = ease3(prog(s, start, start + 200));
+    const el = $('pc-' + i);
+    if (el) {
+      el.style.opacity = p;
+      el.style.transform = `translateY(${(1 - p) * 50}px)`;
+    }
+  });
+
+  /* ── FAQ ── */
+  const faqInP = ease3(prog(s, 5600, 5900));
+  const faqOutP = ease3(prog(s, 6200, 6500));
+  const faqOp = Math.max(0, faqInP - faqOutP);
+  const faqEl = $('faq');
+  faqEl.style.opacity = faqOp;
+  faqEl.style.pointerEvents = faqOp > 0.05 ? 'auto' : 'none';
+  faqEl.style.transform = `translateY(${(1 - faqInP) * 40 + faqOutP * -30}px)`;
+
+  /* ── CTA ── */
+  const ctaInP = ease3(prog(s, 6300, 6600));
+  const ctaOp = ctaInP;
+  const ctaEl = $('cta');
+  ctaEl.style.opacity = ctaOp;
+  ctaEl.style.pointerEvents = ctaOp > 0.05 ? 'auto' : 'none';
+  ctaEl.style.transform = `translateY(${(1 - ctaInP) * 40}px)`;
+
+  // CTA glow
+  if (ctaOp > 0.6) $('cta-glow').classList.add('active');
+  else $('cta-glow').classList.remove('active');
+}
+
+/* ── Features switch ── */
+function setFeature(idx) {
+  // Names
+  document.querySelectorAll('.feat-name').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  // Descriptions
+  document.querySelectorAll('.feat-desc').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  // Background number
+  const bg = $('feat-num-bg');
+  if (bg) bg.textContent = String(idx + 1).padStart(2, '0');
+  // Dots
+  document.querySelectorAll('.feat-dot').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  // Progress bar
+  const prog_fill = $('feat-prog');
+  if (prog_fill) prog_fill.style.width = ((idx + 1) / 6 * 100) + '%';
+}
+
+/* ══════════════════════════════════════════════
+   RESIZE
+══════════════════════════════════════════════ */
+window.addEventListener('resize', () => {
+  scrollY = window.scrollY;
+  if (preloaderDone) update();
+});
+</script>
+</body>
+</html>
