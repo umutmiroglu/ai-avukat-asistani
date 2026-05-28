@@ -613,6 +613,17 @@ body{
 /* ===== SHARED UTILITIES ===== */
 .gold{color:var(--gold)}
 .italic{font-style:italic}
+
+/* ===== TEXT ENTRANCE ANIMATIONS ===== */
+.fade-up{
+  opacity:0;transform:translateY(28px);
+  transition:opacity .9s var(--expo),transform .9s var(--expo);
+}
+.fade-up.show{opacity:1;transform:translateY(0)}
+.fade-up.d1{transition-delay:.18s}
+.fade-up.d2{transition-delay:.36s}
+.fade-up.d3{transition-delay:.54s}
+.fade-up.d4{transition-delay:.72s}
 </style>
 </head>
 <body>
@@ -638,11 +649,11 @@ body{
 
 <!-- MOBILE MENU -->
 <div id="mobile-menu">
-  <a href="#" data-scroll-to="0">Sorun</a>
-  <a href="#" data-scroll-to="500">Özellikler</a>
-  <a href="#" data-scroll-to="1900">Fiyat</a>
-  <a href="#" data-scroll-to="4700">SSS</a>
-  <a href="https://api.jussi.tr" class="mob-cta" target="_blank" rel="noopener">Hesap Oluştur</a>
+  <a href="javascript:void(0)" data-scroll-to="1700">Sorun</a>
+  <a href="javascript:void(0)" data-scroll-to="2100">Özellikler</a>
+  <a href="javascript:void(0)" data-scroll-to="5350">Fiyat</a>
+  <a href="javascript:void(0)" data-scroll-to="6100">SSS</a>
+  <a href="javascript:void(0)" class="mob-cta" data-scroll-to="6500">Hesap Oluştur</a>
 </div>
 
 <!-- SCROLL SPACER + STICKY STAGE -->
@@ -651,7 +662,7 @@ body{
 
     <!-- NAV -->
     <nav id="nav">
-      <a href="#" class="nav-logo" id="nav-logo">
+      <a href="javascript:void(0)" class="nav-logo" id="nav-logo" data-nav-to="0">
         <svg class="nav-mark" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="nav-g" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#B8973A"/><stop offset="1" stop-color="#E8C97A"/></linearGradient></defs>
           <circle cx="15" cy="15" r="13" stroke="url(#nav-g)" stroke-width="1.1"/>
@@ -660,12 +671,12 @@ body{
         <span class="nav-wordmark">JUSSI</span>
       </a>
       <ul class="nav-links">
-        <li><a href="#" data-nav-to="400">Sorun</a></li>
-        <li><a href="#" data-nav-to="1800">Özellikler</a></li>
-        <li><a href="#" data-nav-to="3800">Nasıl Çalışır</a></li>
-        <li><a href="#" data-nav-to="4700">Fiyat</a></li>
-        <li><a href="#" data-nav-to="5600">SSS</a></li>
-        <li><a href="https://api.jussi.tr" class="nav-cta" target="_blank" rel="noopener" data-mag>HESAP OLUŞTUR</a></li>
+        <li><a href="javascript:void(0)" data-nav-to="1700">Sorun</a></li>
+        <li><a href="javascript:void(0)" data-nav-to="2100">Özellikler</a></li>
+        <li><a href="javascript:void(0)" data-nav-to="4400">Nasıl Çalışır</a></li>
+        <li><a href="javascript:void(0)" data-nav-to="5350">Fiyat</a></li>
+        <li><a href="javascript:void(0)" data-nav-to="6100">SSS</a></li>
+        <li><a href="javascript:void(0)" class="nav-cta" data-nav-to="6500" data-mag>HESAP OLUŞTUR</a></li>
       </ul>
       <button id="hamburger" aria-label="Menü" onclick="toggleMobileMenu()">
         <span></span><span></span><span></span>
@@ -688,8 +699,8 @@ body{
         <div class="hero-divider" id="hero-div"></div>
         <p id="hero-desc">19+ modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde 4 bölümlü <strong>Dava Analiz Raporu</strong> — analiz, dilekçe taslağı, strateji, emsal.</p>
         <div class="hero-cta-row" id="hero-ctas">
-          <a href="https://api.jussi.tr" class="btn-gold" target="_blank" rel="noopener" data-mag>HESAP OLUŞTUR</a>
-          <a href="#" class="btn-ghost" data-nav-to="3800">Nasıl Çalışır? ↓</a>
+          <a href="javascript:void(0)" class="btn-gold" data-nav-to="6500" data-mag>HESAP OLUŞTUR</a>
+          <a href="javascript:void(0)" class="btn-ghost" data-nav-to="4400">Nasıl Çalışır? ↓</a>
         </div>
       </div>
       <div class="hero-scroll-ind">
@@ -702,9 +713,9 @@ body{
     <section id="pain" class="scene">
       <div class="pain-inner">
         <div class="pain-left">
-          <span class="section-label">Sorun</span>
-          <h2 class="pain-h2"><em>Bildik sorunlar,</em> yeni çözüm.</h2>
-          <p class="pain-sub">Avukatlık zaten yeterince karmaşık. Araçlarınız da öyle olmak zorunda değil.</p>
+          <span class="section-label fade-up" id="pain-label">Sorun</span>
+          <h2 class="pain-h2 fade-up d1" id="pain-heading"><em>Bildik sorunlar,</em> yeni çözüm.</h2>
+          <p class="pain-sub fade-up d2" id="pain-subtext">Avukatlık zaten yeterince karmaşık. Araçlarınız da öyle olmak zorunda değil.</p>
         </div>
         <div class="pain-right">
           <div class="pain-item" id="pi-0">
@@ -751,7 +762,7 @@ body{
     <section id="features" class="scene">
       <div class="feat-inner">
         <div class="feat-left">
-          <span class="section-label">Özellikler</span>
+          <span class="section-label fade-up" id="feat-label">Özellikler</span>
           <div class="feat-name-wrap">
             <div class="feat-name active" data-feat="0">Dava Analiz<br><em>Raporu</em></div>
             <div class="feat-name" data-feat="1">İçtihat Motoru</div>
@@ -813,8 +824,8 @@ body{
     <!-- SCENE: HOW IT WORKS -->
     <section id="how" class="scene">
       <div class="how-inner">
-        <span class="section-label">Süreç</span>
-        <h2 class="how-h2">3 adımda <em>Dava Analiz Raporu.</em></h2>
+        <span class="section-label fade-up" id="how-label">Süreç</span>
+        <h2 class="how-h2 fade-up d1" id="how-heading">3 adımda <em>Dava Analiz Raporu.</em></h2>
         <div class="how-divider" id="how-div"></div>
         <div class="how-steps" id="how-steps">
           <div class="how-connectors">
@@ -848,8 +859,8 @@ body{
     <!-- SCENE: PRICING -->
     <section id="pricing" class="scene">
       <div class="pricing-inner">
-        <span class="section-label">Fiyatlandırma</span>
-        <h2 class="pricing-h2">Büronuzun ölçeğine göre.</h2>
+        <span class="section-label fade-up" id="pricing-label">Fiyatlandırma</span>
+        <h2 class="pricing-h2 fade-up d1" id="pricing-heading">Büronuzun ölçeğine göre.</h2>
         <div class="pricing-grid">
           <!-- Stajyer -->
           <div class="price-card" id="pc-0">
@@ -863,7 +874,7 @@ body{
               <li>Hukuki Hesaplama Araçları</li>
               <li>PDF Export</li>
             </ul>
-            <a href="https://api.jussi.tr" class="card-btn-outline" target="_blank" rel="noopener">BAŞLA</a>
+            <a href="javascript:void(0)" class="card-btn-outline" data-nav-to="6500">BAŞLA</a>
           </div>
           <!-- Solo Pro (featured) -->
           <div class="price-card featured" id="pc-1">
@@ -880,7 +891,7 @@ body{
               <li>UYAP Chrome Extension</li>
               <li>Windows + iOS + Android uygulama</li>
             </ul>
-            <a href="https://api.jussi.tr" class="card-btn-gold" target="_blank" rel="noopener" data-mag>HEMEN BAŞLA</a>
+            <a href="javascript:void(0)" class="card-btn-gold" data-nav-to="6500" data-mag>HEMEN BAŞLA</a>
           </div>
           <!-- Büro Pro -->
           <div class="price-card" id="pc-2">
@@ -905,8 +916,8 @@ body{
     <section id="faq" class="scene">
       <div class="faq-inner">
         <div class="faq-content">
-          <span class="section-label" style="text-align:center;display:block">SSS</span>
-          <h2 class="faq-h2">Aklınızdaki sorular.</h2>
+          <span class="section-label fade-up" id="faq-label" style="text-align:center;display:block">SSS</span>
+          <h2 class="faq-h2 fade-up d1" id="faq-heading">Aklınızdaki sorular.</h2>
           <div class="faq-item" id="faq-0">
             <button class="faq-q" onclick="toggleFaq(0)">
               Jussi hukuki tavsiye veriyor mu?
@@ -960,10 +971,10 @@ body{
     <section id="cta" class="scene">
       <div id="cta-glow"></div>
       <div class="cta-inner">
-        <span class="section-label">Beta'ya Katıl</span>
-        <h2 class="cta-h2">Hukuki <em>zekanız sizi bekliyor.</em></h2>
-        <p class="cta-sub"><strong>14 gün ücretsiz deneyin.</strong> Kredi kartı gerekmez.</p>
-        <a href="https://api.jussi.tr" class="btn-gold" target="_blank" rel="noopener" data-mag style="font-size:12px;padding:17px 44px;letter-spacing:0.22em">HESAP OLUŞTUR — ÜCRETSİZ</a>
+        <span class="section-label fade-up" id="cta-label">Beta'ya Katıl</span>
+        <h2 class="cta-h2 fade-up d1" id="cta-heading">Hukuki <em>zekanız sizi bekliyor.</em></h2>
+        <p class="cta-sub fade-up d2" id="cta-subtext"><strong>14 gün ücretsiz deneyin.</strong> Kredi kartı gerekmez.</p>
+        <a href="mailto:info@jussi.tr?subject=Jussi Beta Başvurusu" class="btn-gold" data-mag style="font-size:12px;padding:17px 44px;letter-spacing:0.22em">BETA'YA BAŞVUR</a>
       </div>
     </section>
 
@@ -1050,6 +1061,16 @@ let ringX = curX, ringY = curY;
 let prevFeatIdx = -1;
 let mobileMenuOpen = false;
 let preloaderDone = false;
+const shownOnce = new Set(); // text elements that have already animated in
+
+function revealOnce(ids) {
+  ids.forEach(id => {
+    if (!shownOnce.has(id)) {
+      const el = $(id);
+      if (el) { shownOnce.add(id); el.classList.add('show'); }
+    }
+  });
+}
 
 /* ══════════════════════════════════════════════
    PRELOADER
@@ -1200,20 +1221,38 @@ let preloaderDone = false;
 })();
 
 /* ══════════════════════════════════════════════
-   NAV SCROLL
+   NAV SCROLL — custom eased scroll (no native smooth)
+   Scene visibility windows (fully visible ranges):
+     pain:     700 – 1900   → target 1000
+     features: 2100 – 3700  → target 2400
+     how:      4100 – 4600  → target 4300
+     pricing:  5000 – 5500  → target 5200
+     faq:      5900 – 6200  → target 6050
+     cta:      6600+        → target 6700
 ══════════════════════════════════════════════ */
+function easeScroll(to, duration) {
+  const from = window.scrollY;
+  const dist = to - from;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const e = 1 - Math.pow(1 - t, 4); // ease-out quart
+    window.scrollTo(0, from + dist * e);
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 document.querySelectorAll('[data-nav-to]').forEach(el => {
   el.addEventListener('click', e => {
     e.preventDefault();
-    const target = parseInt(el.dataset.navTo);
-    window.scrollTo({ top: target, behavior: 'smooth' });
+    easeScroll(parseInt(el.dataset.navTo), 900);
   });
 });
 document.querySelectorAll('[data-scroll-to]').forEach(el => {
   el.addEventListener('click', e => {
     e.preventDefault();
-    const target = parseInt(el.dataset.scrollTo);
-    window.scrollTo({ top: target, behavior: 'smooth' });
+    easeScroll(parseInt(el.dataset.scrollTo), 900);
     closeMobileMenu();
   });
 });
@@ -1281,6 +1320,9 @@ function update() {
   painEl.style.pointerEvents = painOp > 0.05 ? 'auto' : 'none';
   painEl.style.transform = `translateY(${(1 - painInP) * 40 + painOutP * -30}px)`;
 
+  // Pain text reveal (once, when scene ≥60% visible)
+  if (painOp > 0.6) revealOnce(['pain-label','pain-heading','pain-subtext']);
+
   // Pain items reveal
   const painStarts = [600, 850, 1100, 1350];
   painStarts.forEach((start, i) => {
@@ -1304,6 +1346,9 @@ function update() {
   featEl.style.pointerEvents = featOp > 0.05 ? 'auto' : 'none';
   featEl.style.transform = `translateY(${(1 - featInP) * 40 + featOutP * -30}px)`;
 
+  // Features text reveal
+  if (featOp > 0.6) revealOnce(['feat-label']);
+
   const featIdx = Math.min(5, Math.max(0, Math.floor((s - 1800) / 350)));
   if (featIdx !== prevFeatIdx) {
     prevFeatIdx = featIdx;
@@ -1318,6 +1363,9 @@ function update() {
   howEl.style.opacity = howOp;
   howEl.style.pointerEvents = howOp > 0.05 ? 'auto' : 'none';
   howEl.style.transform = `translateY(${(1 - howInP) * 40 + howOutP * -30}px)`;
+
+  // How text reveal
+  if (howOp > 0.6) revealOnce(['how-label','how-heading']);
 
   // How divider
   if (howOp > 0.5) $('how-div').classList.add('in');
@@ -1350,6 +1398,9 @@ function update() {
   pricEl.style.pointerEvents = pricOp > 0.05 ? 'auto' : 'none';
   pricEl.style.transform = `translateY(${(1 - pricInP) * 40 + pricOutP * -30}px)`;
 
+  // Pricing text reveal
+  if (pricOp > 0.6) revealOnce(['pricing-label','pricing-heading']);
+
   // Pricing cards stagger
   const cardStarts = [4900, 5050, 5200];
   cardStarts.forEach((start, i) => {
@@ -1370,6 +1421,9 @@ function update() {
   faqEl.style.pointerEvents = faqOp > 0.05 ? 'auto' : 'none';
   faqEl.style.transform = `translateY(${(1 - faqInP) * 40 + faqOutP * -30}px)`;
 
+  // FAQ text reveal
+  if (faqOp > 0.6) revealOnce(['faq-label','faq-heading']);
+
   /* ── CTA ── */
   const ctaInP = ease3(prog(s, 6300, 6600));
   const ctaOp = ctaInP;
@@ -1381,6 +1435,9 @@ function update() {
   // CTA glow
   if (ctaOp > 0.6) $('cta-glow').classList.add('active');
   else $('cta-glow').classList.remove('active');
+
+  // CTA text reveal
+  if (ctaOp > 0.6) revealOnce(['cta-label','cta-heading','cta-subtext']);
 }
 
 /* ── Features switch ── */
