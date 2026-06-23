@@ -37,6 +37,7 @@ import UyapZekaSekmesi from "./UyapZekaSekmesi";
 import WhatsAppSekmesi from "./WhatsAppSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
+import Wordmark from "./components/Wordmark";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
 const W = 17;
@@ -347,7 +348,7 @@ function DashboardInner() {
             <aside className="sidebar">
                 {/* Wordmark */}
                 <div className="sidebar-logo">
-                    <span className="sidebar-wordmark">JUSSI</span>
+                    <Wordmark className="sidebar-wordmark" />
                     <span className="sidebar-tagline">Hukuk AI</span>
                 </div>
 
