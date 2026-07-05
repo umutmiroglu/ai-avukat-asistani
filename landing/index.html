@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jussi — Türk Hukuku için Yapay Zeka Danışmanı</title>
 <meta name="description" content="27 modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde kapsamlı Dava Analiz Raporu. Solo Pro 1.500 TRY/ay.">
+<meta property="og:title" content="Jussi — Türk Hukuku için Yapay Zeka Danışmanı">
+<meta property="og:description" content="27 modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde kapsamlı Dava Analiz Raporu.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jussi.tr">
+<meta property="og:image" content="https://jussi.tr/logo.svg">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,700;0,800;1,300;1,400;1,600&family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
@@ -578,6 +584,13 @@ body{
   position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold);
   width: calc(var(--oran, 0) * 100%);
 }
+@media (max-width: 768px) {
+  .sayfa { position: relative; }
+  .sayfa-on { position: relative; inset: auto; min-height: 100svh; padding: 84px 6vw 56px; }
+  .sayfa-arka { display: none; }
+  .sayfa::after { display: none; }
+  #sayfa-gosterge { display: none; }
+}
 
 /* ── İçindekiler ── */
 .ic-label { font-size: 10px; letter-spacing: 0.3em; color: var(--silver-2); margin-bottom: 18px; }
@@ -714,7 +727,7 @@ body{
   <a href="javascript:void(0)" data-sayfa-hedef="8">Nasıl Çalışır</a>
   <a href="javascript:void(0)" data-sayfa-hedef="9">Fiyat</a>
   <a href="javascript:void(0)" data-sayfa-hedef="10">SSS</a>
-  <a href="javascript:void(0)" class="mob-cta" data-scroll-to="6500">Hesap Oluştur</a>
+  <a href="javascript:void(0)" class="mob-cta" data-sayfa-hedef="11">Hesap Oluştur</a>
 </div>
 
 <!-- SAYFA SARMALAYICILARI (eski spacer/stage — düz div) -->
@@ -1549,14 +1562,6 @@ function easeScroll(to, duration) {
   }
   requestAnimationFrame(step);
 }
-
-document.querySelectorAll('[data-scroll-to]').forEach(el => {
-  el.addEventListener('click', e => {
-    e.preventDefault();
-    easeScroll(parseInt(el.dataset.scrollTo), 900);
-    closeMobileMenu();
-  });
-});
 
 /* ══════════════════════════════════════════════
    MOBILE MENU
