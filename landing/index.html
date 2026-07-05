@@ -551,6 +551,14 @@ body{
     linear-gradient(105deg, rgba(33,39,46,0.05), transparent 30%),
     var(--navy);
 }
+/* dönerken içerik kâğıda solar — JS --soluk set eder (0..1) */
+.sayfa-on::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--navy-1);
+  opacity: var(--soluk, 0);
+  z-index: 99;
+}
+
 /* dönüş bükülme gölgesi — JS --turn set eder (0..1) */
 .sayfa::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -1371,17 +1379,22 @@ function render() {
       el.style.setProperty('--turn', 1);
     } else if (i === idx) {              // dönen sayfa
       const aci = -180 * k;
-      const yaprakta = SEGLER.length && !azHareket.matches && k > 0.5 && k < 0.995;
+      // içerik kalkışla birlikte kâğıda solar (dönen sayfa zaten okunmaz)
+      el.style.setProperty('--soluk', Math.min(1, k / 0.14));
+      const yaprakta = SEGLER.length && !azHareket.matches && k > 0.12 && k < 0.99;
       if (yaprakta) {
-        // kenar-üstünü geçti: düz sayfa gizlenir, kıvrılan yaprak devralır.
-        // Serbest kenar öne düşer (L) — segment zinciri kâğıt gibi dökülür.
+        // düz sayfa gizlenir, kıvrılan yaprak devralır.
+        // L: kalkışta + (uç geride sürüklenir — soyulma), düşüşte − (uç önden yere değer).
+        // Clamp: uç ne başlangıç düzleminin üstüne çıkar ne yatış düzleminin altına iner.
         el.style.visibility = 'hidden';
         YAPRAK.style.visibility = 'visible';
-        const L = 38 * Math.sin(Math.PI * (2 * k - 1));
+        const Ls = 46 * Math.sin(2 * Math.PI * k);
+        const Lmax = Math.min(180 * k, 180 * (1 - k));
+        const L = Math.max(-Lmax, Math.min(Lmax, Ls));
         SEGLER.forEach((s, j) => {
           s.style.transform = j === 0
-            ? `translateZ(${kalk * 40}px) rotateY(${aci}deg)`
-            : `rotateY(${-L / (SEGLER.length - 1)}deg)`;
+            ? `translateZ(${kalk * 70}px) rotateX(${kalk * 3}deg) rotateY(${aci}deg) skewY(${kalk * -1.5}deg)`
+            : `rotateY(${L / (SEGLER.length - 1)}deg)`;
         });
       } else {
         el.style.visibility = '';
@@ -1399,6 +1412,7 @@ function render() {
       el.classList.add('altta');
       el.style.setProperty('--aydinlanma', k);
       el.style.setProperty('--turn', 0);
+      el.style.setProperty('--soluk', 0);
     }
   });
 
