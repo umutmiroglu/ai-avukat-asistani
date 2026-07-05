@@ -525,7 +525,7 @@ body{
   /* perspective body'ye KONMAZ: atadaki perspective, fixed torunların
      bağlam kutusunu body yapar ve sayfalar 13k px'lik body'ye yayılır.
      Çözüm: viewport'a sabitlenmiş #kitap sarmalayıcısı perspective'i taşır. */
-  body.kitap-aktif #kitap { position: fixed; inset: 0; perspective: 1800px; }
+  body.kitap-aktif #kitap { position: fixed; inset: 0; perspective: 1500px; }
   .sayfa {
     position: absolute; inset: 0;
     transform-origin: left center;
@@ -1281,8 +1281,11 @@ function sayacBaslat(el) {
 const SAYFALAR = Array.from(document.querySelectorAll('.sayfa'));
 const N_SAYFA = SAYFALAR.length; // 12
 let scrollY = 0, rafId = null, oncekiIdx = -1;
+let hedefRaw = 0, anlikRaw = 0; // scroll hedefi + yumuşatılmış anlık değer (lerp)
 const masaustu = () => window.innerWidth > 768;
 const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
+// sayfa fiziği: yavaş kalkar, ortada hızlanır, yavaş oturur
+const sayfaEgri = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 function boyutla() {
   if (!masaustu()) {
@@ -1304,8 +1307,23 @@ function boyutla() {
 function render() {
   rafId = null;
   if (!masaustu()) return;
-  const { idx, turn } = pageState(scrollY, window.innerHeight, N_SAYFA);
+
+  // hedef: scroll'un işaret ettiği sürekli konum; anlık: ona lerp'le yaklaşan değer
+  const unit = window.innerHeight * TURN_VH;
+  hedefRaw = Math.max(0, Math.min(scrollY / unit, N_SAYFA - 1));
+  if (azHareket.matches) {
+    anlikRaw = hedefRaw;
+  } else {
+    anlikRaw += (hedefRaw - anlikRaw) * 0.12;
+    if (Math.abs(hedefRaw - anlikRaw) > 0.0005) rafId = requestAnimationFrame(render);
+    else anlikRaw = hedefRaw;
+  }
+
+  const idx = Math.min(Math.floor(anlikRaw), N_SAYFA - 1);
+  const turn = idx === N_SAYFA - 1 ? 0 : anlikRaw - idx;
   const t = azHareket.matches ? (turn >= 0.5 ? 1 : 0) : turn;
+  const k = sayfaEgri(t);                    // fizikli açı eğrisi
+  const kalk = Math.sin(Math.PI * k);        // ortada tepe yapan kaldırma/bükülme
 
   SAYFALAR.forEach((el, i) => {
     const uzak = i < idx - 1 || i > idx + 1;
@@ -1316,20 +1334,21 @@ function render() {
 
     if (uzak) { el.style.transform = ''; el.classList.remove('donuyor', 'altta'); return; }
 
-    if (i < idx) {                       // tam çevrilmiş komşu
-      el.style.transform = 'rotateY(-170deg)';
+    if (i < idx) {                       // tam çevrilmiş komşu — düz yatar
+      el.style.transform = 'rotateY(-180deg)';
       el.classList.remove('donuyor', 'altta');
       el.style.setProperty('--turn', 1);
-    } else if (i === idx) {              // dönen sayfa
-      el.style.transform = `rotateY(${-170 * t}deg)`;
+    } else if (i === idx) {              // dönen sayfa — kalkar, esner, döner
+      el.style.transform =
+        `translateZ(${kalk * 70}px) rotateY(${-180 * k}deg) skewY(${kalk * -1.5}deg)`;
       el.classList.toggle('donuyor', t > 0.01);
       el.classList.remove('altta');
-      el.style.setProperty('--turn', t);
+      el.style.setProperty('--turn', k);
     } else {                             // alttaki sayfa
       el.style.transform = '';
       el.classList.remove('donuyor');
       el.classList.add('altta');
-      el.style.setProperty('--aydinlanma', t);
+      el.style.setProperty('--aydinlanma', k);
       el.style.setProperty('--turn', 0);
     }
   });
@@ -1398,6 +1417,8 @@ function kitapBaslat() {
 
   SAYFALAR[0] && SAYFALAR[0].classList.add('acildi');
   scrollY = window.scrollY;
+  // yenilemede sayfa ortasından açılırken uçuş animasyonu olmasın — anlık değeri hedefe sabitle
+  anlikRaw = hedefRaw = Math.max(0, Math.min(scrollY / (window.innerHeight * TURN_VH), N_SAYFA - 1));
   render();
 }
 
