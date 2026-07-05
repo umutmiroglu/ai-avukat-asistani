@@ -135,7 +135,9 @@ class Router:
 
             # 7. Hukuki Dossier
             _adim("Hukuki dossier oluşturuluyor...")
-            dossier = dilekce_calistir(dava_metni, nihai, yargi_araclar=_yargi_araclar)
+            dossier = dilekce_calistir(
+                dava_metni, nihai, yargi_araclar=_yargi_araclar, dal=secilen_dal
+            )
             return dossier
         finally:
             if _mcp is not None:

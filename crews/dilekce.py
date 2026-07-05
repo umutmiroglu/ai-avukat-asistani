@@ -118,16 +118,67 @@ def _alan_degerini_al(dava_metni: str, etiket: str) -> str:
     return m.group(1).strip()[:300] if m else ""
 
 
-def _sorgular_olustur(dava_metni: str, nihai_karar: str) -> list[str]:
+# Dal → uygun Yargıtay daireleri (boş küme = filtre yok).
+# İlk elemanlar aynı zamanda dal-anahtar sorgusudur.
+_DAL_EMSAL = {
+    "is_hukuku": {
+        "sorgu": "işe iade geçersiz fesih kıdem tazminatı",
+        "daireler": ("9. Hukuk", "22. Hukuk", "Hukuk Genel Kurulu"),
+    },
+    "tuketici": {
+        "sorgu": "ayıplı mal tüketici bedel iadesi",
+        "daireler": ("3. Hukuk", "13. Hukuk", "Hukuk Genel Kurulu"),
+    },
+    "aile_hukuku": {
+        "sorgu": "boşanma tazminat nafaka kusur",
+        "daireler": ("2. Hukuk", "Hukuk Genel Kurulu"),
+    },
+    "borclar_hukuku": {
+        "sorgu": "sözleşmeye aykırılık tazminat temerrüt",
+        "daireler": ("3. Hukuk", "11. Hukuk", "15. Hukuk", "Hukuk Genel Kurulu"),
+    },
+    "icra_hukuku": {
+        "sorgu": "icra takibi itiraz iptal",
+        "daireler": ("12. Hukuk", "Hukuk Genel Kurulu"),
+    },
+    "ceza_hukuku": {
+        "sorgu": "kasıt taksir ceza",
+        "daireler": ("Ceza",),  # tüm ceza daireleri + Ceza GK
+    },
+}
+
+_TARIH_PAT = re.compile(r"^\d{2}\.\d{2}\.(19|20)\d{2}$")
+
+
+def _tarih_dogrula(tarih: str) -> str:
+    """Bedesten bazen bozuk yıl döndürüyor (örn. 21.09.6006) — geçersizse '—'."""
+    t = (tarih or "").strip()
+    return t if _TARIH_PAT.match(t) else "—"
+
+
+def _daire_uygun(daire: str, dal: str) -> bool:
+    """Dal için uygun Yargıtay dairesi mi? Dal tanımsızsa yalnız Ceza'yı ele."""
+    d = (daire or "")
+    cfg = _DAL_EMSAL.get(dal)
+    if cfg is None:
+        return "Ceza" not in d  # hukuk davası varsayımı
+    if dal == "ceza_hukuku":
+        return "Ceza" in d
+    return any(k in d for k in cfg["daireler"])
+
+
+def _sorgular_olustur(dava_metni: str, nihai_karar: str, dal: str = "") -> list[str]:
     """
     Bedesten için anlamlı hukuki sorgular üretir.
     - Dava metninin ham formu (DAVACI:/DAVALI: etiketleri) değil, içerik kullanılır.
     - Nihai karardan kanun maddeleri çekilir.
+    - dal verilirse, dal-anahtar sorgusu listenin başına eklenir (en isabetli sonucu verir).
     """
     # Kanun maddesi referanslarini nihai karardan çek (en güvenilir kaynak)
     madde_pat = re.compile(
-        r'\b(?:(?:TKHK|TMK|TBK|TTK|HMK|CMK|İYUK)\s*(?:md\.?\s*)?\d+|'
-        r'(?:md\.?|madde)\s*\d+)\b',
+        r'\b(?:(?:TKHK|TMK|TBK|TTK|HMK|CMK|İYUK|İK)\s*(?:md\.?\s*)?\d+|'
+        r'(?:md\.?|madde)\s*\d+|'
+        r'4857\s*sayılı(?:\s*İş\s*Kanunu)?)\b',
         re.IGNORECASE,
     )
     maddeler = list(dict.fromkeys(madde_pat.findall(nihai_karar)))
@@ -146,6 +197,12 @@ def _sorgular_olustur(dava_metni: str, nihai_karar: str) -> list[str]:
         olay = re.sub(r'\s+', ' ', temiz).strip()[:200]
 
     sorgular = []
+
+    # Sorgu 0 — dal-anahtar sorgusu: bedesten'de en isabetli sonucu verir,
+    # bu yüzden talep'ten ÖNCE, listenin başına eklenir.
+    cfg = _DAL_EMSAL.get(dal)
+    if cfg:
+        sorgular.append(cfg["sorgu"])
 
     # Sorgu 1 — en spesifik: talep (davacının tam isteği)
     if talep:
@@ -170,13 +227,18 @@ def _sorgular_olustur(dava_metni: str, nihai_karar: str) -> list[str]:
         if cumle:
             sorgular.append(cumle.group(0)[:200])
 
-    return list(dict.fromkeys(sorgular))[:3]
+    return list(dict.fromkeys(sorgular))[:4]
 
 
-def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list) -> str:
+def _emsal_bolumu_olustur(
+    dava_metni: str, nihai_karar: str, yargi_araclar: list, dal: str = ""
+) -> str:
     """
     Bedesten'den GERÇEK mahkeme kararlarini ceker, Python ile formatlar.
     LLM hic devreye girmez — sifir halusinasyon garantisi.
+
+    Tum sorgularin sonuclari birlestirilir (ilk sonuc bulununca durmak yerine),
+    dal'a uygun olmayan daireler elenir ve esasNo/kararNo bazinda tekillestirilir.
 
     Dondurur: '## BÖLÜM 4 — EMSAL KARARLAR' ile baslayan hazir string.
     """
@@ -192,10 +254,10 @@ def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list
     if bedesten is None:
         return f"{BASLIK}\n\nBedesten araci bu oturumda mevcut degil."
 
-    sorgular = _sorgular_olustur(dava_metni, nihai_karar)
+    sorgular = _sorgular_olustur(dava_metni, nihai_karar, dal)
     print(f"[Emsal] {len(sorgular)} sorgu deneniyor: {sorgular}")
 
-    kararlar = []
+    kararlar, gorulen = [], set()
     for sorgu in sorgular:
         try:
             ham = bedesten._run(
@@ -205,9 +267,14 @@ def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list
             veri = json.loads(ham)
             decisions = veri.get("decisions", [])
             print(f"[Emsal] '{sorgu[:60]}' → {len(decisions)} karar (Yargıtay filtreli)")
-            if decisions:
-                kararlar = decisions
-                break
+            for k in decisions:
+                anahtar = (k.get("esasNo"), k.get("kararNo"))
+                if anahtar in gorulen:
+                    continue
+                if not _daire_uygun(k.get("birimAdi", ""), dal):
+                    continue
+                gorulen.add(anahtar)
+                kararlar.append(k)
         except Exception as e:
             print(f"[Emsal] Sorgu hatasi ('{sorgu[:60]}'): {e}")
             continue
@@ -219,12 +286,14 @@ def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list
             "Sorgular: " + " | ".join(f'"{s[:60]}"' for s in sorgular)
         )
 
+    kararlar = kararlar[:6]
+
     satirlar = [BASLIK, ""]
-    for i, k in enumerate(kararlar[:6], 1):
+    for i, k in enumerate(kararlar, 1):
         karar_no  = k.get("kararNo", "—")
         esas_no   = k.get("esasNo", "—")
         daire     = k.get("birimAdi", "—")
-        tarih     = k.get("kararTarihiStr", "—")
+        tarih     = _tarih_dogrula(k.get("kararTarihiStr", ""))
         tur       = k.get("itemType", {}).get("description", "Mahkeme Kararı")
 
         satirlar.append(f"{i}. {tur} — {daire}")
@@ -233,15 +302,19 @@ def _emsal_bolumu_olustur(dava_metni: str, nihai_karar: str, yargi_araclar: list
         satirlar.append("")
 
     satirlar.append(
-        f"Kaynak: Bedesten (adalet.gov.tr) — {len(kararlar[:6])} karar listelendi."
+        f"Kaynak: Bedesten (adalet.gov.tr) — {len(kararlar)} karar listelendi."
     )
     return "\n".join(satirlar)
 
 
-def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = None) -> str:
+def calistir(
+    dava_metni: str, nihai_karar: str, yargi_araclar: list | None = None, dal: str = ""
+) -> str:
     """
     Hukuki Dossier oturumunu calistirir.
     yargi_araclar verilirse dis MCP baglantisi kullanilir; verilmezse kendi kurar.
+    dal verilirse (config/hierarchy.yaml anahtari), emsal aramasi dal-bazli
+    sorgu + daire filtresi uygular.
     Dondrulen deger: 4 bolumlü dossier belgesi (string).
     """
     # Büro profili — varsa uzman agent backstory'sine prefix olarak eklenir
@@ -266,7 +339,7 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
         _mcp_sahip = False
 
     # BÖLÜM 4 Python tarafından üretilir — LLM'e bırakılmaz
-    emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar)
+    emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar, dal)
 
     try:
         uzman = Agent(
