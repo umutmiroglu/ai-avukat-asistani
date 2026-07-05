@@ -524,7 +524,7 @@ body{
 :root {
   --sayfaW: min(37vw, 500px);   /* tek sayfa genişliği (sırtın sağı) */
   --sayfaH: min(70vh, 600px);
-  --olcek: 0.37;                /* tam ekran tasarım → kitap sayfası minyatürü */
+  --olcek: 0.46;                /* tam ekran tasarım → kitap sayfası (0.37→0.46: %24 büyük yazı) */
 }
 @media (min-width: 769px) {
   /* perspective body'ye KONMAZ: atadaki perspective, fixed torunların
@@ -593,7 +593,11 @@ body{
     height: calc(100% / var(--olcek));
     transform: scale(var(--olcek));
     transform-origin: 0 0;
+    padding: 70px 5% 50px;
   }
+  /* canvas artık ~80vw — vw-tabanlı genişlikler taşmasın diye %'ye çevrildi */
+  body.kitap-aktif .bolum-ic { width: min(1080px, 94%); }
+  body.kitap-aktif .ic-liste { width: min(560px, 92%); }
 }
 .sayfa-on, .sayfa-arka {
   position: absolute; inset: 0;
