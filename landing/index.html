@@ -1285,7 +1285,18 @@ const masaustu = () => window.innerWidth > 768;
 const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function boyutla() {
-  if (!masaustu()) { document.body.style.height = ''; document.body.classList.remove('kitap-aktif'); return; }
+  if (!masaustu()) {
+    document.body.style.height = '';
+    document.body.classList.remove('kitap-aktif');
+    SAYFALAR.forEach(el => {
+      el.classList.remove('uzak', 'donuyor', 'altta');
+      el.style.transform = '';
+      el.style.zIndex = '';
+      el.inert = false;
+      el.setAttribute('aria-hidden', 'false');
+    });
+    return;
+  }
   document.body.classList.add('kitap-aktif');
   document.body.style.height = docHeight(window.innerHeight, N_SAYFA) + 'px';
 }
@@ -1300,7 +1311,7 @@ function render() {
     const uzak = i < idx - 1 || i > idx + 1;
     el.classList.toggle('uzak', uzak);
     el.setAttribute('aria-hidden', i !== idx && i !== idx + 1 ? 'true' : 'false');
-    el.inert = uzak; // uzak, aktif ve komşular için her zaman false — koşulsuz ata
+    el.inert = i !== idx && i !== idx + 1; // aria-hidden ile hizalı: yalnız aktif + alttaki komşu etkileşimli
     el.style.zIndex = N_SAYFA - i;
 
     if (uzak) { el.style.transform = ''; el.classList.remove('donuyor', 'altta'); return; }
@@ -1344,8 +1355,13 @@ function render() {
 }
 
 function sayfayaGit(hedefIdx) {
+  const i = Math.max(0, Math.min(hedefIdx, N_SAYFA - 1));
+  if (!masaustu()) {
+    SAYFALAR[i] && SAYFALAR[i].scrollIntoView({ behavior: azHareket.matches ? 'auto' : 'smooth' });
+    return;
+  }
   const unit = window.innerHeight * TURN_VH;
-  easeScroll(Math.min(hedefIdx, N_SAYFA - 1) * unit, 900 + Math.abs(hedefIdx * unit - scrollY) * 0.08);
+  easeScroll(i * unit, 900 + Math.abs(i * unit - scrollY) * 0.08);
 }
 
 function kitapBaslat() {
@@ -1362,6 +1378,7 @@ function kitapBaslat() {
     a.addEventListener('click', e => { e.preventDefault(); sayfayaGit(+a.dataset.hedef); }));
 
   window.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (!masaustu()) return;
     const { idx } = pageState(window.scrollY, window.innerHeight, N_SAYFA);
     if (e.key === 'PageDown' || e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); sayfayaGit(idx + 1); }
@@ -1370,9 +1387,12 @@ function kitapBaslat() {
 
   // mobil: sayfalar akışta — reveal'ları IntersectionObserver ile
   if (!masaustu()) {
-    const io = new IntersectionObserver(girisler => girisler.forEach(g => {
-      if (g.isIntersecting) { g.target.classList.add('acildi'); g.target.querySelectorAll('[data-sayac]').forEach(sayacBaslat); io.unobserve(g.target); }
-    }), { threshold: 0.3 });
+    const io = new IntersectionObserver(girisler => {
+      if (masaustu()) return;
+      girisler.forEach(g => {
+        if (g.isIntersecting) { g.target.classList.add('acildi'); g.target.querySelectorAll('[data-sayac]').forEach(sayacBaslat); io.unobserve(g.target); }
+      });
+    }, { threshold: 0.3 });
     SAYFALAR.forEach(s => io.observe(s));
   }
 
@@ -1550,10 +1570,15 @@ function revealOnce(ids) {
   });
 })();
 
+// erken boyutla: body yüksekliği preloader'ı beklemeden ilk parse'ta kurulsun (scroll restorasyonu için)
+boyutla();
+
 /* ══════════════════════════════════════════════
    NAV SCROLL — custom eased scroll (no native smooth)
 ══════════════════════════════════════════════ */
+let _easeRaf = 0;
 function easeScroll(to, duration) {
+  cancelAnimationFrame(_easeRaf);
   const from = window.scrollY;
   const dist = to - from;
   const start = performance.now();
@@ -1561,9 +1586,9 @@ function easeScroll(to, duration) {
     const t = Math.min(1, (now - start) / duration);
     const e = 1 - Math.pow(1 - t, 4); // ease-out quart
     window.scrollTo(0, from + dist * e);
-    if (t < 1) requestAnimationFrame(step);
+    if (t < 1) _easeRaf = requestAnimationFrame(step);
   }
-  requestAnimationFrame(step);
+  _easeRaf = requestAnimationFrame(step);
 }
 
 /* ══════════════════════════════════════════════
