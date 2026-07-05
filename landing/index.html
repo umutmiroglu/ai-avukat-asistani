@@ -81,13 +81,9 @@ body{
   50%{background-position:100px 50px}75%{background-position:-100px 100px}100%{background-position:50px -100px}
 }
 
-/* ===== SCROLL STAGE ARCHITECTURE ===== */
-#spacer{height:7200px;position:relative}
-#stage{position:sticky;top:0;height:100vh;overflow:hidden}
-
 /* ===== NAV ===== */
 #nav{
-  position:absolute;top:0;left:0;right:0;z-index:100;
+  position:fixed;top:0;left:0;right:0;z-index:100;
   padding:28px 7vw;display:flex;align-items:center;justify-content:space-between;
   opacity:0;transition:opacity .8s ease;
 }
@@ -669,13 +665,13 @@ body{
   <a href="javascript:void(0)" class="mob-cta" data-scroll-to="6500">Hesap Oluştur</a>
 </div>
 
-<!-- SCROLL SPACER + STICKY STAGE -->
+<!-- SAYFA SARMALAYICILARI (eski spacer/stage — düz div) -->
 <div id="spacer">
   <div id="stage">
 
     <!-- NAV -->
     <nav id="nav">
-      <a href="javascript:void(0)" class="nav-logo" id="nav-logo" data-nav-to="0">
+      <a href="javascript:void(0)" class="nav-logo" id="nav-logo" data-sayfa-hedef="0">
         <svg class="nav-mark" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs><linearGradient id="nav-g" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#45566B"/><stop offset="1" stop-color="#8FA6BE"/></linearGradient></defs>
           <circle cx="15" cy="15" r="13" stroke="url(#nav-g)" stroke-width="1.1"/>
@@ -689,7 +685,7 @@ body{
         <li><a href="#" data-sayfa-hedef="8">Nasıl Çalışır</a></li>
         <li><a href="#" data-sayfa-hedef="9">Fiyat</a></li>
         <li><a href="#" data-sayfa-hedef="10">SSS</a></li>
-        <li><a href="javascript:void(0)" class="nav-cta" data-nav-to="6500" data-mag>HESAP OLUŞTUR</a></li>
+        <li><a href="javascript:void(0)" class="nav-cta" data-sayfa-hedef="11" data-mag>HESAP OLUŞTUR</a></li>
       </ul>
       <button id="hamburger" aria-label="Menü" onclick="toggleMobileMenu()">
         <span></span><span></span><span></span>
@@ -716,7 +712,7 @@ body{
         <div class="hero-divider" id="hero-div"></div>
         <p id="hero-desc">27 modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde 4 bölümlü <strong>Dava Analiz Raporu</strong> — analiz, dilekçe taslağı, strateji, emsal.</p>
         <div class="hero-cta-row" id="hero-ctas">
-          <a href="javascript:void(0)" class="btn-gold" data-nav-to="6500" data-mag>HESAP OLUŞTUR</a>
+          <a href="javascript:void(0)" class="btn-gold" data-sayfa-hedef="11" data-mag>HESAP OLUŞTUR</a>
           <a href="#" class="btn-ghost" data-sayfa-hedef="8">Nasıl Çalışır? ↓</a>
         </div>
       </div>
@@ -982,7 +978,7 @@ body{
               <li>Hukuki Hesaplama Araçları</li>
               <li>PDF Export</li>
             </ul>
-            <a href="javascript:void(0)" class="card-btn-outline" data-nav-to="6500">BAŞLA</a>
+            <a href="javascript:void(0)" class="card-btn-outline" data-sayfa-hedef="11">BAŞLA</a>
           </div>
           <!-- Solo Pro (featured) -->
           <div class="price-card featured rv" id="pc-1">
@@ -999,7 +995,7 @@ body{
               <li>UYAP Chrome Extension</li>
               <li>Windows + iOS + Android uygulama</li>
             </ul>
-            <a href="javascript:void(0)" class="card-btn-gold" data-nav-to="6500" data-mag>HEMEN BAŞLA</a>
+            <a href="javascript:void(0)" class="card-btn-gold" data-sayfa-hedef="11" data-mag>HEMEN BAŞLA</a>
           </div>
           <!-- Büro Pro -->
           <div class="price-card rv" id="pc-2">
@@ -1146,7 +1142,7 @@ body{
       <h4>İletişim</h4>
       <ul>
         <li><a href="mailto:info@jussi.tr" class="email-link">info@jussi.tr</a></li>
-        <li><a href="javascript:void(0)" data-nav-to="6500">Beta Programı</a></li>
+        <li><a href="javascript:void(0)" data-sayfa-hedef="11">Beta Programı</a></li>
       </ul>
     </div>
   </div>
@@ -1466,9 +1462,6 @@ function revealOnce(ids) {
 
 /* ══════════════════════════════════════════════
    NAV SCROLL — custom eased scroll (no native smooth)
-   NOT: data-nav-to/data-scroll-to hedefleri hâlâ eski
-   piksel-tabanlı; kitap motoru sayfaya değil piksele
-   gider. Yeniden kalibrasyon ayrı bir görev.
 ══════════════════════════════════════════════ */
 function easeScroll(to, duration) {
   const from = window.scrollY;
@@ -1483,12 +1476,6 @@ function easeScroll(to, duration) {
   requestAnimationFrame(step);
 }
 
-document.querySelectorAll('[data-nav-to]').forEach(el => {
-  el.addEventListener('click', e => {
-    e.preventDefault();
-    easeScroll(parseInt(el.dataset.navTo), 900);
-  });
-});
 document.querySelectorAll('[data-scroll-to]').forEach(el => {
   el.addEventListener('click', e => {
     e.preventDefault();
