@@ -523,8 +523,7 @@ body{
 #kitap { position: relative; }
 :root {
   --sayfaW: min(37vw, 500px);   /* tek sayfa genişliği (sırtın sağı) */
-  --sayfaH: min(70vh, 600px);
-  --olcek: 0.46;                /* tam ekran tasarım → kitap sayfası (0.37→0.46: %24 büyük yazı) */
+  --sayfaH: min(78vh, 700px);   /* aşağı doğru büyütüldü */
 }
 @media (min-width: 769px) {
   /* perspective body'ye KONMAZ: atadaki perspective, fixed torunların
@@ -585,19 +584,89 @@ body{
     transition: transform 1.15s cubic-bezier(0.645, 0.045, 0.355, 1);
   }
 
-  /* tam ekran tasarlanmış içerik, sayfaya minyatürleşir
-     (body.kitap-aktif özgüllüğü: sonra gelen temel inset:0 kuralını yener) */
-  body.kitap-aktif .sayfa-on {
-    inset: auto;
-    width: calc(100% / var(--olcek));
-    height: calc(100% / var(--olcek));
-    transform: scale(var(--olcek));
-    transform-origin: 0 0;
-    padding: 70px 5% 50px;
-  }
-  /* canvas artık ~80vw — vw-tabanlı genişlikler taşmasın diye %'ye çevrildi */
-  body.kitap-aktif .bolum-ic { width: min(1080px, 94%); }
-  body.kitap-aktif .ic-liste { width: min(560px, 92%); }
+  /* ── Kitap tipografisi: ölçek hilesi YOK — içerik sayfa boyutunda akar,
+     gövde metinleri tasarım px'inde kalır (okunur), yalnız dev başlıklar
+     ve çok kolonlu ızgaralar kitaba uyarlanır ── */
+  body.kitap-aktif .sayfa-on { padding: 26px 30px 44px; }
+
+  /* kapak */
+  body.kitap-aktif #hero-content { padding: 18px 26px 0; }
+  body.kitap-aktif #hero-h1 { font-size: 44px; }
+  body.kitap-aktif #hero-sub { font-size: 21px; margin-bottom: 18px; }
+  body.kitap-aktif #hero-desc { font-size: 12.5px; margin-bottom: 22px; }
+  body.kitap-aktif .hero-eyebrow { margin-bottom: 14px; font-size: 8.5px; }
+  body.kitap-aktif .hero-divider { margin-bottom: 18px; }
+  body.kitap-aktif .btn-gold { padding: 11px 20px; font-size: 10px; }
+  body.kitap-aktif .hero-cta-row { gap: 16px; }
+  body.kitap-aktif .hero-scroll-ind { bottom: 44px; }
+
+  /* sorun */
+  body.kitap-aktif .pain-inner { grid-template-columns: 1fr; padding: 24px 28px 40px; gap: 8px; align-content: center; }
+  body.kitap-aktif .pain-h2 { font-size: 24px; }
+  body.kitap-aktif .pain-h2 em { display: inline; }
+  body.kitap-aktif .pain-sub { font-size: 12px; max-width: none; }
+  body.kitap-aktif .pain-left { padding-right: 0; }
+  body.kitap-aktif .section-label { margin-bottom: 8px; }
+  body.kitap-aktif .pain-item { padding: 9px 0; gap: 10px; }
+  body.kitap-aktif .pain-num { min-width: 20px; font-size: 10px; }
+  body.kitap-aktif .pain-svg { width: 15px; height: 15px; }
+  body.kitap-aktif .pain-text h3 { font-size: 12.5px; }
+  body.kitap-aktif .pain-text p { font-size: 11.5px; line-height: 1.5; }
+  body.kitap-aktif .pain-solution { margin-top: 10px; }
+  body.kitap-aktif .solution-text { font-size: 11.5px; }
+
+  /* içindekiler */
+  body.kitap-aktif .ic-baslik { font-size: 28px; margin-bottom: 18px; }
+  body.kitap-aktif .ic-liste { width: 100%; }
+  body.kitap-aktif .ic-satir { padding: 9px 6px; gap: 10px; }
+  body.kitap-aktif .ic-ad { font-size: 13.5px; }
+  body.kitap-aktif .ic-roma { font-size: 14px; width: 22px; }
+  body.kitap-aktif .ic-stat { margin-top: 18px; font-size: 11px; gap: 10px; }
+  body.kitap-aktif .ic-stat b { font-size: 15px; }
+
+  /* bölümler */
+  body.kitap-aktif .bolum-ic { grid-template-columns: 1fr; gap: 12px; width: 100%; }
+  body.kitap-aktif .bolum-roma { font-size: 38px; }
+  body.kitap-aktif .bolum-baslik { font-size: 23px; margin: 2px 0 6px; }
+  body.kitap-aktif .bolum-ozet { font-size: 12.5px; margin-bottom: 10px; max-width: none; }
+  body.kitap-aktif .modul-liste li { font-size: 11px; padding: 5px 10px; }
+  body.kitap-aktif .bolum-sag { justify-content: flex-start; }
+  body.kitap-aktif .vinyet { width: 210px; padding: 26px 12px 10px; }
+
+  /* nasıl çalışır — 3 kolon → dikey kompakt satırlar */
+  body.kitap-aktif .how-inner { padding: 24px 28px 40px; }
+  body.kitap-aktif .how-h2 { font-size: 24px; }
+  body.kitap-aktif .how-divider { margin-bottom: 20px; }
+  body.kitap-aktif .how-steps { grid-template-columns: 1fr; gap: 14px; }
+  body.kitap-aktif .how-connectors, body.kitap-aktif .how-svg { display: none; }
+  body.kitap-aktif .how-step { flex-direction: row; text-align: left; align-items: center; gap: 14px; padding: 0; }
+  body.kitap-aktif .step-circle { width: 42px; height: 42px; font-size: 15px; flex-shrink: 0; }
+  body.kitap-aktif .step-h3 { font-size: 13px; }
+  body.kitap-aktif .step-detail { font-size: 11.5px; }
+  body.kitap-aktif .step-sub { font-size: 10px; }
+
+  /* fiyat — 3 kart alt alta kompakt (özellik listeleri gizli) */
+  body.kitap-aktif .pricing-inner { padding: 24px 28px 40px; }
+  body.kitap-aktif .pricing-h2 { font-size: 24px; margin-bottom: 18px; }
+  body.kitap-aktif .pricing-grid { grid-template-columns: 1fr; gap: 8px; }
+  body.kitap-aktif .price-card { padding: 14px 16px; flex-direction: row; align-items: center; gap: 12px; }
+  body.kitap-aktif .card-tier { margin-bottom: 0; flex: 1; }
+  body.kitap-aktif .card-price { font-size: 22px; margin-bottom: 0; }
+  body.kitap-aktif .card-volume { margin-bottom: 0; font-size: 10.5px; }
+  body.kitap-aktif .card-features, body.kitap-aktif .card-divider { display: none; }
+  body.kitap-aktif .card-btn-outline, body.kitap-aktif .card-btn-gold { padding: 9px 12px; font-size: 9px; }
+  body.kitap-aktif .feat-badge { top: -9px; left: 14px; transform: none; }
+
+  /* sss */
+  body.kitap-aktif .faq-inner { padding: 24px 28px 40px; }
+  body.kitap-aktif .faq-h2 { font-size: 24px; margin-bottom: 16px; }
+  body.kitap-aktif .faq-q { padding: 12px 0; font-size: 12.5px; }
+  body.kitap-aktif .faq-a p { font-size: 11.5px; padding-bottom: 12px; }
+
+  /* kapanış */
+  body.kitap-aktif .cta-inner { padding: 0 26px; }
+  body.kitap-aktif .cta-h2 { font-size: 34px; margin-bottom: 16px; }
+  body.kitap-aktif .cta-sub { font-size: 12.5px; margin-bottom: 26px; }
 }
 .sayfa-on, .sayfa-arka {
   position: absolute; inset: 0;
