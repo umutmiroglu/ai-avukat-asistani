@@ -32,14 +32,6 @@ body{
 ::-webkit-scrollbar{width:2px}
 ::-webkit-scrollbar-thumb{background:linear-gradient(var(--gold-dim),var(--silver-2))}
 
-/* ===== PROGRESS BAR ===== */
-#progress-bar{
-  position:fixed;top:0;left:0;height:2px;z-index:8000;width:0%;
-  background:linear-gradient(90deg,var(--gold-dim),var(--gold),var(--silver));
-  transition:width .05s linear;
-  pointer-events:none;
-}
-
 /* ===== PRELOADER ===== */
 #preloader{
   position:fixed;inset:0;z-index:9000;background:var(--navy-1);
@@ -92,8 +84,6 @@ body{
 /* ===== SCROLL STAGE ARCHITECTURE ===== */
 #spacer{height:7200px;position:relative}
 #stage{position:sticky;top:0;height:100vh;overflow:hidden}
-.scene{position:absolute;inset:0;opacity:0;pointer-events:none}
-.scene.active{pointer-events:auto}
 
 /* ===== NAV ===== */
 #nav{
@@ -151,8 +141,7 @@ body{
   body{cursor:auto}
 }
 
-/* ===== HERO SCENE ===== */
-#hero{opacity:1}
+/* ===== HERO (İÇERİK) ===== */
 #hero-canvas{position:absolute;inset:0;z-index:0}
 #hero-glow{
   position:absolute;inset:0;z-index:1;
@@ -251,8 +240,7 @@ body{
 @keyframes scrollPulse{0%,100%{opacity:0.4;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.15)}}
 .scroll-label{font-size:9px;letter-spacing:0.25em;text-transform:uppercase;color:var(--muted)}
 
-/* ===== PAIN SCENE ===== */
-#pain{background:var(--navy)}
+/* ===== PAIN (İÇERİK) ===== */
 .pain-inner{
   position:absolute;inset:0;display:grid;grid-template-columns:42% 58%;
   padding:0 7vw;align-items:center;
@@ -272,11 +260,8 @@ body{
 .pain-item{
   display:flex;align-items:flex-start;gap:20px;
   padding:22px 0;border-bottom:1px solid rgba(71,85,105,0.1);
-  clip-path:inset(0 100% 0 0);
-  transition:clip-path .6s var(--expo);
 }
 .pain-item:first-child{border-top:1px solid rgba(71,85,105,0.1)}
-.pain-item.in{clip-path:inset(0 0% 0 0)}
 .pain-num{
   font-family:var(--serif);font-size:11px;letter-spacing:0.2em;
   color:var(--gold-dim);padding-top:4px;min-width:28px;font-weight:600;
@@ -286,9 +271,7 @@ body{
 .pain-text p{font-size:13px;color:var(--silver-2);line-height:1.6}
 .pain-solution{
   margin-top:28px;display:flex;align-items:center;gap:14px;
-  clip-path:inset(0 100% 0 0);transition:clip-path .7s var(--expo) .2s;
 }
-.pain-solution.in{clip-path:inset(0 0% 0 0)}
 .solution-arrow{
   font-size:18px;color:var(--gold);
   animation:bounceR 1.8s ease-in-out infinite;
@@ -301,80 +284,7 @@ body{
   .pain-left{padding-right:0}
 }
 
-/* ===== FEATURES SCENE ===== */
-#features{background:var(--navy-1)}
-.feat-inner{
-  position:absolute;inset:0;display:grid;grid-template-columns:48% 52%;
-  padding:0 7vw;align-items:center;
-}
-.feat-left{padding-right:5vw;position:relative}
-.feat-name-wrap{position:relative;min-height:70px;margin-bottom:8px}
-.feat-name{
-  position:absolute;top:0;left:0;
-  font-family:var(--serif);font-size:clamp(26px,3vw,42px);
-  font-weight:400;color:var(--cream);
-  opacity:0;transform:translateY(12px);
-  transition:opacity .5s ease, transform .5s ease;
-  white-space:nowrap;
-}
-.feat-name.active{opacity:1;transform:translateY(0)}
-.feat-num-bg{
-  position:absolute;right:-10px;bottom:-20px;
-  font-family:var(--serif);font-size:130px;font-weight:700;
-  color:var(--cream);opacity:0.04;line-height:1;
-  pointer-events:none;transition:opacity .4s;
-  user-select:none;
-}
-.feat-dots{display:flex;gap:8px;margin-bottom:20px}
-.feat-dot{
-  height:3px;width:16px;border-radius:2px;
-  background:rgba(86,107,130,0.2);transition:width .4s var(--expo),background .4s;
-}
-.feat-dot.active{width:32px;background:var(--gold)}
-.feat-progress{
-  width:100%;height:1px;background:rgba(86,107,130,0.12);
-  overflow:hidden;margin-top:24px;
-}
-.feat-progress-fill{height:100%;background:var(--gold);transition:width .4s ease}
-.feat-right{position:relative}
-.feat-desc-wrap{position:relative;min-height:180px}
-.feat-desc{
-  position:absolute;top:0;left:0;width:100%;
-  opacity:0;transform:translateY(12px);
-  transition:opacity .5s ease, transform .5s ease;
-}
-.feat-desc.active{opacity:1;transform:translateY(0)}
-.feat-icon{width:42px;height:42px;display:block;margin-bottom:20px;color:var(--gold)}
-.feat-icon path,.feat-icon line,.feat-icon circle,.feat-icon rect,.feat-icon polyline{
-  stroke-dasharray:300;stroke-dashoffset:300;transition:none;
-}
-.feat-desc.active .feat-icon path,
-.feat-desc.active .feat-icon line,
-.feat-desc.active .feat-icon circle,
-.feat-desc.active .feat-icon rect,
-.feat-desc.active .feat-icon polyline{
-  stroke-dashoffset:0;
-  transition:stroke-dashoffset 1.4s .15s var(--expo);
-}
-.feat-desc.active .feat-icon *:nth-child(2){transition-delay:.28s}
-.feat-desc.active .feat-icon *:nth-child(3){transition-delay:.42s}
-.feat-desc.active .feat-icon *:nth-child(4){transition-delay:.56s}
-.feat-desc.active .feat-icon *:nth-child(5){transition-delay:.70s}
-.feat-body{font-size:14px;color:var(--silver);line-height:1.75;margin-bottom:16px}
-.feat-tag{
-  display:inline-flex;gap:8px;
-  font-size:10px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;
-  color:var(--gold-dim);border:1px solid rgba(69,86,107,0.3);
-  padding:5px 12px;
-}
-@media(max-width:800px){
-  .feat-inner{grid-template-columns:1fr;padding:80px 6vw 40px;gap:36px;overflow-y:auto}
-  .feat-left{padding-right:0}
-  .feat-name{white-space:normal}
-}
-
 /* ===== HOW IT WORKS ===== */
-#how{background:var(--navy)}
 .how-inner{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0 7vw;text-align:center;
@@ -396,10 +306,7 @@ body{
 }
 .how-step{
   display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 24px;
-  opacity:0;transform:translateY(24px);
-  transition:opacity .6s var(--expo),transform .6s var(--expo);
 }
-.how-step.in{opacity:1;transform:translateY(0)}
 .step-circle{
   width:64px;height:64px;border-radius:50%;
   border:1px solid var(--gold-dim);
@@ -426,8 +333,7 @@ body{
   .how-connectors{display:none}
 }
 
-/* ===== PRICING SCENE ===== */
-#pricing{background:var(--navy-1)}
+/* ===== PRICING (İÇERİK) ===== */
 .pricing-inner{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0 5vw;
@@ -440,11 +346,8 @@ body{
 .price-card{
   background:var(--navy);padding:40px 34px;
   border:1px solid rgba(71,85,105,0.1);
-  opacity:0;transform:translateY(50px);
-  transition:opacity .65s var(--expo),transform .65s var(--expo);
   position:relative;display:flex;flex-direction:column;gap:0;
 }
-.price-card.in{opacity:1;transform:translateY(0)}
 .price-card.featured{
   background:var(--navy-2);border-color:rgba(86,107,130,0.25);
   border-top:2px solid var(--gold);
@@ -495,8 +398,7 @@ body{
   .price-card{padding:32px 24px}
 }
 
-/* ===== FAQ SCENE ===== */
-#faq{background:var(--navy)}
+/* ===== FAQ (İÇERİK) ===== */
 .faq-inner{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:0 7vw;
@@ -526,8 +428,7 @@ body{
 .faq-item.open .faq-a{max-height:200px}
 .faq-a p{font-size:13px;color:var(--silver-2);line-height:1.75;padding-bottom:20px}
 
-/* ===== CTA SCENE ===== */
-#cta{background:var(--navy-1)}
+/* ===== CTA (İÇERİK) ===== */
 #cta-glow{
   position:absolute;inset:0;z-index:0;
   background:radial-gradient(ellipse 0% 0% at 50% 50%, rgba(69,86,107,0.18) 0%, transparent 60%);
@@ -615,17 +516,6 @@ body{
 /* ===== SHARED UTILITIES ===== */
 .gold{color:var(--gold)}
 .italic{font-style:italic}
-
-/* ===== TEXT ENTRANCE ANIMATIONS ===== */
-.fade-up{
-  opacity:0;transform:translateY(28px);
-  transition:opacity .9s var(--expo),transform .9s var(--expo);
-}
-.fade-up.show{opacity:1;transform:translateY(0)}
-.fade-up.d1{transition-delay:.18s}
-.fade-up.d2{transition-delay:.36s}
-.fade-up.d3{transition-delay:.54s}
-.fade-up.d4{transition-delay:.72s}
 
 /* ═══════ KİTAP — sayfa katman sistemi ═══════ */
 #kitap { position: relative; }
@@ -735,6 +625,20 @@ body{
 .modul-liste li:hover::after { border-width: 0 0 16px 16px; border-top-color: var(--gold); }
 .bolum-sag { display: flex; justify-content: center; }
 @media (max-width: 900px) { .bolum-ic { grid-template-columns: 1fr; } .bolum-sag { display: none; } }
+
+/* sayfa açılış reveal'ları */
+.sayfa .rv { opacity: 0; transform: translateY(18px); transition: opacity 0.7s var(--expo), transform 0.7s var(--expo); }
+.sayfa.acildi .rv { opacity: 1; transform: none; }
+.sayfa.acildi .rv:nth-child(2) { transition-delay: 0.1s; }
+.sayfa.acildi .rv:nth-child(3) { transition-delay: 0.2s; }
+.sayfa.acildi .rv:nth-child(4) { transition-delay: 0.3s; }
+.sayfa.acildi .rv:nth-child(5) { transition-delay: 0.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .sayfa .rv { transition: none; }
+  .sayfa { transition: none !important; }
+}
+.bolum-roma.rv { letter-spacing: 0.1em; }
+.sayfa.acildi .bolum-roma.rv { letter-spacing: 0; transition: opacity 0.9s var(--expo), transform 0.9s var(--expo), letter-spacing 0.9s var(--expo); }
 </style>
 </head>
 <body>
@@ -794,7 +698,7 @@ body{
 
     <div id="kitap">
 
-    <!-- SCENE: HERO -->
+    <!-- SAYFA: KAPAK -->
     <section class="sayfa" id="pg-kapak" data-no="1">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
@@ -824,18 +728,18 @@ body{
       </div>
     </section>
 
-    <!-- SCENE: PAIN -->
+    <!-- SAYFA: SORUN -->
     <section class="sayfa" id="pg-sorun" data-no="2">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="pain-inner">
         <div class="pain-left">
-          <span class="section-label fade-up" id="pain-label">Sorun</span>
-          <h2 class="pain-h2 fade-up d1" id="pain-heading"><em>Bildik sorunlar,</em> yeni çözüm.</h2>
-          <p class="pain-sub fade-up d2" id="pain-subtext">Avukatlık zaten yeterince karmaşık. Araçlarınız da öyle olmak zorunda değil.</p>
+          <span class="section-label rv" id="pain-label">Sorun</span>
+          <h2 class="pain-h2 rv" id="pain-heading"><em>Bildik sorunlar,</em> yeni çözüm.</h2>
+          <p class="pain-sub rv" id="pain-subtext">Avukatlık zaten yeterince karmaşık. Araçlarınız da öyle olmak zorunda değil.</p>
         </div>
         <div class="pain-right">
-          <div class="pain-item" id="pi-0">
+          <div class="pain-item rv" id="pi-0">
             <span class="pain-num">01</span>
             <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12,7 12,12 15.5,14"/></svg>
             <div class="pain-text">
@@ -843,7 +747,7 @@ body{
               <p>Her dava için sıfırdan başlayan, yorucu ve tekrar eden yazım süreci.</p>
             </div>
           </div>
-          <div class="pain-item" id="pi-1">
+          <div class="pain-item rv" id="pi-1">
             <span class="pain-num">02</span>
             <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
             <div class="pain-text">
@@ -851,7 +755,7 @@ body{
               <p>Yargıtay veritabanları arasında kaybolmak, ilgili emsal bulmakta yetersizlik.</p>
             </div>
           </div>
-          <div class="pain-item" id="pi-2">
+          <div class="pain-item rv" id="pi-2">
             <span class="pain-num">03</span>
             <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <div class="pain-text">
@@ -859,7 +763,7 @@ body{
               <p>Önceki davalardan öğrenilenler bir sonrakine aktarılamıyor, birikim kayboluyor.</p>
             </div>
           </div>
-          <div class="pain-item" id="pi-3">
+          <div class="pain-item rv" id="pi-3">
             <span class="pain-num">04</span>
             <svg class="pain-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7a5 5 0 0 1 0-10h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M9 12h3M12 12h3" stroke-opacity=".4"/></svg>
             <div class="pain-text">
@@ -867,7 +771,7 @@ body{
               <p>Lexpera, ChatGPT, Excel, e-posta — hepsi ayrı, hiçbiri birlikte.</p>
             </div>
           </div>
-          <div class="pain-solution" id="pain-sol">
+          <div class="pain-solution rv" id="pain-sol">
             <span class="solution-arrow">→</span>
             <p class="solution-text"><strong>Jussi</strong> bütün bu süreçleri tek platformda birleştiriyor — sadece hukuk için, sadece Türk hukuku için.</p>
           </div>
@@ -882,15 +786,15 @@ body{
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="ic-label">— İÇİNDEKİLER —</div>
-        <h2 class="ic-baslik">Beş bölümde Jussi</h2>
-        <nav class="ic-liste" aria-label="Bölümler">
+        <h2 class="ic-baslik rv">Beş bölümde Jussi</h2>
+        <nav class="ic-liste rv" aria-label="Bölümler">
           <a href="#" class="ic-satir" data-hedef="3"><span class="ic-roma">I</span><span class="ic-ad">Dava Hazırlığı</span><span class="ic-nokta"></span><span class="ic-syf">4</span></a>
           <a href="#" class="ic-satir" data-hedef="4"><span class="ic-roma">II</span><span class="ic-ad">İçtihat &amp; Araştırma</span><span class="ic-nokta"></span><span class="ic-syf">5</span></a>
           <a href="#" class="ic-satir" data-hedef="5"><span class="ic-roma">III</span><span class="ic-ad">Dava Yönetimi</span><span class="ic-nokta"></span><span class="ic-syf">6</span></a>
           <a href="#" class="ic-satir" data-hedef="6"><span class="ic-roma">IV</span><span class="ic-ad">Büro &amp; Müvekkil</span><span class="ic-nokta"></span><span class="ic-syf">7</span></a>
           <a href="#" class="ic-satir" data-hedef="7"><span class="ic-roma">V</span><span class="ic-ad">Takip &amp; Tahsilat</span><span class="ic-nokta"></span><span class="ic-syf">8</span></a>
         </nav>
-        <div class="ic-stat">
+        <div class="ic-stat rv">
           <span><b data-sayac="10463">0</b> içtihat</span><i>·</i>
           <span><b data-sayac="27">0</b> modül</span><i>·</i>
           <span><b data-sayac="8">0</b> hukuk dalı</span>
@@ -905,10 +809,10 @@ body{
       <div class="sayfa-on">
         <div class="bolum-ic">
           <div class="bolum-sol">
-            <div class="bolum-roma">I</div>
-            <h2 class="bolum-baslik">Dava Hazırlığı</h2>
-            <p class="bolum-ozet">Altı alanlık formdan dört bölümlü Hukuki Dossier'e: analiz, dilekçe taslağı, strateji, emsal.</p>
-            <ul class="modul-liste">
+            <div class="bolum-roma rv">I</div>
+            <h2 class="bolum-baslik rv">Dava Hazırlığı</h2>
+            <p class="bolum-ozet rv">Altı alanlık formdan dört bölümlü Hukuki Dossier'e: analiz, dilekçe taslağı, strateji, emsal.</p>
+            <ul class="modul-liste rv">
               <li>Dilekçe Stüdyosu</li>
               <li>Parametrik Şablonlar</li>
               <li>HMK Usul Kontrolü</li>
@@ -917,7 +821,7 @@ body{
               <li>Kazanma Olasılığı</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet" id="vin-1"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-1"></div></div>
         </div>
         <div class="sayfa-no">— 4 —</div>
       </div>
@@ -929,10 +833,10 @@ body{
       <div class="sayfa-on">
         <div class="bolum-ic">
           <div class="bolum-sol">
-            <div class="bolum-roma">II</div>
-            <h2 class="bolum-baslik">İçtihat &amp; Araştırma</h2>
-            <p class="bolum-ozet">Yargıtay ve Danıştay'dan güncel mevzuata: arama, doğrulama, atıf — halüsinasyon filtresiyle.</p>
-            <ul class="modul-liste">
+            <div class="bolum-roma rv">II</div>
+            <h2 class="bolum-baslik rv">İçtihat &amp; Araştırma</h2>
+            <p class="bolum-ozet rv">Yargıtay ve Danıştay'dan güncel mevzuata: arama, doğrulama, atıf — halüsinasyon filtresiyle.</p>
+            <ul class="modul-liste rv">
               <li>İçtihat Motoru</li>
               <li>Hukuki Asistan</li>
               <li>Mevzuat Radarı</li>
@@ -941,7 +845,7 @@ body{
               <li>Hukuki Çeviri</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet" id="vin-2"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-2"></div></div>
         </div>
         <div class="sayfa-no">— 5 —</div>
       </div>
@@ -953,10 +857,10 @@ body{
       <div class="sayfa-on">
         <div class="bolum-ic">
           <div class="bolum-sol">
-            <div class="bolum-roma">III</div>
-            <h2 class="bolum-baslik">Dava Yönetimi</h2>
-            <p class="bolum-ozet">Dosyanız tek kasada: belgelerinizle sohbet edin, çelişkileri ve karşı tarafın zayıflıklarını görün.</p>
-            <ul class="modul-liste">
+            <div class="bolum-roma rv">III</div>
+            <h2 class="bolum-baslik rv">Dava Yönetimi</h2>
+            <p class="bolum-ozet rv">Dosyanız tek kasada: belgelerinizle sohbet edin, çelişkileri ve karşı tarafın zayıflıklarını görün.</p>
+            <ul class="modul-liste rv">
               <li>Dava Kasası &amp; Belge RAG</li>
               <li>Otomatik Kronoloji</li>
               <li>Çelişki Tespiti</li>
@@ -967,7 +871,7 @@ body{
               <li>UYAP Zekâsı</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet" id="vin-3"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-3"></div></div>
         </div>
         <div class="sayfa-no">— 6 —</div>
       </div>
@@ -979,10 +883,10 @@ body{
       <div class="sayfa-on">
         <div class="bolum-ic">
           <div class="bolum-sol">
-            <div class="bolum-roma">IV</div>
-            <h2 class="bolum-baslik">Büro &amp; Müvekkil</h2>
-            <p class="bolum-ozet">Büronun nabzı tek panelde; müvekkil iletişimi portaldan WhatsApp'a otomatik.</p>
-            <ul class="modul-liste">
+            <div class="bolum-roma rv">IV</div>
+            <h2 class="bolum-baslik rv">Büro &amp; Müvekkil</h2>
+            <p class="bolum-ozet rv">Büronun nabzı tek panelde; müvekkil iletişimi portaldan WhatsApp'a otomatik.</p>
+            <ul class="modul-liste rv">
               <li>Büro Finansı</li>
               <li>Büro Zekâ Paneli</li>
               <li>Müvekkil Portalı</li>
@@ -991,7 +895,7 @@ body{
               <li>Beceri Sistemi</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet" id="vin-4"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-4"></div></div>
         </div>
         <div class="sayfa-no">— 7 —</div>
       </div>
@@ -1003,30 +907,30 @@ body{
       <div class="sayfa-on">
         <div class="bolum-ic">
           <div class="bolum-sol">
-            <div class="bolum-roma">V</div>
-            <h2 class="bolum-baslik">Takip &amp; Tahsilat</h2>
-            <p class="bolum-ozet">İİK md.58 takip talebinden BATNA stratejisine — alacağın peşini AI bırakmaz.</p>
-            <ul class="modul-liste">
+            <div class="bolum-roma rv">V</div>
+            <h2 class="bolum-baslik rv">Takip &amp; Tahsilat</h2>
+            <p class="bolum-ozet rv">İİK md.58 takip talebinden BATNA stratejisine — alacağın peşini AI bırakmaz.</p>
+            <ul class="modul-liste rv">
               <li>İcra Takip Üreteci</li>
               <li>Arabuluculuk Asistanı</li>
               <li>Arabuluculuk Koçu (BATNA)</li>
               <li>Hukuki Hesaplamalar</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet" id="vin-5"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-5"></div></div>
         </div>
         <div class="sayfa-no">— 8 —</div>
       </div>
     </section>
 
-    <!-- SCENE: HOW IT WORKS -->
+    <!-- SAYFA: NASIL ÇALIŞIR -->
     <section class="sayfa" id="pg-nasil" data-no="9">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="how-inner">
-        <span class="section-label fade-up" id="how-label">Süreç</span>
-        <h2 class="how-h2 fade-up d1" id="how-heading">3 adımda <em>Dava Analiz Raporu.</em></h2>
-        <div class="how-divider" id="how-div"></div>
+        <span class="section-label rv" id="how-label">Süreç</span>
+        <h2 class="how-h2 rv" id="how-heading">3 adımda <em>Dava Analiz Raporu.</em></h2>
+        <div class="how-divider in" id="how-div"></div>
         <div class="how-steps" id="how-steps">
           <div class="how-connectors">
             <svg class="how-svg" viewBox="0 0 400 2" preserveAspectRatio="none">
@@ -1034,19 +938,19 @@ body{
               <line class="how-line" id="how-line-2" x1="200" y1="1" x2="400" y2="1"/>
             </svg>
           </div>
-          <div class="how-step" id="hs-0">
+          <div class="how-step rv" id="hs-0">
             <div class="step-circle">I</div>
             <h3 class="step-h3">Davayı Anlatın</h3>
             <p class="step-detail">6 alan form: davacı, davalı, olay özeti, talep, deliller, karşı argümanlar.</p>
             <p class="step-sub">"İşe iade davası açmak istiyorum..."</p>
           </div>
-          <div class="how-step" id="hs-1">
+          <div class="how-step rv" id="hs-1">
             <div class="step-circle">II</div>
             <h3 class="step-h3">Yapay Zeka Çalışır</h3>
             <p class="step-detail">Baş Hakim yönlendirir, 2 rakip avukat tartışır, denetim katmanı inceler.</p>
             <p class="step-sub">Ortalama süre: 4–8 dakika</p>
           </div>
-          <div class="how-step" id="hs-2">
+          <div class="how-step rv" id="hs-2">
             <div class="step-circle">III</div>
             <h3 class="step-h3">Raporu Alın</h3>
             <p class="step-detail">4 bölümlü Dava Analiz Raporu hazır: hukuki analiz, dilekçe taslağı, strateji, emsal listesi.</p>
@@ -1058,16 +962,16 @@ body{
       </div>
     </section>
 
-    <!-- SCENE: PRICING -->
+    <!-- SAYFA: FİYAT -->
     <section class="sayfa" id="pg-fiyat" data-no="10">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="pricing-inner">
-        <span class="section-label fade-up" id="pricing-label">Fiyatlandırma</span>
-        <h2 class="pricing-h2 fade-up d1" id="pricing-heading">Büronuzun ölçeğine göre.</h2>
+        <span class="section-label rv" id="pricing-label">Fiyatlandırma</span>
+        <h2 class="pricing-h2 rv" id="pricing-heading">Büronuzun ölçeğine göre.</h2>
         <div class="pricing-grid">
           <!-- Stajyer -->
-          <div class="price-card" id="pc-0">
+          <div class="price-card rv" id="pc-0">
             <span class="card-tier">Stajyer</span>
             <div class="card-price">Ücretsiz<span></span></div>
             <div class="card-volume">5 dava / ay</div>
@@ -1081,7 +985,7 @@ body{
             <a href="javascript:void(0)" class="card-btn-outline" data-nav-to="6500">BAŞLA</a>
           </div>
           <!-- Solo Pro (featured) -->
-          <div class="price-card featured" id="pc-1">
+          <div class="price-card featured rv" id="pc-1">
             <span class="feat-badge">En Popüler</span>
             <span class="card-tier">Solo Pro</span>
             <div class="card-price">1.500 <span>TRY / ay</span></div>
@@ -1098,7 +1002,7 @@ body{
             <a href="javascript:void(0)" class="card-btn-gold" data-nav-to="6500" data-mag>HEMEN BAŞLA</a>
           </div>
           <!-- Büro Pro -->
-          <div class="price-card" id="pc-2">
+          <div class="price-card rv" id="pc-2">
             <span class="card-tier">Büro Pro</span>
             <div class="card-price">Özel<span></span></div>
             <div class="card-volume">Sınırsız · Çoklu kullanıcı</div>
@@ -1118,14 +1022,14 @@ body{
       </div>
     </section>
 
-    <!-- SCENE: FAQ -->
+    <!-- SAYFA: SSS -->
     <section class="sayfa" id="pg-sss" data-no="11">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="faq-inner">
         <div class="faq-content">
-          <span class="section-label fade-up" id="faq-label" style="text-align:center;display:block">SSS</span>
-          <h2 class="faq-h2 fade-up d1" id="faq-heading">Aklınızdaki sorular.</h2>
+          <span class="section-label rv" id="faq-label" style="text-align:center;display:block">SSS</span>
+          <h2 class="faq-h2 rv" id="faq-heading">Aklınızdaki sorular.</h2>
           <div class="faq-item" id="faq-0">
             <button class="faq-q" onclick="toggleFaq(0)">
               Jussi hukuki tavsiye veriyor mu?
@@ -1177,15 +1081,15 @@ body{
       </div>
     </section>
 
-    <!-- SCENE: CTA -->
+    <!-- SAYFA: KAPANIŞ -->
     <section class="sayfa" id="pg-kapanis" data-no="12">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
-      <div id="cta-glow"></div>
+      <div id="cta-glow" class="active"></div>
       <div class="cta-inner">
-        <span class="section-label fade-up" id="cta-label">Beta'ya Katıl</span>
-        <h2 class="cta-h2 fade-up d1" id="cta-heading">Hukuki <em>zekanız sizi bekliyor.</em></h2>
-        <p class="cta-sub fade-up d2" id="cta-subtext"><strong>14 gün ücretsiz deneyin.</strong> Kredi kartı gerekmez.</p>
+        <span class="section-label rv" id="cta-label">Beta'ya Katıl</span>
+        <h2 class="cta-h2 rv" id="cta-heading">Hukuki <em>zekanız sizi bekliyor.</em></h2>
+        <p class="cta-sub rv" id="cta-subtext"><strong>14 gün ücretsiz deneyin.</strong> Kredi kartı gerekmez.</p>
         <a href="mailto:info@jussi.tr?subject=Jussi Beta Başvurusu" class="btn-gold" data-mag style="font-size:12px;padding:17px 44px;letter-spacing:0.22em">BETA'YA BAŞVUR</a>
       </div>
       <div class="sayfa-no">— 12 —</div>
@@ -1276,17 +1180,129 @@ function docHeight(vh, pageCount) {
   return vh * TURN_VH * (pageCount - 1) + vh;
 }
 
+function sayacBaslat(el) {
+  if (el.dataset.sayacBitti) return;
+  el.dataset.sayacBitti = "1";
+  const hedef = +el.dataset.sayac, sure = 600, t0 = performance.now();
+  (function adim(t) {
+    const p = Math.min((t - t0) / sure, 1), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(hedef * e).toLocaleString('tr-TR');
+    if (p < 1) requestAnimationFrame(adim);
+  })(t0);
+}
+
+/* ── Kitap motoru ── */
+const SAYFALAR = Array.from(document.querySelectorAll('.sayfa'));
+const N_SAYFA = SAYFALAR.length; // 12
+let scrollY = 0, rafId = null, oncekiIdx = -1;
+const masaustu = () => window.innerWidth > 768;
+const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function boyutla() {
+  if (!masaustu()) { document.body.style.height = ''; document.body.classList.remove('kitap-aktif'); return; }
+  document.body.classList.add('kitap-aktif');
+  document.body.style.height = docHeight(window.innerHeight, N_SAYFA) + 'px';
+}
+
+function render() {
+  rafId = null;
+  if (!masaustu()) return;
+  const { idx, turn } = pageState(scrollY, window.innerHeight, N_SAYFA);
+  const t = azHareket.matches ? (turn >= 0.5 ? 1 : 0) : turn;
+
+  SAYFALAR.forEach((el, i) => {
+    const uzak = i < idx - 1 || i > idx + 1;
+    el.classList.toggle('uzak', uzak);
+    el.setAttribute('aria-hidden', i !== idx && i !== idx + 1 ? 'true' : 'false');
+    el.inert = uzak; // uzak, aktif ve komşular için her zaman false — koşulsuz ata
+    el.style.zIndex = N_SAYFA - i;
+
+    if (uzak) { el.style.transform = ''; el.classList.remove('donuyor', 'altta'); return; }
+
+    if (i < idx) {                       // tam çevrilmiş komşu
+      el.style.transform = 'rotateY(-170deg)';
+      el.classList.remove('donuyor', 'altta');
+      el.style.setProperty('--turn', 1);
+    } else if (i === idx) {              // dönen sayfa
+      el.style.transform = `rotateY(${-170 * t}deg)`;
+      el.classList.toggle('donuyor', t > 0.01);
+      el.classList.remove('altta');
+      el.style.setProperty('--turn', t);
+    } else {                             // alttaki sayfa
+      el.style.transform = '';
+      el.classList.remove('donuyor');
+      el.classList.add('altta');
+      el.style.setProperty('--aydinlanma', t);
+      el.style.setProperty('--turn', 0);
+    }
+  });
+
+  // sayfa açılış reveal'ı (tek seferlik)
+  const acikIdx = turn > 0.98 ? idx + 1 : idx;
+  if (acikIdx !== oncekiIdx) {
+    oncekiIdx = acikIdx;
+    const s = SAYFALAR[acikIdx];
+    if (s && !s.classList.contains('acildi')) {
+      s.classList.add('acildi');
+      s.querySelectorAll('[data-sayac]').forEach(sayacBaslat);
+    }
+  }
+
+  // gösterge
+  const g = document.getElementById('sayfa-gosterge');
+  if (g) {
+    g.querySelector('.cizgi').style.setProperty('--oran', (idx + t) / (N_SAYFA - 1));
+    document.getElementById('sg-metin').textContent = `${Math.min(idx + 1 + (t > 0.5 ? 1 : 0), N_SAYFA)} / ${N_SAYFA}`;
+  }
+  if (window._drawParticles) window._drawParticles(idx === 0 ? 1 - t : 0);
+}
+
+function sayfayaGit(hedefIdx) {
+  const unit = window.innerHeight * TURN_VH;
+  easeScroll(Math.min(hedefIdx, N_SAYFA - 1) * unit, 900 + Math.abs(hedefIdx * unit - scrollY) * 0.08);
+}
+
+function kitapBaslat() {
+  boyutla();
+  window.addEventListener('scroll', () => {
+    scrollY = window.scrollY;
+    if (!rafId) rafId = requestAnimationFrame(render);
+  }, { passive: true });
+  window.addEventListener('resize', () => { boyutla(); render(); });
+
+  document.querySelectorAll('[data-sayfa-hedef]').forEach(a =>
+    a.addEventListener('click', e => { e.preventDefault(); closeMobileMenu(); sayfayaGit(+a.dataset.sayfaHedef); }));
+  document.querySelectorAll('.ic-satir').forEach(a =>
+    a.addEventListener('click', e => { e.preventDefault(); sayfayaGit(+a.dataset.hedef); }));
+
+  window.addEventListener('keydown', e => {
+    if (!masaustu()) return;
+    const { idx } = pageState(window.scrollY, window.innerHeight, N_SAYFA);
+    if (e.key === 'PageDown' || e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); sayfayaGit(idx + 1); }
+    if (e.key === 'PageUp'   || e.key === 'ArrowUp'   || e.key === 'ArrowLeft')  { e.preventDefault(); sayfayaGit(Math.max(0, idx - 1)); }
+  });
+
+  // mobil: sayfalar akışta — reveal'ları IntersectionObserver ile
+  if (!masaustu()) {
+    const io = new IntersectionObserver(girisler => girisler.forEach(g => {
+      if (g.isIntersecting) { g.target.classList.add('acildi'); g.target.querySelectorAll('[data-sayac]').forEach(sayacBaslat); io.unobserve(g.target); }
+    }), { threshold: 0.3 });
+    SAYFALAR.forEach(s => io.observe(s));
+  }
+
+  SAYFALAR[0] && SAYFALAR[0].classList.add('acildi');
+  scrollY = window.scrollY;
+  render();
+}
+
 const prog = (s, a, b) => Math.min(1, Math.max(0, (s - a) / (b - a)));
 const ease3 = t => 1 - Math.pow(1 - t, 3);
 const ease4 = t => 1 - Math.pow(1 - t, 4);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ── State ── */
-let scrollY = 0;
-let rafId = null;
 let curX = window.innerWidth / 2, curY = window.innerHeight / 2;
 let ringX = curX, ringY = curY;
-let prevFeatIdx = -1;
 let mobileMenuOpen = false;
 let preloaderDone = false;
 const shownOnce = new Set(); // text elements that have already animated in
@@ -1343,7 +1359,7 @@ function revealOnce(ids) {
       document.getElementById('hero-div').classList.add('in');
       document.getElementById('hero-desc').classList.add('in');
       document.getElementById('hero-ctas').classList.add('in');
-      startScrollEngine();
+      kitapBaslat();
     }, 1050);
   }
 })();
@@ -1450,13 +1466,9 @@ function revealOnce(ids) {
 
 /* ══════════════════════════════════════════════
    NAV SCROLL — custom eased scroll (no native smooth)
-   Scene visibility windows (fully visible ranges):
-     pain:     700 – 1900   → target 1000
-     features: 2100 – 3700  → target 2400
-     how:      4100 – 4600  → target 4300
-     pricing:  5000 – 5500  → target 5200
-     faq:      5900 – 6200  → target 6050
-     cta:      6600+        → target 6700
+   NOT: data-nav-to/data-scroll-to hedefleri hâlâ eski
+   piksel-tabanlı; kitap motoru sayfaya değil piksele
+   gider. Yeniden kalibrasyon ayrı bir görev.
 ══════════════════════════════════════════════ */
 function easeScroll(to, duration) {
   const from = window.scrollY;
@@ -1509,194 +1521,6 @@ function toggleFaq(i) {
   if (!wasOpen) item.classList.add('open');
 }
 
-/* ══════════════════════════════════════════════
-   SCROLL ENGINE
-══════════════════════════════════════════════ */
-function startScrollEngine() {
-  window.addEventListener('scroll', () => {
-    scrollY = window.scrollY;
-    if (!rafId) rafId = requestAnimationFrame(update);
-  }, { passive: true });
-
-  // Initial render
-  scrollY = window.scrollY;
-  update();
-}
-
-function update() {
-  rafId = null;
-  const s = scrollY;
-  const maxS = 7200;
-
-  /* ── Progress bar ── */
-  $('progress-bar').style.width = (s / maxS * 100) + '%';
-
-  /* ── Hero ── */
-  const heroP = ease4(prog(s, 0, 600));
-  const heroOp = 1 - heroP;
-  const heroEl = $('hero');
-  heroEl.style.opacity = heroOp;
-  heroEl.style.transform = `translateY(${-heroP * 30}px)`;
-  if (window._drawParticles) window._drawParticles(heroOp);
-
-  /* ── Pain ── */
-  const painInP = ease3(prog(s, 400, 700));
-  const painOutP = ease3(prog(s, 1900, 2100));
-  const painOp = Math.max(0, painInP - painOutP);
-  const painEl = $('pain');
-  painEl.style.opacity = painOp;
-  painEl.style.pointerEvents = painOp > 0.05 ? 'auto' : 'none';
-  painEl.style.transform = `translateY(${(1 - painInP) * 40 + painOutP * -30}px)`;
-
-  // Pain text reveal (once, when scene ≥60% visible)
-  if (painOp > 0.6) revealOnce(['pain-label','pain-heading','pain-subtext']);
-
-  // Pain items reveal
-  const painStarts = [600, 850, 1100, 1350];
-  painStarts.forEach((start, i) => {
-    const p = prog(s, start, start + 200);
-    const el = $('pi-' + i);
-    if (p > 0.05) el.classList.add('in');
-    else el.classList.remove('in');
-  });
-
-  // Solution bar
-  const solP = prog(s, 1600, 1800);
-  if (solP > 0.05) $('pain-sol').classList.add('in');
-  else $('pain-sol').classList.remove('in');
-
-  /* ── Features ── */
-  const featInP = ease3(prog(s, 1800, 2100));
-  const featOutP = ease3(prog(s, 3700, 4000));
-  const featOp = Math.max(0, featInP - featOutP);
-  const featEl = $('features');
-  featEl.style.opacity = featOp;
-  featEl.style.pointerEvents = featOp > 0.05 ? 'auto' : 'none';
-  featEl.style.transform = `translateY(${(1 - featInP) * 40 + featOutP * -30}px)`;
-
-  // Features text reveal
-  if (featOp > 0.6) revealOnce(['feat-label']);
-
-  const featIdx = Math.min(5, Math.max(0, Math.floor((s - 1800) / 350)));
-  if (featIdx !== prevFeatIdx) {
-    prevFeatIdx = featIdx;
-    setFeature(featIdx);
-  }
-
-  /* ── How ── */
-  const howInP = ease3(prog(s, 3800, 4100));
-  const howOutP = ease3(prog(s, 4600, 4900));
-  const howOp = Math.max(0, howInP - howOutP);
-  const howEl = $('how');
-  howEl.style.opacity = howOp;
-  howEl.style.pointerEvents = howOp > 0.05 ? 'auto' : 'none';
-  howEl.style.transform = `translateY(${(1 - howInP) * 40 + howOutP * -30}px)`;
-
-  // How text reveal
-  if (howOp > 0.6) revealOnce(['how-label','how-heading']);
-
-  // How divider
-  if (howOp > 0.5) $('how-div').classList.add('in');
-  else $('how-div').classList.remove('in');
-
-  // Steps reveal
-  const stepStarts = [3900, 4100, 4300];
-  stepStarts.forEach((start, i) => {
-    const p = prog(s, start, start + 200);
-    const el = $('hs-' + i);
-    if (el) {
-      el.style.opacity = p;
-      el.style.transform = `translateY(${(1 - ease3(p)) * 24}px)`;
-    }
-  });
-
-  // SVG lines
-  const line1P = prog(s, 4050, 4250);
-  const line2P = prog(s, 4250, 4450);
-  const l1 = $('how-line-1'), l2 = $('how-line-2');
-  if (l1) l1.style.strokeDashoffset = 200 * (1 - ease3(line1P));
-  if (l2) l2.style.strokeDashoffset = 200 * (1 - ease3(line2P));
-
-  /* ── Pricing ── */
-  const pricInP = ease3(prog(s, 4700, 5000));
-  const pricOutP = ease3(prog(s, 5500, 5800));
-  const pricOp = Math.max(0, pricInP - pricOutP);
-  const pricEl = $('pricing');
-  pricEl.style.opacity = pricOp;
-  pricEl.style.pointerEvents = pricOp > 0.05 ? 'auto' : 'none';
-  pricEl.style.transform = `translateY(${(1 - pricInP) * 40 + pricOutP * -30}px)`;
-
-  // Pricing text reveal
-  if (pricOp > 0.6) revealOnce(['pricing-label','pricing-heading']);
-
-  // Pricing cards stagger
-  const cardStarts = [4900, 5050, 5200];
-  cardStarts.forEach((start, i) => {
-    const p = ease3(prog(s, start, start + 200));
-    const el = $('pc-' + i);
-    if (el) {
-      el.style.opacity = p;
-      el.style.transform = `translateY(${(1 - p) * 50}px)`;
-    }
-  });
-
-  /* ── FAQ ── */
-  const faqInP = ease3(prog(s, 5600, 5900));
-  const faqOutP = ease3(prog(s, 6200, 6500));
-  const faqOp = Math.max(0, faqInP - faqOutP);
-  const faqEl = $('faq');
-  faqEl.style.opacity = faqOp;
-  faqEl.style.pointerEvents = faqOp > 0.05 ? 'auto' : 'none';
-  faqEl.style.transform = `translateY(${(1 - faqInP) * 40 + faqOutP * -30}px)`;
-
-  // FAQ text reveal
-  if (faqOp > 0.6) revealOnce(['faq-label','faq-heading']);
-
-  /* ── CTA ── */
-  const ctaInP = ease3(prog(s, 6300, 6600));
-  const ctaOp = ctaInP;
-  const ctaEl = $('cta');
-  ctaEl.style.opacity = ctaOp;
-  ctaEl.style.pointerEvents = ctaOp > 0.05 ? 'auto' : 'none';
-  ctaEl.style.transform = `translateY(${(1 - ctaInP) * 40}px)`;
-
-  // CTA glow
-  if (ctaOp > 0.6) $('cta-glow').classList.add('active');
-  else $('cta-glow').classList.remove('active');
-
-  // CTA text reveal
-  if (ctaOp > 0.6) revealOnce(['cta-label','cta-heading','cta-subtext']);
-}
-
-/* ── Features switch ── */
-function setFeature(idx) {
-  // Names
-  document.querySelectorAll('.feat-name').forEach((el, i) => {
-    el.classList.toggle('active', i === idx);
-  });
-  // Descriptions
-  document.querySelectorAll('.feat-desc').forEach((el, i) => {
-    el.classList.toggle('active', i === idx);
-  });
-  // Background number
-  const bg = $('feat-num-bg');
-  if (bg) bg.textContent = String(idx + 1).padStart(2, '0');
-  // Dots
-  document.querySelectorAll('.feat-dot').forEach((el, i) => {
-    el.classList.toggle('active', i === idx);
-  });
-  // Progress bar
-  const prog_fill = $('feat-prog');
-  if (prog_fill) prog_fill.style.width = ((idx + 1) / 6 * 100) + '%';
-}
-
-/* ══════════════════════════════════════════════
-   RESIZE
-══════════════════════════════════════════════ */
-window.addEventListener('resize', () => {
-  scrollY = window.scrollY;
-  if (preloaderDone) update();
-});
 </script>
 <div id="sayfa-gosterge" aria-hidden="true"><span class="cizgi"><i></i></span><span id="sg-metin">1 / 12</span></div>
 </body>
