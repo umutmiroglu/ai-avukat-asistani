@@ -83,7 +83,7 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
     return (
         <div style={{
             background: "var(--bg)",
-            border: "1px solid rgba(201,168,76,0.3)",
+            border: "1px solid var(--border-gold)",
             borderTop: "none",
             borderRadius: "0 0 8px 8px",
             display: "flex",
@@ -150,8 +150,8 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
                             maxWidth: "88%",
                             padding: "0.6rem 0.875rem",
                             borderRadius: m.rol === "user" ? "10px 10px 3px 10px" : "10px 10px 10px 3px",
-                            background: m.rol === "user" ? "rgba(201,168,76,0.12)" : "var(--surface)",
-                            border: m.rol === "user" ? "1px solid rgba(201,168,76,0.25)" : "1px solid var(--border)",
+                            background: m.rol === "user" ? "var(--gold-glow)" : "var(--surface)",
+                            border: m.rol === "user" ? "1px solid var(--border-gold)" : "1px solid var(--border)",
                         }}>
                             {m.rol === "user" ? (
                                 <span style={{ fontSize: "0.82rem", color: "var(--text)", whiteSpace: "pre-wrap", fontFamily: "Georgia, serif", lineHeight: 1.6 }}>
@@ -172,7 +172,7 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
                 )}
 
                 {hata && (
-                    <div style={{ padding: "0.5rem 0.75rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "5px", color: "#f08080", fontSize: "0.78rem" }}>
+                    <div style={{ padding: "0.5rem 0.75rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "5px", color: "var(--error-text)", fontSize: "0.78rem" }}>
                         {hata}
                     </div>
                 )}
@@ -190,7 +190,7 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
                     disabled={yukleniyor}
                     style={{
                         flex: 1, padding: "0.55rem 0.75rem",
-                        background: "#0f1117", border: "1px solid var(--border)",
+                        background: "var(--surface)", border: "1px solid var(--border)",
                         borderRadius: "6px", color: "var(--text)",
                         fontSize: "0.82rem", fontFamily: "Georgia, serif",
                         resize: "none", outline: "none", lineHeight: 1.5,
@@ -201,7 +201,7 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
                     onClick={gonder}
                     disabled={!giriş.trim() || yukleniyor}
                     style={{
-                        padding: "0.55rem 1rem", background: "var(--gold)", color: "#0f1117",
+                        padding: "0.55rem 1rem", background: "var(--blue)", color: "#fff",
                         border: "none", borderRadius: "6px", fontSize: "0.82rem", fontWeight: 600,
                         cursor: !giriş.trim() || yukleniyor ? "not-allowed" : "pointer",
                         opacity: !giriş.trim() || yukleniyor ? 0.4 : 1,

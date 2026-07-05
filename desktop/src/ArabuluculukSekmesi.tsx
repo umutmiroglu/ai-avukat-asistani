@@ -73,8 +73,8 @@ export default function ArabuluculukSekmesi() {
     return (
         <div className="p-6 max-w-4xl mx-auto space-y-6">
             <div>
-                <h2 className="text-xl font-semibold text-amber-300">Arabuluculuk Asistanı</h2>
-                <p className="text-zinc-400 text-sm mt-1">
+                <h2 className="text-xl font-semibold text-[var(--text)]">Arabuluculuk Asistanı</h2>
+                <p className="text-[var(--text-2)] text-sm mt-1">
                     Zorunlu arabuluculuk başvurusu, müzakere stratejisi ve anlaşma tutanağı taslağı.
                 </p>
             </div>
@@ -83,18 +83,18 @@ export default function ArabuluculukSekmesi() {
             <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="text-xs text-zinc-400 mb-1 block">Başvurucu Taraf</label>
+                        <label className="text-xs text-[var(--text-2)] mb-1 block">Başvurucu Taraf</label>
                         <input
-                            className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                            className="w-full rounded px-3 py-2 text-sm"
                             placeholder="Ali Yılmaz"
                             value={taraf1}
                             onChange={(e) => setTaraf1(e.target.value)}
                         />
                     </div>
                     <div>
-                        <label className="text-xs text-zinc-400 mb-1 block">Karşı Taraf</label>
+                        <label className="text-xs text-[var(--text-2)] mb-1 block">Karşı Taraf</label>
                         <input
-                            className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                            className="w-full rounded px-3 py-2 text-sm"
                             placeholder="Veli Demir A.Ş."
                             value={taraf2}
                             onChange={(e) => setTaraf2(e.target.value)}
@@ -103,9 +103,9 @@ export default function ArabuluculukSekmesi() {
                 </div>
 
                 <div>
-                    <label className="text-xs text-zinc-400 mb-1 block">Hukuk Dalı</label>
+                    <label className="text-xs text-[var(--text-2)] mb-1 block">Hukuk Dalı</label>
                     <select
-                        className="bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="rounded px-3 py-2 text-sm"
                         value={dal}
                         onChange={(e) => setDal(e.target.value)}
                     >
@@ -117,9 +117,9 @@ export default function ArabuluculukSekmesi() {
                 </div>
 
                 <div>
-                    <label className="text-xs text-zinc-400 mb-1 block">Anlaşmazlık Konusu</label>
+                    <label className="text-xs text-[var(--text-2)] mb-1 block">Anlaşmazlık Konusu</label>
                     <textarea
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white h-28 resize-none focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm text-white h-28 resize-none focus:outline-none focus:border-[var(--blue)]"
                         placeholder="Anlaşmazlık konusunu, talep edilen tutarı ve arka planı açıklayın..."
                         value={anlasmazlik}
                         onChange={(e) => setAnlasmazlik(e.target.value)}
@@ -127,13 +127,13 @@ export default function ArabuluculukSekmesi() {
                 </div>
 
                 {(formHata || hata) && (
-                    <p className="text-red-400 text-sm">{formHata ?? hata}</p>
+                    <p className="text-[var(--error-text)] text-sm">{formHata ?? hata}</p>
                 )}
 
                 <button
                     onClick={gonder}
                     disabled={yukleniyor}
-                    className="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
+                    className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
                 >
                     {yukleniyor
                         ? jobState.adimlar.at(-1) ?? "İşleniyor..."
@@ -143,16 +143,16 @@ export default function ArabuluculukSekmesi() {
 
             {/* Sonuç */}
             {sonuc && (
-                <div className="border border-zinc-700 rounded-lg overflow-hidden">
-                    <div className="flex border-b border-zinc-700">
+                <div className="border border-[var(--border)] rounded-lg overflow-hidden">
+                    <div className="flex border-b border-[var(--border)]">
                         {bolumSirasi.map((b) => (
                             <button
                                 key={b}
                                 onClick={() => { setAktifBolum(b); goster(bolumIsimleri[b], ARB_BOLUM_ACIKLAMALAR[b]); }}
                                 className={`px-4 py-2 text-sm transition-colors ${
                                     aktifBolum === b
-                                        ? "bg-zinc-700 text-amber-300 border-b-2 border-amber-400"
-                                        : "text-zinc-400 hover:text-white"
+                                        ? "bg-[var(--blue-surface)] text-[var(--blue)] border-b-2 border-[var(--blue)]"
+                                        : "text-[var(--text-2)] hover:text-[var(--text)]"
                                 }`}
                             >
                                 {bolumIsimleri[b]}
@@ -160,7 +160,7 @@ export default function ArabuluculukSekmesi() {
                         ))}
                     </div>
                     <div className="p-4">
-                        <pre className="text-sm text-zinc-200 whitespace-pre-wrap font-sans leading-relaxed">
+                        <pre className="text-sm text-[var(--text)] whitespace-pre-wrap font-sans leading-relaxed">
                             {bolumler[bolumSirasi.indexOf(aktifBolum)] ?? ""}
                         </pre>
                         <button
@@ -169,7 +169,7 @@ export default function ArabuluculukSekmesi() {
                                     bolumler[bolumSirasi.indexOf(aktifBolum)] ?? ""
                                 )
                             }
-                            className="mt-3 text-xs text-zinc-400 hover:text-white border border-zinc-600 px-3 py-1 rounded transition-colors"
+                            className="mt-3 text-xs text-[var(--text-2)] hover:text-[var(--text)] border border-[var(--border)] px-3 py-1 rounded transition-colors"
                         >
                             Kopyala
                         </button>
@@ -177,7 +177,7 @@ export default function ArabuluculukSekmesi() {
                 </div>
             )}
 
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[var(--text-muted)]">
                 Bu çıktı hukuki tavsiye değildir. Avukat kontrolü zorunludur.
             </p>
         </div>

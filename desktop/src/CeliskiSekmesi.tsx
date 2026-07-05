@@ -48,9 +48,9 @@ interface CeliskiAnaliz {
 // ---------------------------------------------------------------------------
 
 const ONEMI_RENK: Record<string, string> = {
-    kritik: "var(--red, #e05252)",
-    onemli: "var(--gold, #c9a84c)",
-    dusuk:  "var(--silver, #7a9db5)",
+    kritik: "var(--red, var(--error-text))",
+    onemli: "var(--gold, var(--gold))",
+    dusuk:  "var(--silver)",
 };
 
 const TUR_ETIKET: Record<string, string> = {
@@ -205,10 +205,10 @@ export default function CeliskiSekmesi() {
 
     return (
         <div style={{ padding: "1.5rem", maxWidth: 900, margin: "0 auto" }}>
-            <h2 style={{ marginBottom: "0.25rem", color: "var(--gold, #c9a84c)" }}>
+            <h2 style={{ marginBottom: "0.25rem", color: "var(--gold, var(--gold))" }}>
                 Çelişki Tespiti
             </h2>
-            <p style={{ marginBottom: "1.5rem", color: "var(--silver, #7a9db5)", fontSize: "0.85rem" }}>
+            <p style={{ marginBottom: "1.5rem", color: "var(--silver)", fontSize: "0.85rem" }}>
                 Dilekçe, sözleşme, tanık ifadesi ve mahkeme kararları arasındaki çelişkileri tespit et
             </p>
 
@@ -227,15 +227,15 @@ export default function CeliskiSekmesi() {
                                         justifyContent: "space-between",
                                         padding: "0.6rem 0.875rem",
                                         marginBottom: "0.4rem",
-                                        background: "var(--surface, #0d1b24)",
+                                        background: "var(--surface, var(--surface-2))",
                                         borderRadius: 7,
-                                        border: "1px solid var(--border-silver, #3a4d5c)",
+                                        border: "1px solid var(--border-silver)",
                                     }}
                                 >
                                     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                                         <span style={{
-                                            background: "var(--gold, #c9a84c)",
-                                            color: "#0d1820",
+                                            background: "var(--gold, var(--gold))",
+                                            color: "#fff",
                                             borderRadius: 4,
                                             padding: "0.1rem 0.45rem",
                                             fontSize: "0.75rem",
@@ -272,7 +272,7 @@ export default function CeliskiSekmesi() {
                             style={{
                                 width: "100%",
                                 padding: "1.25rem",
-                                border: "2px dashed var(--border-silver, #3a4d5c)",
+                                border: "2px dashed var(--border-silver)",
                                 borderRadius: 10,
                                 background: "var(--surface)",
                                 color: "var(--silver)",
@@ -311,8 +311,8 @@ export default function CeliskiSekmesi() {
                                 onClick={analizBaslat}
                                 disabled={analizEdiliyor}
                                 style={{
-                                    background: analizEdiliyor ? "var(--surface-2)" : "var(--gold)",
-                                    color: analizEdiliyor ? "var(--silver)" : "#0d1820",
+                                    background: analizEdiliyor ? "var(--surface-2)" : "var(--blue)",
+                                    color: analizEdiliyor ? "var(--silver)" : "#fff",
                                     border: "none",
                                     borderRadius: 6,
                                     padding: "0.5rem 1.5rem",
@@ -335,7 +335,7 @@ export default function CeliskiSekmesi() {
 
             {/* ---- Hata ---- */}
             {hata && (
-                <div style={{ background: "#2a1515", border: "1px solid #e05252", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "#e05252" }}>
+                <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-text)", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "var(--error-text)" }}>
                     {hata}
                 </div>
             )}
@@ -360,7 +360,7 @@ export default function CeliskiSekmesi() {
                         borderRadius: 12,
                         padding: "1.25rem 1.5rem",
                         marginBottom: "1.5rem",
-                        border: `2px solid ${kritikler.length > 0 ? "var(--red, #e05252)" : "var(--gold, #c9a84c)"}`,
+                        border: `2px solid ${kritikler.length > 0 ? "var(--red, var(--error-text))" : "var(--gold, var(--gold))"}`,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
@@ -378,7 +378,7 @@ export default function CeliskiSekmesi() {
                         <div style={{ display: "flex", gap: "1.5rem", fontSize: "0.85rem" }}>
                             {kritikler.length > 0 && (
                                 <div>
-                                    <span style={{ color: "var(--red, #e05252)", fontWeight: 700 }}>
+                                    <span style={{ color: "var(--red, var(--error-text))", fontWeight: 700 }}>
                                         {kritikler.length}
                                     </span>
                                     <span style={{ color: "var(--silver)", marginLeft: "0.3rem" }}>kritik</span>
@@ -416,8 +416,8 @@ export default function CeliskiSekmesi() {
 
                     {/* Kritik uyarı */}
                     {sonuc.kritik_uyari && (
-                        <div style={{ background: "#2a1515", border: "1px solid var(--red, #e05252)", borderRadius: 8, padding: "0.875rem 1rem", marginBottom: "1.25rem" }}>
-                            <strong style={{ color: "var(--red, #e05252)" }}>Kritik Uyarı: </strong>
+                        <div style={{ background: "var(--error-bg)", border: "1px solid var(--red, var(--error-text))", borderRadius: 8, padding: "0.875rem 1rem", marginBottom: "1.25rem" }}>
+                            <strong style={{ color: "var(--red, var(--error-text))" }}>Kritik Uyarı: </strong>
                             <span style={{ color: "var(--text)", fontSize: "0.9rem" }}>{sonuc.kritik_uyari}</span>
                         </div>
                     )}
@@ -471,7 +471,7 @@ export default function CeliskiSekmesi() {
                                         {c.hukuki_onemi}
                                     </span>
                                     <span style={{
-                                        background: "var(--surface-2, #162530)",
+                                        background: "var(--surface-2, var(--surface-2))",
                                         borderRadius: 4,
                                         padding: "0.1rem 0.45rem",
                                         fontSize: "0.7rem",
@@ -492,7 +492,7 @@ export default function CeliskiSekmesi() {
                                         {c.belge_a}
                                     </div>
                                     <div style={{
-                                        background: "var(--surface-2, #162530)",
+                                        background: "var(--surface-2, var(--surface-2))",
                                         borderRadius: 5,
                                         padding: "0.5rem",
                                         fontSize: "0.82rem",
@@ -507,7 +507,7 @@ export default function CeliskiSekmesi() {
                                         {c.belge_b}
                                     </div>
                                     <div style={{
-                                        background: "var(--surface-2, #162530)",
+                                        background: "var(--surface-2, var(--surface-2))",
                                         borderRadius: 5,
                                         padding: "0.5rem",
                                         fontSize: "0.82rem",

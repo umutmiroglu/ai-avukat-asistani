@@ -173,8 +173,8 @@ export default function LegalTextRenderer({ text }: { text: string }) {
                             style={{
                                 display: "inline", verticalAlign: "baseline",
                                 padding: "0 3px",
-                                background: "rgba(201,168,76,0.1)",
-                                border: "1px solid rgba(201,168,76,0.4)",
+                                background: "var(--gold-glow)",
+                                border: "1px solid var(--border-gold)",
                                 borderRadius: "3px", color: "var(--gold)",
                                 fontSize: "inherit", fontFamily: "inherit",
                                 lineHeight: "inherit", cursor: "pointer",
@@ -188,11 +188,11 @@ export default function LegalTextRenderer({ text }: { text: string }) {
                     const d = dogrulama[s.esas_no];
                     const verified = d && !d.yukleniyor && d.bulundu !== null;
                     const borderCol = verified
-                        ? (d.bulundu ? "#4ade80" : "#f87171")
-                        : "rgba(251,146,60,0.5)";
+                        ? (d.bulundu ? "var(--success)" : "var(--error-text)")
+                        : "var(--warn-border)";
                     const textCol = verified
-                        ? (d.bulundu ? "#4ade80" : "#f87171")
-                        : "#fb923c";
+                        ? (d.bulundu ? "var(--success)" : "var(--error-text)")
+                        : "var(--warn)";
 
                     return (
                         <span key={i} style={{ display: "inline", position: "relative" }}>
@@ -207,7 +207,7 @@ export default function LegalTextRenderer({ text }: { text: string }) {
                                 style={{
                                     display: "inline", verticalAlign: "baseline",
                                     padding: "0 3px",
-                                    background: "rgba(251,146,60,0.08)",
+                                    background: "var(--warn-bg)",
                                     border: `1px solid ${borderCol}`,
                                     borderRadius: "3px", color: textCol,
                                     fontSize: "inherit", fontFamily: "inherit",
@@ -228,7 +228,7 @@ export default function LegalTextRenderer({ text }: { text: string }) {
                                     rel="noreferrer"
                                     title="Karara git"
                                     style={{
-                                        fontSize: "0.7rem", color: "#4ade80",
+                                        fontSize: "0.7rem", color: "var(--success)",
                                         textDecoration: "none", marginLeft: "2px",
                                         verticalAlign: "super",
                                     }}

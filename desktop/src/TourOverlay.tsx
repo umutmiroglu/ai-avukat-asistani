@@ -84,7 +84,7 @@ export default function TourOverlay({ sekme }: Props) {
                 width:         spotRect.width,
                 height:        spotRect.height,
                 borderRadius:  "6px",
-                boxShadow:     "0 0 0 3px #c9a84c, 0 0 0 9999px rgba(0,0,0,0.72)",
+                boxShadow:     "0 0 0 3px var(--gold), 0 0 0 9999px rgba(0,0,0,0.72)",
                 pointerEvents: "none",
                 zIndex:        1001,
                 transition:    "top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease",
@@ -99,7 +99,7 @@ export default function TourOverlay({ sekme }: Props) {
                     left:          tipLeft,
                     zIndex:        1002,
                     background:    "var(--surface)",
-                    border:        "1px solid #c9a84c",
+                    border:        "1px solid var(--gold)",
                     borderRadius:  "7px",
                     padding:       "12px 14px",
                     minWidth:      "220px",
@@ -112,11 +112,11 @@ export default function TourOverlay({ sekme }: Props) {
                 {/* Tooltip üst kısım: maskot + başlık */}
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
                     <MascotSprite anim="talk" size={40} style={{ flexShrink: 0 }} />
-                    <div style={{ fontSize: "0.82rem", color: "#c9a84c", fontWeight: 600 }}>
+                    <div style={{ fontSize: "0.82rem", color: "var(--gold)", fontWeight: 600 }}>
                         {step.baslik}
                     </div>
                 </div>
-                <div style={{ fontSize: "0.75rem", color: "#ccc", lineHeight: 1.5 }}>
+                <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", lineHeight: 1.5 }}>
                     {step.aciklama}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "10px" }}>
@@ -126,7 +126,7 @@ export default function TourOverlay({ sekme }: Props) {
                                 width:        "5px",
                                 height:       "5px",
                                 borderRadius: "50%",
-                                background:   i === aktifAdim ? "#c9a84c" : "#2a2d3a",
+                                background:   i === aktifAdim ? "var(--gold)" : "var(--surface-2)",
                             }} />
                         ))}
                     </div>
@@ -134,8 +134,8 @@ export default function TourOverlay({ sekme }: Props) {
                         <button
                             onClick={ileri}
                             style={{
-                                background:   "#c9a84c",
-                                color:        "#0f1117",
+                                background:   "var(--gold)",
+                                color:        "#fff",
                                 border:       "none",
                                 borderRadius: "4px",
                                 padding:      "3px 10px",
@@ -149,7 +149,7 @@ export default function TourOverlay({ sekme }: Props) {
                         </button>
                         <span
                             onClick={kapat}
-                            style={{ fontSize: "0.72rem", color: "#888", textDecoration: "underline", cursor: "pointer" }}
+                            style={{ fontSize: "0.72rem", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer" }}
                         >
                             Atla
                         </span>

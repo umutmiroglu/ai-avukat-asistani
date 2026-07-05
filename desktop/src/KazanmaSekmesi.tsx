@@ -58,9 +58,9 @@ const INP: React.CSSProperties = {
 };
 
 function skorRengi(skor: number): string {
-    if (skor >= 70) return "#4ade80";
-    if (skor >= 50) return "#facc15";
-    return "#f87171";
+    if (skor >= 70) return "var(--success)";
+    if (skor >= 50) return "var(--warn)";
+    return "var(--error-text)";
 }
 
 function skorEtiket(skor: number): string {
@@ -280,13 +280,13 @@ export default function KazanmaSekmesi() {
                                 style={{ ...INP, resize: "vertical" }}
                             />
                         </div>
-                        {jobState.hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{jobState.hata}</p>}
+                        {jobState.hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{jobState.hata}</p>}
                         <button
                             onClick={analizBaslat}
                             disabled={yukleniyor || davaOzeti.trim().length < 30}
                             style={{
                                 alignSelf: "flex-start", padding: "0.5rem 1.4rem",
-                                background: "var(--gold)", color: "#0f1117",
+                                background: "var(--blue)", color: "#fff",
                                 border: "none", borderRadius: "6px", fontSize: "0.875rem", fontWeight: 600,
                                 cursor: yukleniyor || davaOzeti.trim().length < 30 ? "not-allowed" : "pointer",
                                 opacity: yukleniyor || davaOzeti.trim().length < 30 ? 0.5 : 1,
@@ -313,7 +313,7 @@ export default function KazanmaSekmesi() {
 
                             {/* Skor + güven + genel değerlendirme */}
                             <div style={{
-                                background: "var(--surface)", border: `1px solid ${skorRengi(analiz.kazanma_olasiligi)}44`,
+                                background: "var(--surface)", border: `1px solid color-mix(in srgb, ${skorRengi(analiz.kazanma_olasiligi)} 27%, transparent)`,
                                 borderRadius: "8px", padding: "1rem",
                                 display: "flex", gap: "1.5rem", alignItems: "flex-start",
                             }}>
@@ -329,7 +329,7 @@ export default function KazanmaSekmesi() {
                                     <p style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.6, marginBottom: "0.75rem" }}>
                                         {analiz.genel_degerlendirme}
                                     </p>
-                                    <div style={{ padding: "0.6rem 0.75rem", background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.3)", borderRadius: "6px" }}>
+                                    <div style={{ padding: "0.6rem 0.75rem", background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: "6px" }}>
                                         <p style={{ fontSize: "0.7rem", color: "var(--gold)", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                                             Strateji Önerisi
                                         </p>
@@ -360,7 +360,7 @@ export default function KazanmaSekmesi() {
                                                     <div style={{
                                                         height: "100%", borderRadius: 2,
                                                         width: `${(f.agirlik / 10) * 100}%`,
-                                                        background: f.etki === "pozitif" ? "#4ade80" : "#f87171",
+                                                        background: f.etki === "pozitif" ? "var(--success)" : "var(--error-text)",
                                                     }} />
                                                 </div>
                                             </div>
@@ -371,8 +371,8 @@ export default function KazanmaSekmesi() {
 
                             {/* Risk faktörleri */}
                             {analiz.risk_faktorleri.length > 0 && (
-                                <div style={{ background: "rgba(248,113,113,0.04)", border: "1px solid rgba(248,113,113,0.2)", borderRadius: "8px", padding: "0.75rem" }}>
-                                    <p style={{ fontSize: "0.7rem", color: "#f87171", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                    <p style={{ fontSize: "0.7rem", color: "var(--error-text)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
                                         ⚠️ Risk Faktörleri
                                     </p>
                                     {analiz.risk_faktorleri.map((r, i) => (
@@ -389,7 +389,7 @@ export default function KazanmaSekmesi() {
                                     </p>
                                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                                         {analiz.ictihat_referanslari.map((ic, i) => (
-                                            <div key={i} style={{ padding: "0.5rem 0.65rem", background: "rgba(255,255,255,0.02)", borderRadius: "5px", border: "1px solid var(--border)" }}>
+                                            <div key={i} style={{ padding: "0.5rem 0.65rem", background: "var(--surface-2)", borderRadius: "5px", border: "1px solid var(--border)" }}>
                                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.2rem" }}>
                                                     <span style={{ fontSize: "0.78rem", color: "var(--gold)", fontWeight: 600 }}>
                                                         {ic.mahkeme} — {ic.karar_no}
@@ -412,8 +412,8 @@ export default function KazanmaSekmesi() {
                                     disabled={kaydedildi}
                                     style={{
                                         padding: "0.4rem 1rem", fontSize: "0.8rem",
-                                        background: kaydedildi ? "transparent" : "rgba(201,168,76,0.15)",
-                                        border: "1px solid rgba(201,168,76,0.4)", borderRadius: "5px",
+                                        background: kaydedildi ? "transparent" : "var(--gold-glow)",
+                                        border: "1px solid var(--border-gold)", borderRadius: "5px",
                                         color: kaydedildi ? "var(--muted)" : "var(--gold)",
                                         cursor: kaydedildi ? "default" : "pointer",
                                     }}
@@ -433,7 +433,7 @@ export default function KazanmaSekmesi() {
                     {/* Doğruluk istatistiği */}
                     {dogruluk && dogruluk.toplam > 0 && (
                         <div style={{
-                            background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.3)",
+                            background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                             borderRadius: "8px", padding: "0.75rem",
                             display: "flex", gap: "1.5rem", alignItems: "center",
                         }}>
@@ -462,7 +462,7 @@ export default function KazanmaSekmesi() {
                                             %{t.kazanma_olasiligi}
                                         </span>
                                         {t.dava_turu && (
-                                            <span style={{ fontSize: "0.72rem", padding: "0.15rem 0.5rem", background: "rgba(255,255,255,0.06)", borderRadius: "4px", color: "var(--muted)" }}>
+                                            <span style={{ fontSize: "0.72rem", padding: "0.15rem 0.5rem", background: "var(--surface-hover)", borderRadius: "4px", color: "var(--muted)" }}>
                                                 {t.dava_turu}
                                             </span>
                                         )}
@@ -471,8 +471,8 @@ export default function KazanmaSekmesi() {
                                         {t.gercek_sonuc !== "bekliyor" && (
                                             <span style={{
                                                 fontSize: "0.72rem", padding: "0.15rem 0.5rem", borderRadius: "4px",
-                                                background: t.gercek_sonuc === "kazandi" ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.12)",
-                                                color: t.gercek_sonuc === "kazandi" ? "#4ade80" : "#f87171",
+                                                background: t.gercek_sonuc === "kazandi" ? "var(--success-bg)" : "var(--error-bg)",
+                                                color: t.gercek_sonuc === "kazandi" ? "var(--success)" : "var(--error-text)",
                                             }}>
                                                 {t.gercek_sonuc} {t.tahmin_dogru === 1 ? "✓" : t.tahmin_dogru === 0 ? "✗" : ""}
                                             </span>
@@ -512,7 +512,7 @@ export default function KazanmaSekmesi() {
                                             disabled={sonucYukleniyor}
                                             style={{
                                                 padding: "0.3rem 0.8rem", fontSize: "0.78rem",
-                                                background: "var(--gold)", color: "#0f1117",
+                                                background: "var(--blue)", color: "#fff",
                                                 border: "none", borderRadius: "5px", fontWeight: 600,
                                                 cursor: sonucYukleniyor ? "not-allowed" : "pointer",
                                                 opacity: sonucYukleniyor ? 0.5 : 1,

@@ -51,16 +51,16 @@ const DURUM_LABEL: Record<string, string> = {
     kaybedildi: "Kaybedildi", uzlasma: "Uzlaşma",
 };
 const DURUM_RENK: Record<string, string> = {
-    devam: "#3b82f6", kazanildi: "#22c55e",
-    kaybedildi: "#ef4444", uzlasma: "#f59e0b",
+    devam: "var(--blue)", kazanildi: "var(--success)",
+    kaybedildi: "var(--error-text)", uzlasma: "var(--warn)",
 };
 
 function DurumBadge({ durum }: { durum: string }) {
     return (
         <span style={{
-            background: DURUM_RENK[durum] + "22",
+            background: `color-mix(in srgb, ${DURUM_RENK[durum]} 13%, transparent)`,
             color: DURUM_RENK[durum] || "var(--muted)",
-            border: `1px solid ${DURUM_RENK[durum] || "var(--border)"}44`,
+            border: `1px solid color-mix(in srgb, ${DURUM_RENK[durum] || "var(--border)"} 27%, transparent)`,
             borderRadius: 99, fontSize: "0.72rem", fontWeight: 600,
             padding: "2px 10px",
         }}>
@@ -143,9 +143,9 @@ function MuvekkillerSekmesi({
                     <button
                         onClick={() => { setDavetFormu(v => !v); setDavetLink(""); }}
                         style={{
-                            background: davetFormu ? "var(--gold)" : "transparent",
+                            background: davetFormu ? "var(--blue)" : "transparent",
                             border: "1px solid var(--gold)", borderRadius: 6,
-                            color: davetFormu ? "#000" : "var(--gold)",
+                            color: davetFormu ? "#fff" : "var(--gold)",
                             fontSize: "0.78rem", padding: "3px 12px", cursor: "pointer",
                         }}
                     >
@@ -177,7 +177,7 @@ function MuvekkillerSekmesi({
                             onClick={davetGonder}
                             disabled={gonderiyor || !isim.trim() || !email.trim()}
                             style={{
-                                background: "var(--gold)", color: "#000", border: "none",
+                                background: "var(--blue)", color: "#fff", border: "none",
                                 borderRadius: 6, padding: "0.5rem", fontWeight: 600,
                                 fontSize: "0.85rem", cursor: "pointer", opacity: gonderiyor ? 0.6 : 1,
                             }}
@@ -209,7 +209,7 @@ function MuvekkillerSekmesi({
                 )}
             </div>
 
-            {hata && <div style={{ color: "#f87171", fontSize: "0.82rem" }}>{hata}</div>}
+            {hata && <div style={{ color: "var(--error-text)", fontSize: "0.82rem" }}>{hata}</div>}
 
             {/* Müvekkil listesi */}
             {yukleniyor ? (
@@ -238,7 +238,7 @@ function MuvekkillerSekmesi({
                                 <div style={{ color: "var(--muted)", fontSize: "0.75rem", marginTop: 2 }}>{m.email}</div>
                             </div>
                             <div style={{ textAlign: "right" }}>
-                                <div style={{ fontSize: "0.78rem", color: m.davet_kullanildi ? "#22c55e" : "var(--muted)" }}>
+                                <div style={{ fontSize: "0.78rem", color: m.davet_kullanildi ? "var(--success)" : "var(--muted)" }}>
                                     {m.davet_kullanildi ? "✓ Aktif" : "Bekliyor"}
                                 </div>
                                 <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 2 }}>
@@ -353,7 +353,7 @@ function DavalarSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token:
                         style={{ ...inputStyle, resize: "vertical" }} />
                     <button onClick={davaEkle} disabled={gonderiyor || !f.dava_adi.trim()}
                         style={{
-                            background: "var(--gold)", color: "#000", border: "none",
+                            background: "var(--blue)", color: "#fff", border: "none",
                             borderRadius: 6, padding: "0.5rem", fontWeight: 600,
                             fontSize: "0.85rem", cursor: "pointer", opacity: gonderiyor ? 0.6 : 1,
                         }}>
@@ -362,7 +362,7 @@ function DavalarSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token:
                 </div>
             )}
 
-            {hata && <div style={{ color: "#f87171", fontSize: "0.82rem" }}>{hata}</div>}
+            {hata && <div style={{ color: "var(--error-text)", fontSize: "0.82rem" }}>{hata}</div>}
 
             {yukleniyor ? (
                 <div style={{ color: "var(--muted)", fontSize: "0.85rem" }}>Yükleniyor…</div>
@@ -493,7 +493,7 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
                     }} />
                 <button onClick={belgeGonder} disabled={gonderiyor}
                     style={{
-                        background: "var(--gold)", color: "#000", border: "none",
+                        background: "var(--blue)", color: "#fff", border: "none",
                         borderRadius: 6, padding: "0.5rem", fontWeight: 600,
                         fontSize: "0.85rem", cursor: "pointer", opacity: gonderiyor ? 0.6 : 1,
                     }}>
@@ -501,7 +501,7 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
                 </button>
             </div>
 
-            {hata && <div style={{ color: "#f87171", fontSize: "0.82rem" }}>{hata}</div>}
+            {hata && <div style={{ color: "var(--error-text)", fontSize: "0.82rem" }}>{hata}</div>}
 
             {/* Belge listesi */}
             {yukleniyor ? (
@@ -529,9 +529,9 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
                             </div>
                             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
                                 <span style={{
-                                    fontSize: "0.7rem", color: b.indirildi ? "#22c55e" : "var(--muted)",
-                                    background: b.indirildi ? "#22c55e22" : "transparent",
-                                    border: `1px solid ${b.indirildi ? "#22c55e44" : "transparent"}`,
+                                    fontSize: "0.7rem", color: b.indirildi ? "var(--success)" : "var(--muted)",
+                                    background: b.indirildi ? "var(--success-bg)" : "transparent",
+                                    border: `1px solid ${b.indirildi ? "var(--success-border)" : "transparent"}`,
                                     borderRadius: 99, padding: "1px 6px",
                                 }}>
                                     {b.indirildi ? `✓ İndirildi (${b.goruntulenme}x)` : "Bekleniyor"}
@@ -588,7 +588,7 @@ export default function MuvekkilPortalSekmesi() {
                     Müvekkiller
                     {seciliMuvekkil && altSekme !== "muvekkillerr" && (
                         <span style={{
-                            marginLeft: 6, background: "var(--gold)", color: "#000",
+                            marginLeft: 6, background: "var(--blue)", color: "#fff",
                             borderRadius: 99, fontSize: "0.65rem", padding: "0 5px", fontWeight: 700,
                         }}>
                             {seciliMuvekkil.isim.split(" ")[0]}

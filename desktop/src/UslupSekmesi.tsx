@@ -58,9 +58,9 @@ function kbFormat(n: number) {
 }
 
 function skorRengi(skor: number) {
-    if (skor >= 80) return "#4ade80";
-    if (skor >= 60) return "#facc15";
-    return "#f87171";
+    if (skor >= 80) return "var(--success)";
+    if (skor >= 60) return "var(--warn)";
+    return "var(--error-text)";
 }
 
 // ── Bileşen ─────────────────────────────────────────────────────────────────
@@ -242,7 +242,7 @@ export default function UslupSekmesi() {
             {/* Aktif profil özeti */}
             {profil && (
                 <div style={{
-                    background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.35)",
+                    background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                     borderRadius: "8px", padding: "0.875rem",
                 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -257,7 +257,7 @@ export default function UslupSekmesi() {
                         <button
                             onClick={profilSil}
                             title="Profili sıfırla"
-                            style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "0.75rem", cursor: "pointer", flexShrink: 0, marginLeft: "0.75rem" }}
+                            style={{ background: "transparent", border: "none", color: "var(--error-text)", fontSize: "0.75rem", cursor: "pointer", flexShrink: 0, marginLeft: "0.75rem" }}
                         >
                             Sıfırla
                         </button>
@@ -266,7 +266,7 @@ export default function UslupSekmesi() {
                         {profil.ozellikler.map((oz, i) => (
                             <span key={i} style={{
                                 fontSize: "0.72rem", padding: "0.2rem 0.55rem",
-                                background: "rgba(201,168,76,0.12)", border: "1px solid rgba(201,168,76,0.3)",
+                                background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                                 borderRadius: "4px", color: "var(--text)", lineHeight: 1.4,
                             }}>
                                 {oz}
@@ -326,8 +326,8 @@ export default function UslupSekmesi() {
                                     onClick={() => { setYapistirAcik(a => !a); setFormHata(null); }}
                                     style={{
                                         padding: "0.25rem 0.7rem", fontSize: "0.75rem", cursor: "pointer",
-                                        background: yapistirAcik ? "rgba(201,168,76,0.15)" : "transparent",
-                                        border: `1px solid ${yapistirAcik ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                        background: yapistirAcik ? "var(--gold-glow)" : "transparent",
+                                        border: `1px solid ${yapistirAcik ? "var(--border-gold)" : "var(--border)"}`,
                                         borderRadius: "4px",
                                         color: yapistirAcik ? "var(--gold)" : "var(--muted)",
                                     }}
@@ -338,7 +338,7 @@ export default function UslupSekmesi() {
                         </div>
 
                         {yapistirAcik && (
-                            <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "rgba(201,168,76,0.03)" }}>
+                            <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "var(--gold-glow)" }}>
                                 <div style={{ marginBottom: "0.45rem" }}>
                                     <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem" }}>BAŞLIK</label>
                                     <input value={yBaslik} onChange={e => setYBaslik(e.target.value)} placeholder="Örn: İş Mahkemesi Dilekçesi" style={INP} />
@@ -353,12 +353,12 @@ export default function UslupSekmesi() {
                                         style={{ ...INP, resize: "vertical" }}
                                     />
                                 </div>
-                                {formHata && <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{formHata}</p>}
+                                {formHata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)", marginBottom: "0.4rem" }}>{formHata}</p>}
                                 <button
                                     onClick={metinEkle}
                                     disabled={ekleniyor}
                                     style={{
-                                        padding: "0.38rem 1.1rem", background: "var(--gold)", color: "#0f1117",
+                                        padding: "0.38rem 1.1rem", background: "var(--blue)", color: "#fff",
                                         border: "none", borderRadius: "5px", fontSize: "0.82rem",
                                         fontWeight: 600, cursor: ekleniyor ? "not-allowed" : "pointer",
                                         opacity: ekleniyor ? 0.6 : 1,
@@ -383,7 +383,7 @@ export default function UslupSekmesi() {
                                     display: "flex", alignItems: "center", justifyContent: "space-between",
                                     padding: "0.55rem 0.875rem",
                                     borderBottom: idx < ornekler.length - 1 ? "1px solid var(--border)" : "none",
-                                    background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                    background: idx % 2 === 0 ? "transparent" : "var(--surface-2)",
                                 }}>
                                     <div>
                                         <p style={{ fontSize: "0.82rem", color: "var(--text)" }}>{o.baslik}</p>
@@ -394,7 +394,7 @@ export default function UslupSekmesi() {
                                     <button
                                         onClick={() => ornekSil(o.id)}
                                         disabled={siliniyor === o.id}
-                                        style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "1rem", cursor: "pointer", opacity: siliniyor === o.id ? 0.4 : 1 }}
+                                        style={{ background: "transparent", border: "none", color: "var(--error-text)", fontSize: "1rem", cursor: "pointer", opacity: siliniyor === o.id ? 0.4 : 1 }}
                                     >×</button>
                                 </div>
                             ))
@@ -407,7 +407,7 @@ export default function UslupSekmesi() {
                             onClick={profilOlustur}
                             disabled={profilYukleniyor || ornekler.length < 2}
                             style={{
-                                padding: "0.5rem 1.4rem", background: "var(--gold)", color: "#0f1117",
+                                padding: "0.5rem 1.4rem", background: "var(--blue)", color: "#fff",
                                 border: "none", borderRadius: "6px", fontSize: "0.875rem",
                                 fontWeight: 600,
                                 cursor: profilYukleniyor || ornekler.length < 2 ? "not-allowed" : "pointer",
@@ -445,7 +445,7 @@ export default function UslupSekmesi() {
                                     onClick={derinAnalizCalistir}
                                     disabled={derinYukleniyor || ornekler.length < 2}
                                     style={{
-                                        padding: "0.5rem 1.4rem", background: "var(--gold)", color: "#0f1117",
+                                        padding: "0.5rem 1.4rem", background: "var(--blue)", color: "#fff",
                                         border: "none", borderRadius: "6px", fontSize: "0.875rem",
                                         fontWeight: 600,
                                         cursor: derinYukleniyor || ornekler.length < 2 ? "not-allowed" : "pointer",
@@ -463,7 +463,7 @@ export default function UslupSekmesi() {
                                 <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                                     {/* Özet */}
                                     <div style={{
-                                        background: "rgba(201,168,76,0.06)", border: "1px solid rgba(201,168,76,0.3)",
+                                        background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                                         borderRadius: "8px", padding: "0.875rem",
                                     }}>
                                         <p style={{ fontSize: "0.7rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.35rem" }}>
@@ -523,7 +523,7 @@ export default function UslupSekmesi() {
                                                 {dm.tekrarlanan_ifadeler.map((ifade, i) => (
                                                     <span key={i} style={{
                                                         fontSize: "0.75rem", padding: "0.2rem 0.6rem",
-                                                        background: "rgba(100,130,200,0.1)", border: "1px solid rgba(100,130,200,0.25)",
+                                                        background: "var(--blue-glow)", border: "1px solid var(--border-blue)",
                                                         borderRadius: "4px", color: "var(--text)",
                                                     }}>
                                                         {ifade}
@@ -560,13 +560,13 @@ export default function UslupSekmesi() {
                                     style={{ ...INP, resize: "vertical", marginBottom: "0.6rem" }}
                                 />
                                 {uyumHata && (
-                                    <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{uyumHata}</p>
+                                    <p style={{ fontSize: "0.75rem", color: "var(--error-text)", marginBottom: "0.4rem" }}>{uyumHata}</p>
                                 )}
                                 <button
                                     onClick={uyumSkoru}
                                     disabled={uyumYukleniyor || uyumMetin.trim().length < 50}
                                     style={{
-                                        padding: "0.45rem 1.25rem", background: "var(--gold)", color: "#0f1117",
+                                        padding: "0.45rem 1.25rem", background: "var(--blue)", color: "#fff",
                                         border: "none", borderRadius: "6px", fontSize: "0.85rem",
                                         fontWeight: 600,
                                         cursor: uyumYukleniyor || uyumMetin.trim().length < 50 ? "not-allowed" : "pointer",
@@ -581,7 +581,7 @@ export default function UslupSekmesi() {
                                 <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                                     {/* Skor göstergesi */}
                                     <div style={{
-                                        background: "var(--surface)", border: `1px solid ${skorRengi(uyumSonucu.skor)}44`,
+                                        background: "var(--surface)", border: `1px solid color-mix(in srgb, ${skorRengi(uyumSonucu.skor)} 27%, transparent)`,
                                         borderRadius: "8px", padding: "1rem", textAlign: "center",
                                     }}>
                                         <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.4rem" }}>
@@ -607,8 +607,8 @@ export default function UslupSekmesi() {
 
                                     {/* Uyumlu özellikler */}
                                     {uyumSonucu.uyumlu_ozellikler.length > 0 && (
-                                        <div style={{ background: "rgba(74,222,128,0.05)", border: "1px solid rgba(74,222,128,0.25)", borderRadius: "8px", padding: "0.75rem" }}>
-                                            <p style={{ fontSize: "0.7rem", color: "#4ade80", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                        <div style={{ background: "var(--success-bg)", border: "1px solid var(--success-border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                            <p style={{ fontSize: "0.7rem", color: "var(--success)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
                                                 ✅ Uyumlu Özellikler
                                             </p>
                                             <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
@@ -621,8 +621,8 @@ export default function UslupSekmesi() {
 
                                     {/* Uyumsuz özellikler */}
                                     {uyumSonucu.uyumsuz_ozellikler.length > 0 && (
-                                        <div style={{ background: "rgba(248,113,113,0.05)", border: "1px solid rgba(248,113,113,0.25)", borderRadius: "8px", padding: "0.75rem" }}>
-                                            <p style={{ fontSize: "0.7rem", color: "#f87171", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
+                                        <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "8px", padding: "0.75rem" }}>
+                                            <p style={{ fontSize: "0.7rem", color: "var(--error-text)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
                                                 ⚠️ Uyumsuz Özellikler
                                             </p>
                                             <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>

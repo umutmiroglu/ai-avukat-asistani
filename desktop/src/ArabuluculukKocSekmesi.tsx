@@ -52,15 +52,15 @@ function tl(n: number) {
 }
 
 function tepkiRengi(tepki: string) {
-    if (tepki === "kabul") return "var(--green, #4caf72)";
-    if (tepki === "ret") return "var(--red, #e05252)";
-    return "var(--gold, #c9a84c)";
+    if (tepki === "kabul") return "var(--green, var(--success))";
+    if (tepki === "ret") return "var(--red, var(--error-text))";
+    return "var(--gold, var(--gold))";
 }
 
 function olasilikRengi(p: number) {
-    if (p >= 60) return "var(--green, #4caf72)";
-    if (p >= 35) return "var(--gold, #c9a84c)";
-    return "var(--red, #e05252)";
+    if (p >= 60) return "var(--green, var(--success))";
+    if (p >= 35) return "var(--gold, var(--gold))";
+    return "var(--red, var(--error-text))";
 }
 
 // ---------------------------------------------------------------------------
@@ -231,7 +231,7 @@ export default function ArabuluculukKocSekmesi() {
         padding: "0.45rem 1rem",
         borderRadius: 7,
         border: sekme === id ? "1.5px solid var(--gold)" : "1px solid transparent",
-        background: sekme === id ? "rgba(201,168,76,0.1)" : "transparent",
+        background: sekme === id ? "var(--gold-glow)" : "transparent",
         color: sekme === id ? "var(--gold)" : "var(--text-muted)",
         cursor: "pointer",
         fontSize: "0.85rem",
@@ -267,7 +267,7 @@ export default function ArabuluculukKocSekmesi() {
             </div>
 
             {hata && (
-                <div style={{ background: "rgba(224,82,82,0.1)", border: "1px solid var(--red,#e05252)", borderRadius: 8, padding: "0.7rem 1rem", marginBottom: "1rem", color: "var(--red,#e05252)", fontSize: "0.85rem" }}>
+                <div style={{ background: "var(--error-bg)", border: "1px solid var(--red,var(--error-text))", borderRadius: 8, padding: "0.7rem 1rem", marginBottom: "1rem", color: "var(--red,var(--error-text))", fontSize: "0.85rem" }}>
                     {hata}
                 </div>
             )}
@@ -326,8 +326,8 @@ export default function ArabuluculukKocSekmesi() {
                                 disabled={analizYukleniyor || !davaOzeti.trim() || !musteriTalep || !musteriMin}
                                 style={{
                                     padding: "0.65rem 1.75rem", borderRadius: 8, border: "none",
-                                    background: (!analizYukleniyor && davaOzeti.trim() && musteriTalep && musteriMin) ? "var(--gold)" : "var(--surface-2)",
-                                    color: (!analizYukleniyor && davaOzeti.trim() && musteriTalep && musteriMin) ? "#111" : "var(--text-muted)",
+                                    background: (!analizYukleniyor && davaOzeti.trim() && musteriTalep && musteriMin) ? "var(--blue)" : "var(--surface-2)",
+                                    color: (!analizYukleniyor && davaOzeti.trim() && musteriTalep && musteriMin) ? "#fff" : "var(--text-muted)",
                                     fontWeight: 600, fontSize: "0.9rem", cursor: "pointer",
                                 }}
                             >
@@ -370,20 +370,20 @@ export default function ArabuluculukKocSekmesi() {
                                         <div style={{ fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>{tl(analiz.zopa?.musteri_min || 0)}</div>
                                     </div>
                                     <div style={{ flex: 1, height: 6, background: "var(--bg-2)", borderRadius: 3, position: "relative" }}>
-                                        <div style={{ position: "absolute", inset: 0, background: analiz.zopa?.ortusme_var ? "var(--green,#4caf72)" : "var(--red,#e05252)", borderRadius: 3, opacity: 0.5 }} />
+                                        <div style={{ position: "absolute", inset: 0, background: analiz.zopa?.ortusme_var ? "var(--green,var(--success))" : "var(--red,var(--error-text))", borderRadius: 3, opacity: 0.5 }} />
                                     </div>
                                     <div style={{ textAlign: "center" }}>
                                         <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>Karşı Maks.</div>
                                         <div style={{ fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>{tl(analiz.zopa?.karsi_maks || 0)}</div>
                                     </div>
                                 </div>
-                                <div style={{ fontSize: "0.83rem", color: analiz.zopa?.ortusme_var ? "var(--green,#4caf72)" : "var(--red,#e05252)", fontWeight: 600 }}>
+                                <div style={{ fontSize: "0.83rem", color: analiz.zopa?.ortusme_var ? "var(--green,var(--success))" : "var(--red,var(--error-text))", fontWeight: 600 }}>
                                     {analiz.zopa?.ortusme_var ? `✅ Anlaşma mümkün: ${analiz.zopa.ortusme_araligi}` : "❌ Anlaşma alanı örtüşmüyor — müzakere güç olacak"}
                                 </div>
                             </div>
 
                             {/* İlk Teklif */}
-                            <div style={{ background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.3)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
+                            <div style={{ background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
                                 <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.4rem" }}>💡 ÖNERİLEN İLK TEKLİF</div>
                                 <div style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--gold)", marginBottom: "0.3rem" }}>
                                     {tl(analiz.ilk_teklif?.miktar || 0)}
@@ -395,7 +395,7 @@ export default function ArabuluculukKocSekmesi() {
                             </div>
 
                             <button onClick={() => { setSekme("simulasyon"); setTeklifMiktar(String(analiz.ilk_teklif?.miktar || "")); }}
-                                style={{ padding: "0.55rem 1.25rem", borderRadius: 8, border: "none", background: "var(--gold)", color: "#111", fontWeight: 600, fontSize: "0.88rem", cursor: "pointer" }}>
+                                style={{ padding: "0.55rem 1.25rem", borderRadius: 8, border: "none", background: "var(--blue)", color: "#fff", fontWeight: 600, fontSize: "0.88rem", cursor: "pointer" }}>
                                 🤝 Simülasyona Geç →
                             </button>
                         </div>
@@ -451,7 +451,7 @@ export default function ArabuluculukKocSekmesi() {
                                                 <span style={{ color: "var(--text-muted)" }}>Ton: {tur.simule.duygusal_ton}</span>
                                             </div>
                                             {tur.simule.sonraki_hamle_tavsiyesi && (
-                                                <div style={{ marginTop: "0.5rem", background: "rgba(201,168,76,0.08)", borderRadius: 6, padding: "0.45rem 0.65rem", fontSize: "0.8rem", color: "var(--gold)" }}>
+                                                <div style={{ marginTop: "0.5rem", background: "var(--gold-glow)", borderRadius: 6, padding: "0.45rem 0.65rem", fontSize: "0.8rem", color: "var(--gold)" }}>
                                                     💡 {tur.simule.sonraki_hamle_tavsiyesi}
                                                 </div>
                                             )}
@@ -476,8 +476,8 @@ export default function ArabuluculukKocSekmesi() {
                                         disabled={simYukleniyor || !teklifMiktar}
                                         style={{
                                             padding: "0.55rem 1.25rem", borderRadius: 8, border: "none",
-                                            background: (!simYukleniyor && teklifMiktar) ? "var(--gold)" : "var(--surface-2)",
-                                            color: (!simYukleniyor && teklifMiktar) ? "#111" : "var(--text-muted)",
+                                            background: (!simYukleniyor && teklifMiktar) ? "var(--blue)" : "var(--surface-2)",
+                                            color: (!simYukleniyor && teklifMiktar) ? "#fff" : "var(--text-muted)",
                                             fontWeight: 600, fontSize: "0.88rem", cursor: "pointer", whiteSpace: "nowrap",
                                         }}
                                     >
@@ -507,7 +507,7 @@ export default function ArabuluculukKocSekmesi() {
 
                             {/* Taktikler */}
                             {analiz.taktikler?.length > 0 && (
-                                <div style={{ background: "rgba(201,168,76,0.07)", border: "1px solid rgba(201,168,76,0.25)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
+                                <div style={{ background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
                                     <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.5rem" }}>💡 MÜZAKEREDEKİ TAKTİKLER</div>
                                     {analiz.taktikler.map((t, i) => (
                                         <div key={i} style={{ fontSize: "0.84rem", color: "var(--text)", marginBottom: "0.35rem", paddingLeft: "0.6rem", borderLeft: "2px solid var(--border-gold)" }}>
@@ -519,8 +519,8 @@ export default function ArabuluculukKocSekmesi() {
 
                             {/* Karşı taraf analizi */}
                             {analiz.karsi_taraf_analizi && (
-                                <div style={{ background: "rgba(224,82,82,0.07)", border: "1px solid rgba(224,82,82,0.25)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
-                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,#e05252)", marginBottom: "0.5rem" }}>⚔️ KARŞI TARAF ANALİZİ</div>
+                                <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
+                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.5rem" }}>⚔️ KARŞI TARAF ANALİZİ</div>
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" }}>
                                         <div style={{ fontSize: "0.82rem" }}>
                                             <span style={{ color: "var(--text-muted)" }}>BATNA tahmini: </span>
@@ -535,7 +535,7 @@ export default function ArabuluculukKocSekmesi() {
                                         <div>
                                             <div style={{ fontSize: "0.73rem", color: "var(--text-muted)", marginBottom: "0.3rem" }}>Baskı noktaları:</div>
                                             {analiz.karsi_taraf_analizi.baski_noktalari.map((b, i) => (
-                                                <div key={i} style={{ fontSize: "0.81rem", color: "var(--text)", paddingLeft: "0.5rem", borderLeft: "2px solid rgba(224,82,82,0.4)", marginBottom: "0.2rem" }}>
+                                                <div key={i} style={{ fontSize: "0.81rem", color: "var(--text)", paddingLeft: "0.5rem", borderLeft: "2px solid var(--error-border)", marginBottom: "0.2rem" }}>
                                                     {b}
                                                 </div>
                                             ))}
@@ -563,7 +563,7 @@ export default function ArabuluculukKocSekmesi() {
 
                             {/* Uyarı */}
                             {analiz.uyari && (
-                                <div style={{ background: "rgba(224,82,82,0.08)", border: "1px solid rgba(224,82,82,0.3)", borderRadius: 8, padding: "0.75rem 1rem", fontSize: "0.84rem", color: "var(--red,#e05252)" }}>
+                                <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: 8, padding: "0.75rem 1rem", fontSize: "0.84rem", color: "var(--red,var(--error-text))" }}>
                                     ⚠️ {analiz.uyari}
                                 </div>
                             )}

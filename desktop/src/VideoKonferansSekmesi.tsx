@@ -197,7 +197,7 @@ export default function VideoKonferansSekmesi() {
 
             {/* ── Aktif toplantı kartı ──────────────────────────────────── */}
             {aktifTopl && (
-                <div style={{ ...kartStyle, borderColor: "var(--border-gold)", background: "rgba(212,175,55,0.05)" }}>
+                <div style={{ ...kartStyle, borderColor: "var(--border-gold)", background: "var(--gold-glow)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem" }}>
                         <div>
                             <div style={{ fontSize: "0.72rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "0.25rem" }}>
@@ -278,7 +278,7 @@ export default function VideoKonferansSekmesi() {
                                 {/* Durum noktası */}
                                 <span style={{
                                     width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
-                                    background: (t.aktif === true || t.aktif === 1) ? "var(--gold)" : "var(--muted)",
+                                    background: (t.aktif === true || t.aktif === 1) ? "var(--blue)" : "var(--muted)",
                                 }} />
 
                                 {/* Bilgi */}
@@ -364,8 +364,8 @@ const btnPrimaryStyle: React.CSSProperties = {
     display:      "flex",
     alignItems:   "center",
     gap:          "0.5rem",
-    background:   "var(--gold)",
-    color:        "#0d1117",
+    background:   "var(--blue)",
+    color:        "#fff",
     border:       "none",
     borderRadius: 6,
     padding:      "0.55rem 1.2rem",
@@ -402,9 +402,9 @@ const iconBtnStyle: React.CSSProperties = {
 
 const hataStyle: React.CSSProperties = {
     padding:      "0.75rem 1rem",
-    background:   "rgba(220, 50, 50, 0.08)",
-    border:       "1px solid rgba(220, 50, 50, 0.3)",
+    background:   "var(--error-bg)",
+    border:       "1px solid var(--error-border)",
     borderRadius: 6,
-    color:        "var(--error, #e55)",
+    color:        "var(--error-text)",
     fontSize:     "0.82rem",
 };

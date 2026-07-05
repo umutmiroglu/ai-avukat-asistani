@@ -47,15 +47,15 @@ interface DurumCevap {
 // ---------------------------------------------------------------------------
 
 function riskRenk(seviye: number): string {
-    if (seviye >= 8) return "var(--red, #e05252)";
-    if (seviye >= 5) return "var(--gold, #c9a84c)";
-    return "var(--silver, #7a9db5)";
+    if (seviye >= 8) return "var(--red, var(--error-text))";
+    if (seviye >= 5) return "var(--gold, var(--gold))";
+    return "var(--silver)";
 }
 
 function skorEtiket(skor: number): { label: string; color: string } {
-    if (skor >= 71) return { label: "Yüksek Riskli", color: "var(--red, #e05252)" };
-    if (skor >= 41) return { label: "Dikkat Gerektiriyor", color: "var(--gold, #c9a84c)" };
-    return { label: "Güvenli", color: "#4caf6e" };
+    if (skor >= 71) return { label: "Yüksek Riskli", color: "var(--red, var(--error-text))" };
+    if (skor >= 41) return { label: "Dikkat Gerektiriyor", color: "var(--gold, var(--gold))" };
+    return { label: "Güvenli", color: "var(--success)" };
 }
 
 // ---------------------------------------------------------------------------
@@ -217,10 +217,10 @@ export default function RiskSkoruSekmesi() {
 
     return (
         <div style={{ padding: "1.5rem", maxWidth: 900, margin: "0 auto" }}>
-            <h2 style={{ marginBottom: "0.25rem", color: "var(--gold, #c9a84c)" }}>
+            <h2 style={{ marginBottom: "0.25rem", color: "var(--gold, var(--gold))" }}>
                 Sözleşme Risk Analizi
             </h2>
-            <p style={{ marginBottom: "1.5rem", color: "var(--silver, #7a9db5)", fontSize: "0.85rem" }}>
+            <p style={{ marginBottom: "1.5rem", color: "var(--silver)", fontSize: "0.85rem" }}>
                 TBK / TTK / TKHK'ya göre madde bazlı risk taraması
             </p>
 
@@ -233,13 +233,13 @@ export default function RiskSkoruSekmesi() {
                         onDrop={bırakıldı}
                         onClick={() => !dosyaAdi && fileRef.current?.click()}
                         style={{
-                            border: "2px dashed var(--border-silver, #3a4d5c)",
+                            border: "2px dashed var(--border-silver)",
                             borderRadius: 10,
                             padding: "2rem",
                             textAlign: "center",
                             cursor: dosyaAdi ? "default" : "pointer",
                             marginBottom: "1rem",
-                            background: "var(--surface, #0d1b24)",
+                            background: "var(--surface, var(--surface-2))",
                             position: "relative",
                         }}
                     >
@@ -289,7 +289,7 @@ export default function RiskSkoruSekmesi() {
                             boxSizing: "border-box",
                             padding: "0.75rem",
                             borderRadius: 8,
-                            border: "1px solid var(--border-silver, #3a4d5c)",
+                            border: "1px solid var(--border-silver)",
                             background: "var(--surface)",
                             color: "var(--text)",
                             fontFamily: "inherit",
@@ -310,8 +310,8 @@ export default function RiskSkoruSekmesi() {
                             onClick={analizBaslat}
                             disabled={yukleniyor || (!metin.trim() && !dosya)}
                             style={{
-                                background: yukleniyor ? "var(--surface-2)" : "var(--gold, #c9a84c)",
-                                color: yukleniyor ? "var(--silver)" : "#0d1820",
+                                background: yukleniyor ? "var(--surface-2)" : "var(--gold, var(--gold))",
+                                color: yukleniyor ? "var(--silver)" : "#fff",
                                 border: "none",
                                 borderRadius: 6,
                                 padding: "0.5rem 1.5rem",
@@ -327,7 +327,7 @@ export default function RiskSkoruSekmesi() {
 
             {/* ---- Hata ---- */}
             {(submitHata || hata) && (
-                <div style={{ background: "#2a1515", border: "1px solid #e05252", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "#e05252" }}>
+                <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-text)", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "var(--error-text)" }}>
                     {submitHata || hata}
                 </div>
             )}
@@ -386,7 +386,7 @@ export default function RiskSkoruSekmesi() {
                                     </div>
                                     <div>
                                         <span style={{ color: "var(--silver)" }}>Haksız şart: </span>
-                                        <strong style={{ color: "var(--red, #e05252)" }}>{sonuc.analiz.haksiz_sartlar.length}</strong>
+                                        <strong style={{ color: "var(--red, var(--error-text))" }}>{sonuc.analiz.haksiz_sartlar.length}</strong>
                                     </div>
                                     {sonuc.duration_total > 0 && (
                                         <div>
@@ -445,7 +445,7 @@ export default function RiskSkoruSekmesi() {
                                                     Madde {madde.madde_no}
                                                 </span>
                                                 {madde.ilgili_kanun && (
-                                                    <span style={{ marginLeft: "0.5rem", fontSize: "0.75rem", color: "var(--silver)", background: "var(--surface-2, #162530)", borderRadius: 4, padding: "0.1rem 0.4rem" }}>
+                                                    <span style={{ marginLeft: "0.5rem", fontSize: "0.75rem", color: "var(--silver)", background: "var(--surface-2, var(--surface-2))", borderRadius: 4, padding: "0.1rem 0.4rem" }}>
                                                         {madde.ilgili_kanun}
                                                     </span>
                                                 )}
@@ -505,7 +505,7 @@ export default function RiskSkoruSekmesi() {
                     {/* Haksız şartlar */}
                     {sonuc.analiz.haksiz_sartlar.length > 0 && (
                         <div style={{ marginBottom: "1.5rem" }}>
-                            <div style={{ fontWeight: 600, marginBottom: "0.5rem", color: "var(--red, #e05252)" }}>
+                            <div style={{ fontWeight: 600, marginBottom: "0.5rem", color: "var(--red, var(--error-text))" }}>
                                 Haksız Şartlar (TKHK md.5)
                             </div>
                             <ul style={{ margin: 0, paddingLeft: "1.25rem" }}>
@@ -532,13 +532,13 @@ export default function RiskSkoruSekmesi() {
                     zIndex: 1000,
                 }}>
                     <div style={{
-                        background: "var(--bg-1, #111f2b)",
+                        background: "var(--bg-1, var(--surface-2))",
                         borderRadius: 12,
                         padding: "1.5rem",
                         width: "min(600px, 90vw)",
                         maxHeight: "80vh",
                         overflowY: "auto",
-                        border: "1px solid var(--border-gold, #c9a84c)",
+                        border: "1px solid var(--border-gold, var(--gold))",
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "1rem" }}>
                             <strong style={{ color: "var(--gold)" }}>
@@ -573,7 +573,7 @@ export default function RiskSkoruSekmesi() {
                                 </div>
                                 <button
                                     onClick={() => navigator.clipboard.writeText(duzeltSonuc)}
-                                    style={{ marginTop: "0.75rem", background: "var(--gold)", color: "#0d1820", border: "none", borderRadius: 6, padding: "0.4rem 1rem", cursor: "pointer", fontWeight: 600, fontSize: "0.85rem" }}
+                                    style={{ marginTop: "0.75rem", background: "var(--blue)", color: "#fff", border: "none", borderRadius: 6, padding: "0.4rem 1rem", cursor: "pointer", fontWeight: 600, fontSize: "0.85rem" }}
                                 >
                                     Kopyala
                                 </button>

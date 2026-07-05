@@ -264,7 +264,7 @@ export default function CeviriSekmesi() {
                         <span style={labelStyle}>Orijinal Metin</span>
                         <span style={{
                             fontSize: "0.72rem",
-                            color: asimVar ? "var(--error, #e55)" : "var(--muted)",
+                            color: asimVar ? "var(--error-text)" : "var(--muted)",
                         }}>
                             {karakterSayisi.toLocaleString("tr-TR")} / {MAX_KARAKTER.toLocaleString("tr-TR")}
                         </span>
@@ -278,7 +278,7 @@ export default function CeviriSekmesi() {
                         spellCheck={false}
                     />
                     {asimVar && (
-                        <div style={{ fontSize: "0.75rem", color: "var(--error, #e55)" }}>
+                        <div style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>
                             Metin 8.000 karakteri aşıyor. Lütfen parçalara bölün.
                         </div>
                     )}
@@ -354,10 +354,10 @@ export default function CeviriSekmesi() {
             {hata && (
                 <div style={{
                     padding: "0.75rem 1rem",
-                    background: "rgba(220, 50, 50, 0.08)",
-                    border: "1px solid rgba(220, 50, 50, 0.3)",
+                    background: "var(--error-bg)",
+                    border: "1px solid var(--error-border)",
                     borderRadius: 6,
-                    color: "var(--error, #e55)",
+                    color: "var(--error-text)",
                     fontSize: "0.82rem",
                 }}>
                     {hata}
@@ -395,8 +395,8 @@ const textareaStyle: React.CSSProperties = {
 };
 
 const btnPrimaryStyle: React.CSSProperties = {
-    background:   "var(--gold)",
-    color:        "#0d1117",
+    background:   "var(--blue)",
+    color:        "#fff",
     border:       "none",
     borderRadius: 6,
     padding:      "0.52rem 1.2rem",

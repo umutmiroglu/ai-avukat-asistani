@@ -31,12 +31,12 @@ interface DenetimSonuc {
 
 const TUR_ETIKET: Record<string, string>  = { yasak: "Yasak",  zorunlu: "Zorunlu",  stil: "Stil", diger: "Diğer" };
 const ONEM_RENK: Record<string, { renk: string; bg: string }> = {
-    kritik: { renk: "#f87171", bg: "rgba(248,113,113,0.12)" },
-    uyari:  { renk: "#fb923c", bg: "rgba(251,146,60,0.12)"  },
-    bilgi:  { renk: "#60a5fa", bg: "rgba(96,165,250,0.12)"  },
+    kritik: { renk: "var(--error-text)", bg: "var(--error-bg)" },
+    uyari:  { renk: "var(--warn)", bg: "var(--warn-bg)"  },
+    bilgi:  { renk: "var(--blue)", bg: "var(--blue-glow)"  },
 };
 const TUR_RENK: Record<string, string> = {
-    yasak: "#f87171", zorunlu: "#4ade80", stil: "#a78bfa", diger: "var(--muted)",
+    yasak: "var(--error-text)", zorunlu: "var(--success)", stil: "var(--purple)", diger: "var(--muted)",
 };
 
 const INP: React.CSSProperties = {
@@ -208,8 +208,8 @@ export default function PolitikaSekmesi() {
                     onClick={() => setAltSekme("politika")}
                     className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
                         altSekme === "politika"
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-500 hover:text-gray-700"
+                            ? "bg-[var(--blue)] text-white"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-2)]"
                     }`}
                 >
                     Büro Politikaları
@@ -218,8 +218,8 @@ export default function PolitikaSekmesi() {
                     onClick={() => setAltSekme("buro")}
                     className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
                         altSekme === "buro"
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-500 hover:text-gray-700"
+                            ? "bg-[var(--blue)] text-white"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-2)]"
                     }`}
                 >
                     Büro Kimliği
@@ -252,8 +252,8 @@ export default function PolitikaSekmesi() {
                         onClick={() => { setFormAcik(f => !f); setFormHata(null); }}
                         style={{
                             padding: "0.25rem 0.7rem", fontSize: "0.75rem",
-                            background: formAcik ? "rgba(201,168,76,0.15)" : "transparent",
-                            border: `1px solid ${formAcik ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                            background: formAcik ? "var(--gold-glow)" : "transparent",
+                            border: `1px solid ${formAcik ? "var(--border-gold)" : "var(--border)"}`,
                             borderRadius: "4px",
                             color: formAcik ? "var(--gold)" : "var(--muted)", cursor: "pointer",
                         }}
@@ -264,7 +264,7 @@ export default function PolitikaSekmesi() {
 
                 {/* Ekleme formu */}
                 {formAcik && (
-                    <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "rgba(201,168,76,0.04)" }}>
+                    <div style={{ padding: "0.875rem", borderBottom: "1px solid var(--border)", background: "var(--gold-glow)" }}>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" }}>
                             <div>
                                 <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.25rem" }}>BAŞLIK</label>
@@ -301,13 +301,13 @@ export default function PolitikaSekmesi() {
                             />
                         </div>
                         {formHata && (
-                            <p style={{ fontSize: "0.75rem", color: "#f87171", marginBottom: "0.4rem" }}>{formHata}</p>
+                            <p style={{ fontSize: "0.75rem", color: "var(--error-text)", marginBottom: "0.4rem" }}>{formHata}</p>
                         )}
                         <button
                             onClick={politikaEkle}
                             disabled={ekleniyor}
                             style={{
-                                padding: "0.4rem 1.2rem", background: "var(--gold)", color: "#0f1117",
+                                padding: "0.4rem 1.2rem", background: "var(--blue)", color: "#fff",
                                 border: "none", borderRadius: "5px", fontSize: "0.82rem",
                                 fontWeight: 600, cursor: ekleniyor ? "not-allowed" : "pointer",
                                 opacity: ekleniyor ? 0.6 : 1,
@@ -339,20 +339,20 @@ export default function PolitikaSekmesi() {
                                     display: "flex", alignItems: "flex-start", gap: "0.75rem",
                                     padding: "0.65rem 0.875rem",
                                     borderBottom: idx < politikalar.length - 1 ? "1px solid var(--border)" : "none",
-                                    background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                    background: idx % 2 === 0 ? "transparent" : "var(--surface-2)",
                                 }}>
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.2rem" }}>
                                             <span style={{ fontSize: "0.82rem", color: "var(--text)", fontWeight: 500 }}>{pol.baslik}</span>
                                             <span style={{
                                                 fontSize: "0.65rem", padding: "0.1rem 0.4rem",
-                                                border: `1px solid ${turRenk}66`, borderRadius: "3px", color: turRenk,
+                                                border: `1px solid color-mix(in srgb, ${turRenk} 40%, transparent)`, borderRadius: "3px", color: turRenk,
                                             }}>
                                                 {TUR_ETIKET[pol.tur] ?? pol.tur}
                                             </span>
                                             <span style={{
                                                 fontSize: "0.65rem", padding: "0.1rem 0.4rem",
-                                                border: `1px solid ${onemStil.renk}66`, borderRadius: "3px",
+                                                border: `1px solid color-mix(in srgb, ${onemStil.renk} 40%, transparent)`, borderRadius: "3px",
                                                 color: onemStil.renk, background: onemStil.bg,
                                             }}>
                                                 {pol.onem}
@@ -366,7 +366,7 @@ export default function PolitikaSekmesi() {
                                         title="Politikayı sil"
                                         style={{
                                             background: "transparent", border: "none",
-                                            color: "#f87171", fontSize: "1rem", cursor: "pointer",
+                                            color: "var(--error-text)", fontSize: "1rem", cursor: "pointer",
                                             opacity: siliniyor === pol.id ? 0.4 : 1, flexShrink: 0,
                                         }}
                                     >×</button>
@@ -398,7 +398,7 @@ export default function PolitikaSekmesi() {
                         onClick={denetle}
                         disabled={denetimYukleniyor || !denetimMetni.trim() || politikalar.length === 0}
                         style={{
-                            padding: "0.45rem 1.25rem", background: "var(--gold)", color: "#0f1117",
+                            padding: "0.45rem 1.25rem", background: "var(--blue)", color: "#fff",
                             border: "none", borderRadius: "5px", fontSize: "0.85rem",
                             fontWeight: 600,
                             cursor: denetimYukleniyor || !denetimMetni.trim() || politikalar.length === 0 ? "not-allowed" : "pointer",
@@ -419,11 +419,11 @@ export default function PolitikaSekmesi() {
                     <div style={{ borderTop: "1px solid var(--border)" }}>
                         <div style={{
                             padding: "0.55rem 0.875rem",
-                            background: denetimIhlal > 0 ? "rgba(248,113,113,0.07)" : "rgba(74,222,128,0.07)",
+                            background: denetimIhlal > 0 ? "var(--error-bg)" : "var(--success-bg)",
                             borderBottom: "1px solid var(--border)",
                             display: "flex", alignItems: "center", gap: "0.75rem",
                         }}>
-                            <span style={{ fontSize: "0.82rem", fontWeight: 600, color: denetimIhlal > 0 ? "#f87171" : "#4ade80" }}>
+                            <span style={{ fontSize: "0.82rem", fontWeight: 600, color: denetimIhlal > 0 ? "var(--error-text)" : "var(--success)" }}>
                                 {denetimIhlal > 0 ? `${denetimIhlal} ihlal tespit edildi` : "Tüm politikalara uyumlu"}
                             </span>
                             <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
@@ -436,7 +436,7 @@ export default function PolitikaSekmesi() {
                                 <div key={idx} style={{
                                     display: "flex", alignItems: "flex-start", gap: "0.65rem",
                                     padding: "0.55rem 0.875rem",
-                                    borderBottom: idx < denetimSonuclari.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                                    borderBottom: idx < denetimSonuclari.length - 1 ? "1px solid var(--border-subtle)" : "none",
                                     background: !s.uyum ? `${onemStil.bg}` : "transparent",
                                 }}>
                                     <span style={{ fontSize: "0.9rem", flexShrink: 0, marginTop: "0.05rem" }}>
@@ -450,7 +450,7 @@ export default function PolitikaSekmesi() {
                                             {!s.uyum && (
                                                 <span style={{
                                                     fontSize: "0.65rem", padding: "0.1rem 0.4rem",
-                                                    border: `1px solid ${onemStil.renk}66`, borderRadius: "3px",
+                                                    border: `1px solid color-mix(in srgb, ${onemStil.renk} 40%, transparent)`, borderRadius: "3px",
                                                     color: onemStil.renk, background: onemStil.bg,
                                                 }}>
                                                     {s.onem}
@@ -470,7 +470,7 @@ export default function PolitikaSekmesi() {
             {/* Büro Kimliği Sekmesi */}
             {altSekme === "buro" && (
                 <div className="space-y-4 max-w-lg">
-                    <p className="text-xs text-gray-500 mb-3">
+                    <p className="text-xs text-[var(--text-muted)] mb-3">
                         Büro profiliniz tüm AI analizlerine otomatik olarak enjekte edilir.
                         Harvey AI'ın "Practice Profile" özelliğinin Türkçe hukuk portu.
                     </p>
@@ -484,7 +484,7 @@ export default function PolitikaSekmesi() {
                         ]
                     ).map(({ key, label, rows }) => (
                         <div key={key}>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-medium text-[var(--text-2)] mb-1">
                                 {label}
                             </label>
                             <textarea
@@ -493,7 +493,7 @@ export default function PolitikaSekmesi() {
                                 onChange={(e) =>
                                     setBuroProfil((p) => ({ ...p, [key]: e.target.value }))
                                 }
-                                className="w-full border border-gray-300 rounded px-2 py-1 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                className="w-full border border-[var(--border)] rounded px-2 py-1 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-[var(--blue)]"
                             />
                         </div>
                     ))}
@@ -501,12 +501,12 @@ export default function PolitikaSekmesi() {
                         <button
                             onClick={buroProfilKaydet}
                             disabled={buroYukleniyor}
-                            className="px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                            className="px-4 py-2 bg-[var(--blue)] text-white rounded text-sm hover:bg-[var(--blue-hover)] disabled:opacity-50 transition-colors"
                         >
                             {buroYukleniyor ? "Kaydediliyor..." : "Profili Kaydet"}
                         </button>
                         {buroBasarili && (
-                            <span className="text-green-600 text-sm">✓ Profil kaydedildi.</span>
+                            <span className="text-[var(--success)] text-sm">✓ Profil kaydedildi.</span>
                         )}
                     </div>
                 </div>

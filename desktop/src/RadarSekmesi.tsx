@@ -26,9 +26,9 @@ type DegisiklikItem = {
 function etkiBadge(seviye: DegisiklikItem["etki_seviyesi"]) {
     if (!seviye) return null;
     const cfg = {
-        kritik: { cls: "bg-red-900 text-red-300 border border-red-700", label: "🔴 KRİTİK" },
-        onemli: { cls: "bg-amber-900 text-amber-300 border border-amber-700", label: "🟡 ÖNEMLİ" },
-        bilgi:  { cls: "bg-zinc-800 text-zinc-300 border border-zinc-600",   label: "🟢 BİLGİ"  },
+        kritik: { cls: "bg-[var(--error-bg)] text-[var(--error-text)] border border-[var(--error-border)]", label: "🔴 KRİTİK" },
+        onemli: { cls: "bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-border)]", label: "🟡 ÖNEMLİ" },
+        bilgi:  { cls: "bg-[var(--surface-2)] text-[var(--text-2)] border border-[var(--border)]",   label: "🟢 BİLGİ"  },
     };
     const c = cfg[seviye];
     return (
@@ -40,10 +40,10 @@ function etkiBadge(seviye: DegisiklikItem["etki_seviyesi"]) {
 
 function etkiRengi(seviye: EtkilenenDava["etki_seviyesi"]) {
     return seviye === "kritik"
-        ? "border-red-800 bg-red-950"
+        ? "border-[var(--error-border)] bg-[var(--error-bg)]"
         : seviye === "onemli"
-        ? "border-amber-800 bg-amber-950"
-        : "border-zinc-700 bg-zinc-800";
+        ? "border-[var(--warn-border)] bg-[var(--warn-bg)]"
+        : "border-[var(--border)] bg-[var(--surface-2)]";
 }
 
 export default function RadarSekmesi() {
@@ -119,8 +119,8 @@ export default function RadarSekmesi() {
     return (
         <div className="p-6 max-w-4xl mx-auto space-y-6">
             <div>
-                <h2 className="text-xl font-semibold text-amber-300">📡 Mevzuat Değişiklik Radar</h2>
-                <p className="text-zinc-400 text-sm mt-1">
+                <h2 className="text-xl font-semibold text-[var(--text)]">📡 Mevzuat Değişiklik Radar</h2>
+                <p className="text-[var(--text-2)] text-sm mt-1">
                     Takip ettiğiniz kanun maddelerinde değişiklik olduğunda bildirim alın ve aktif davalarınıza etkisini görün.
                 </p>
             </div>
@@ -129,15 +129,15 @@ export default function RadarSekmesi() {
             {(kritikSayisi > 0 || onemliSayisi > 0) && (
                 <div className="flex gap-3">
                     {kritikSayisi > 0 && (
-                        <div className="flex items-center gap-2 bg-red-950 border border-red-800 rounded px-3 py-2">
-                            <span className="text-red-300 text-sm font-medium">
+                        <div className="flex items-center gap-2 bg-[var(--error-bg)] border border-[var(--error-border)] rounded px-3 py-2">
+                            <span className="text-[var(--error-text)] text-sm font-medium">
                                 🔴 {kritikSayisi} kritik değişiklik
                             </span>
                         </div>
                     )}
                     {onemliSayisi > 0 && (
-                        <div className="flex items-center gap-2 bg-amber-950 border border-amber-800 rounded px-3 py-2">
-                            <span className="text-amber-300 text-sm font-medium">
+                        <div className="flex items-center gap-2 bg-[var(--warn-bg)] border border-[var(--warn-border)] rounded px-3 py-2">
+                            <span className="text-[var(--warn)] text-sm font-medium">
                                 🟡 {onemliSayisi} önemli değişiklik
                             </span>
                         </div>
@@ -148,7 +148,7 @@ export default function RadarSekmesi() {
             {/* Takip Ekle */}
             <div className="flex gap-2">
                 <input
-                    className="flex-1 bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="flex-1 rounded px-3 py-2 text-sm"
                     placeholder="örn: İş Kanunu md.17, TBK md.125, TKHK md.11"
                     value={yeniMadde}
                     onChange={(e) => setYeniMadde(e.target.value)}
@@ -156,29 +156,29 @@ export default function RadarSekmesi() {
                 />
                 <button
                     onClick={ekle}
-                    className="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded text-sm font-medium transition-colors"
+                    className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white px-4 py-2 rounded text-sm font-medium transition-colors"
                 >
                     Takibe Al
                 </button>
             </div>
-            {hata && <p className="text-red-400 text-sm">{hata}</p>}
+            {hata && <p className="text-[var(--error-text)] text-sm">{hata}</p>}
 
             {/* Takip Listesi */}
             {takipler.length > 0 && (
                 <div>
-                    <h3 className="text-sm font-medium text-zinc-300 mb-2">
+                    <h3 className="text-sm font-medium text-[var(--text-2)] mb-2">
                         Takip Listesi ({takipler.length})
                     </h3>
                     <div className="space-y-1">
                         {takipler.map((t) => (
                             <div
                                 key={t.id}
-                                className="flex items-center justify-between bg-zinc-800 rounded px-3 py-2"
+                                className="flex items-center justify-between bg-[var(--surface-2)] rounded px-3 py-2"
                             >
                                 <span className="text-sm text-white">{t.madde}</span>
                                 <button
                                     onClick={() => sil(t.madde)}
-                                    className="text-xs text-zinc-500 hover:text-red-400 transition-colors"
+                                    className="text-xs text-[var(--text-muted)] hover:text-[var(--error-text)] transition-colors"
                                 >
                                     Kaldır
                                 </button>
@@ -190,11 +190,11 @@ export default function RadarSekmesi() {
 
             {/* Değişiklik Geçmişi */}
             <div>
-                <h3 className="text-sm font-medium text-zinc-300 mb-2">
+                <h3 className="text-sm font-medium text-[var(--text-2)] mb-2">
                     Son Değişiklikler {gecmis.length > 0 && `(${gecmis.length})`}
                 </h3>
                 {gecmis.length === 0 ? (
-                    <p className="text-zinc-500 text-sm">
+                    <p className="text-[var(--text-muted)] text-sm">
                         Henüz değişiklik tespit edilmedi. Radar her sabah 08:00'de çalışır.
                     </p>
                 ) : (
@@ -204,26 +204,26 @@ export default function RadarSekmesi() {
                             return (
                                 <div
                                     key={d.id}
-                                    className="border border-zinc-700 rounded overflow-hidden"
+                                    className="border border-[var(--border)] rounded overflow-hidden"
                                 >
                                     {/* Başlık satırı */}
                                     <div className="p-3 space-y-2">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-xs text-amber-400 font-medium">{d.madde}</span>
+                                                <span className="text-xs text-[var(--gold)] font-medium">{d.madde}</span>
                                                 {etkiBadge(d.etki_seviyesi)}
                                             </div>
-                                            <span className="text-xs text-zinc-500 shrink-0">{d.tarih.slice(0, 10)}</span>
+                                            <span className="text-xs text-[var(--text-muted)] shrink-0">{d.tarih.slice(0, 10)}</span>
                                         </div>
                                         <p className="text-sm text-white">{d.baslik}</p>
-                                        <p className="text-xs text-zinc-400">{d.ozet}</p>
+                                        <p className="text-xs text-[var(--text-2)]">{d.ozet}</p>
                                         <div className="flex items-center gap-3 flex-wrap">
                                             {d.resmi_gazete && (
                                                 <a
                                                     href={d.resmi_gazete}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="text-xs text-blue-400 hover:underline"
+                                                    className="text-xs text-[var(--blue)] hover:underline"
                                                 >
                                                     Resmi Gazete →
                                                 </a>
@@ -232,7 +232,7 @@ export default function RadarSekmesi() {
                                             {d.etkilenen_davalar && d.etkilenen_davalar.length > 0 ? (
                                                 <button
                                                     onClick={() => setAcikId(acik ? null : d.id)}
-                                                    className="text-xs text-amber-400 hover:text-amber-300 transition-colors"
+                                                    className="text-xs text-[var(--gold)] hover:text-[var(--gold-hover)] transition-colors"
                                                 >
                                                     {acik
                                                         ? "▲ Gizle"
@@ -242,7 +242,7 @@ export default function RadarSekmesi() {
                                                 <button
                                                     onClick={() => tetikleAnaliz(d.id)}
                                                     disabled={tetikleYukleniyor === d.id}
-                                                    className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-50"
+                                                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-2)] transition-colors disabled:opacity-50"
                                                 >
                                                     {tetikleYukleniyor === d.id
                                                         ? "⏳ Analiz yapılıyor..."
@@ -254,8 +254,8 @@ export default function RadarSekmesi() {
 
                                     {/* Etkilenen Davalar */}
                                     {acik && d.etkilenen_davalar && d.etkilenen_davalar.length > 0 && (
-                                        <div className="border-t border-zinc-700 bg-zinc-900 p-3 space-y-2">
-                                            <p className="text-xs font-medium text-zinc-400 mb-2">Etkilenen Davalar:</p>
+                                        <div className="border-t border-[var(--border)] bg-[var(--bg-1)] p-3 space-y-2">
+                                            <p className="text-xs font-medium text-[var(--text-2)] mb-2">Etkilenen Davalar:</p>
                                             {d.etkilenen_davalar.map((ed, i) => (
                                                 <div
                                                     key={i}
@@ -265,9 +265,9 @@ export default function RadarSekmesi() {
                                                         {etkiBadge(ed.etki_seviyesi)}
                                                         <span className="text-sm text-white font-medium">{ed.dava_adi}</span>
                                                     </div>
-                                                    <p className="text-xs text-zinc-300">{ed.etki_aciklama}</p>
+                                                    <p className="text-xs text-[var(--text-2)]">{ed.etki_aciklama}</p>
                                                     {ed.onerilen_aksiyon && (
-                                                        <p className="text-xs text-amber-400">
+                                                        <p className="text-xs text-[var(--gold)]">
                                                             💡 {ed.onerilen_aksiyon}
                                                         </p>
                                                     )}
@@ -282,7 +282,7 @@ export default function RadarSekmesi() {
                 )}
             </div>
 
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[var(--text-muted)]">
                 Bildirimler mobil uygulamaya FCM push olarak gönderilir. Radar her sabah 08:00'de otomatik çalışır.
             </p>
         </div>

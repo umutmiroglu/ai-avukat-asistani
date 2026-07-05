@@ -19,7 +19,7 @@ const PLANLAR = [
         ad:    "Stajyer",
         fiyat: "Ücretsiz",
         limit: "5 dava/ay",
-        renk:  "#6b7280",
+        renk:  "var(--text-muted)",
         ozellikler: ["Dilekçe Oluşturucu", "PDF / Word export", "Temel içtihat arama"],
         paddle_link: null as string | null,
     },
@@ -28,7 +28,7 @@ const PLANLAR = [
         ad:    "Solo Pro",
         fiyat: "1.500 ₺/ay",
         limit: "150 dava/ay",
-        renk:  "#c9a84c",
+        renk:  "var(--gold)",
         ozellikler: ["Tüm Stajyer özellikleri", "Dava Kasası (5 GB)", "Hukuki Asistan (RAG)", "Dava Ekonomisi", "Zamanaşımı alarmları"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_SOLO_PRO as string | undefined) ?? "#",
     },
@@ -37,7 +37,7 @@ const PLANLAR = [
         ad:    "Büro Standard",
         fiyat: "4.500 ₺/ay/seat",
         limit: "300 dava/ay",
-        renk:  "#60a5fa",
+        renk:  "var(--blue)",
         ozellikler: ["Tüm Solo Pro özellikleri", "Büro politika yönetimi", "Üslup profili", "Çoklu kullanıcı", "Öncelikli destek"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_BURO_STANDARD as string | undefined) ?? "#",
     },
@@ -46,7 +46,7 @@ const PLANLAR = [
         ad:    "Büro Pro",
         fiyat: "6.000 ₺/ay/seat",
         limit: "Sınırsız",
-        renk:  "#a78bfa",
+        renk:  "var(--purple)",
         ozellikler: ["Tüm Büro Standard özellikleri", "Sınırsız dava", "API erişimi", "Özel entegrasyon desteği"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_BURO_PRO as string | undefined) ?? "#",
     },
@@ -97,7 +97,7 @@ export default function AbonelikSekmesi() {
                             <div style={{
                                 height: "100%",
                                 borderRadius: "2px",
-                                background: bilgi.aylik_kullanim / bilgi.aylik_limit > 0.8 ? "#f87171" : "var(--gold)",
+                                background: bilgi.aylik_kullanim / bilgi.aylik_limit > 0.8 ? "var(--error-text)" : "var(--blue)",
                                 width: `${Math.min(100, (bilgi.aylik_kullanim / Math.max(bilgi.aylik_limit, 1)) * 100)}%`,
                             }} />
                         </div>
@@ -118,7 +118,7 @@ export default function AbonelikSekmesi() {
                             {aktif && (
                                 <span style={{
                                     position: "absolute", top: "-10px", left: "50%", transform: "translateX(-50%)",
-                                    background: plan.renk, color: "#0f1117", fontSize: "0.65rem",
+                                    background: plan.renk, color: "#fff", fontSize: "0.65rem",
                                     fontWeight: 700, padding: "0.15rem 0.6rem", borderRadius: "10px",
                                 }}>
                                     MEVCUT PLAN
@@ -141,7 +141,7 @@ export default function AbonelikSekmesi() {
                                     rel="noopener noreferrer"
                                     style={{
                                         display: "block", textAlign: "center", padding: "0.55rem",
-                                        background: plan.renk + "22", border: `1px solid ${plan.renk}`,
+                                        background: `color-mix(in srgb, ${plan.renk} 13%, transparent)`, border: `1px solid ${plan.renk}`,
                                         borderRadius: "6px", color: plan.renk, fontSize: "0.82rem",
                                         fontWeight: 600, textDecoration: "none", marginTop: "0.5rem",
                                     }}

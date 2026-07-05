@@ -317,7 +317,7 @@ export default function WhatsAppSekmesi() {
                             borderRadius: 10,
                             border: "none",
                             cursor: toggleYukleniyor ? "not-allowed" : "pointer",
-                            background: durum.otomatik_mod ? "var(--gold)" : "var(--surface-raised)",
+                            background: durum.otomatik_mod ? "var(--blue)" : "var(--surface-raised)",
                             position: "relative",
                             transition: "background 0.2s",
                             opacity: toggleYukleniyor ? 0.6 : 1,
@@ -459,7 +459,7 @@ export default function WhatsAppSekmesi() {
                                         {k.bekleyen_sayisi > 0 && (
                                             <span
                                                 style={{
-                                                    background: "var(--gold)",
+                                                    background: "var(--blue)",
                                                     color: "var(--bg)",
                                                     borderRadius: 10,
                                                     padding: "0px 6px",

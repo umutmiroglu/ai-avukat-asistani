@@ -24,9 +24,9 @@ interface Props {
 }
 
 const RISK_RENK: Record<string, { renk: string; bg: string; sirala: number }> = {
-    "yüksek": { renk: "#f87171", bg: "rgba(248,113,113,0.12)", sirala: 0 },
-    "orta":   { renk: "#fb923c", bg: "rgba(251,146,60,0.12)",  sirala: 1 },
-    "düşük":  { renk: "#4ade80", bg: "rgba(74,222,128,0.12)",  sirala: 2 },
+    "yüksek": { renk: "var(--error-text)", bg: "var(--error-bg)", sirala: 0 },
+    "orta":   { renk: "var(--warn)", bg: "var(--warn-bg)",  sirala: 1 },
+    "düşük":  { renk: "var(--success)", bg: "var(--success-bg)",  sirala: 2 },
 };
 
 type SiralamaAlan = "risk_seviyesi" | "konu" | "id";
@@ -114,7 +114,7 @@ export default function RiskTablosu({ davaId, belgeId, belgeAdi, onKapat }: Prop
     return (
         <div style={{
             background: "var(--bg)",
-            border: "1px solid rgba(201,168,76,0.3)",
+            border: "1px solid var(--border-gold)",
             borderTop: "none",
             borderRadius: "0 0 8px 8px",
         }}>
@@ -181,9 +181,9 @@ export default function RiskTablosu({ davaId, belgeId, belgeAdi, onKapat }: Prop
                 )}
 
                 {hata && (
-                    <div style={{ padding: "0.75rem 1rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "6px", color: "#f08080", fontSize: "0.82rem" }}>
+                    <div style={{ padding: "0.75rem 1rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem" }}>
                         {hata}
-                        <button onClick={analizeEt} style={{ marginLeft: "1rem", background: "transparent", border: "1px solid #f08080", borderRadius: "4px", color: "#f08080", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}>
+                        <button onClick={analizeEt} style={{ marginLeft: "1rem", background: "transparent", border: "1px solid var(--error-text)", borderRadius: "4px", color: "var(--error-text)", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}>
                             Tekrar Dene
                         </button>
                     </div>
@@ -254,7 +254,7 @@ export default function RiskTablosu({ davaId, belgeId, belgeAdi, onKapat }: Prop
                                             key={item.id}
                                             style={{
                                                 borderBottom: "1px solid var(--border)",
-                                                background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                                background: idx % 2 === 0 ? "transparent" : "var(--surface-2)",
                                             }}
                                         >
                                             <td style={{ padding: "0.6rem", color: "var(--muted)", verticalAlign: "top" }}>{item.id}</td>

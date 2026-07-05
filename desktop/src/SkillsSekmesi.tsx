@@ -37,9 +37,9 @@ const TIP_ETIKETI: Record<string, string> = {
 };
 
 const TIP_RENGI: Record<string, string> = {
-    prompt:   "bg-blue-900 text-blue-300 border-blue-700",
-    template: "bg-amber-900 text-amber-300 border-amber-700",
-    kural:    "bg-zinc-800 text-zinc-300 border-zinc-600",
+    prompt:   "bg-[var(--blue-surface)] text-[var(--blue)] border-[var(--border-blue)]",
+    template: "bg-[var(--warn-bg)] text-[var(--warn)] border-[var(--warn-border)]",
+    kural:    "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]",
 };
 
 // ---------------------------------------------------------------------------
@@ -334,8 +334,8 @@ export default function SkillsSekmesi() {
                                         <button
                                             onClick={() => sil(s)}
                                             style={{
-                                                background: "transparent", color: "#f87171",
-                                                border: "1px solid #7f1d1d",
+                                                background: "transparent", color: "var(--error-text)",
+                                                border: "1px solid var(--error-bg)",
                                                 borderRadius: 5, padding: "6px 10px",
                                                 cursor: "pointer", fontSize: "0.82rem",
                                             }}
@@ -422,7 +422,7 @@ export default function SkillsSekmesi() {
                     </div>
 
                     {hata && (
-                        <div style={{ color: "#f87171", fontSize: "0.85rem", background: "#450a0a", padding: "8px 12px", borderRadius: 6 }}>
+                        <div style={{ color: "var(--error-text)", fontSize: "0.85rem", background: "var(--error-bg)", padding: "8px 12px", borderRadius: 6 }}>
                             {hata}
                         </div>
                     )}
@@ -513,8 +513,8 @@ export default function SkillsSekmesi() {
                     {(calistirDurum === "tamamlandi" || calistirDurum === "hata") && calistirSonuc && (
                         <div
                             style={{
-                                background: calistirDurum === "hata" ? "#450a0a" : "var(--bg-1)",
-                                border: `1px solid ${calistirDurum === "hata" ? "#7f1d1d" : "var(--border-gold)"}`,
+                                background: calistirDurum === "hata" ? "var(--error-bg)" : "var(--bg-1)",
+                                border: `1px solid ${calistirDurum === "hata" ? "var(--error-bg)" : "var(--border-gold)"}`,
                                 borderRadius: 8, padding: 16,
                             }}
                         >

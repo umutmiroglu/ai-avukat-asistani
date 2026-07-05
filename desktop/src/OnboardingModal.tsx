@@ -50,7 +50,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                     {[1, 2, 3, 4].map(n => (
                         <div key={n} style={{
                             flex:       1,
-                            background: adim >= n ? "var(--gold)" : "var(--border)",
+                            background: adim >= n ? "var(--blue)" : "var(--border)",
                             transition: "background 0.3s",
                         }} />
                     ))}
@@ -83,8 +83,8 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
 
                             {/* Hukuki uyarı kutusu */}
                             <div style={{
-                                background:   "#2a1a00",
-                                border:       "1px solid #c9a84c66",
+                                background:   "var(--warn-bg)",
+                                border:       "1px solid var(--border-gold)",
                                 borderRadius: "8px",
                                 padding:      "1rem 1.1rem",
                                 marginBottom: "1.5rem",
@@ -99,7 +99,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 }}>
                                     Yasal Uyarı
                                 </div>
-                                <p style={{ fontSize: "0.82rem", color: "#d4a84b", lineHeight: 1.6, margin: 0 }}>
+                                <p style={{ fontSize: "0.82rem", color: "var(--gold)", lineHeight: 1.6, margin: 0 }}>
                                     Türk Avukatlık Kanunu'nun 35. maddesi uyarınca hukuki tavsiye yalnızca baroya
                                     kayıtlı avukatlar tarafından verilebilir. Jussi bir avukatın yerini tutmaz;
                                     ürettiği tüm içerikler taslak niteliğindedir ve mahkemeye sunulmadan önce
@@ -121,7 +121,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                             <div style={{
                                 maxHeight:    "260px",
                                 overflowY:    "auto",
-                                background:   "#0f1117",
+                                background:   "var(--surface)",
                                 border:       "1px solid var(--border)",
                                 borderRadius: "8px",
                                 padding:      "1rem 1.1rem",
@@ -209,7 +209,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                     { ikon: "📊", baslik: "Ekonomi",  aciklama: "Yasal faiz, kıdem tazminatı, harç ve vekalet ücreti hesaplayın." },
                                 ].map(({ ikon, baslik, aciklama }) => (
                                     <div key={baslik} style={{
-                                        background:   "#0f1117",
+                                        background:   "var(--surface)",
                                         border:       "1px solid var(--border)",
                                         borderRadius: "8px",
                                         padding:      "0.9rem",
@@ -254,7 +254,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                             style={{
                                                 flex:          1,
                                                 padding:       "1.25rem 0.75rem",
-                                                background:    secili ? "rgba(201,168,76,0.12)" : "#0f1117",
+                                                background:    secili ? "var(--blue-surface)" : "var(--surface)",
                                                 border:        `2px solid ${secili ? "var(--gold)" : "var(--border)"}`,
                                                 borderRadius:  "10px",
                                                 cursor:        "pointer",
@@ -275,7 +275,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                                 imageRendering:      "pixelated",
                                                 flexShrink:          0,
                                             }} aria-hidden="true" />
-                                            <div style={{ fontSize: "0.88rem", fontWeight: 600, color: secili ? "var(--gold)" : "#EDE8DF", fontFamily: "Georgia, serif" }}>
+                                            <div style={{ fontSize: "0.88rem", fontWeight: 600, color: secili ? "var(--gold)" : "var(--text)", fontFamily: "Georgia, serif" }}>
                                                 {tur === "bear" ? "Kutup Ayısı" : "Koala"}
                                             </div>
                                             <div style={{ fontSize: "0.75rem", color: "var(--muted)", textAlign: "center", lineHeight: 1.4 }}>
@@ -316,8 +316,8 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
 const btnStyle: React.CSSProperties = {
     flex:          1,
     padding:       "0.7rem 1rem",
-    background:    "var(--gold)",
-    color:         "#0f1117",
+    background:    "var(--blue)",
+    color:         "#fff",
     border:        "none",
     borderRadius:  "6px",
     fontSize:      "0.9rem",

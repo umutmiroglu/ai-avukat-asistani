@@ -87,7 +87,7 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
     return (
         <div style={{
             background:   "var(--bg)",
-            border:       "1px solid rgba(167,139,250,0.35)",
+            border:       "1px solid var(--purple-border)",
             borderTop:    "none",
             borderRadius: "0 0 8px 8px",
         }}>
@@ -101,7 +101,7 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                 background:     "var(--surface)",
             }}>
                 <div>
-                    <span style={{ fontSize: "0.78rem", color: "#a78bfa", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                    <span style={{ fontSize: "0.78rem", color: "var(--purple)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
                         Tanık Sorgusu &amp; İtiraz Hazırlığı
                     </span>
                     <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>
@@ -168,11 +168,11 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
 
                 {/* Hata */}
                 {hata && (
-                    <div style={{ padding: "0.75rem 1rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "6px", color: "#f08080", fontSize: "0.82rem" }}>
+                    <div style={{ padding: "0.75rem 1rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem" }}>
                         {hata}
                         <button
                             onClick={analizeEt}
-                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid #f08080", borderRadius: "4px", color: "#f08080", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
+                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid var(--error-text)", borderRadius: "4px", color: "var(--error-text)", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
                         >
                             Tekrar Dene
                         </button>
@@ -200,10 +200,10 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                 {/* Grup başlığı */}
                                 <div style={{
                                     padding:    "0.6rem 0.875rem",
-                                    background: "rgba(167,139,250,0.08)",
+                                    background: "var(--purple-bg)",
                                     borderBottom: "1px solid var(--border)",
                                 }}>
-                                    <p style={{ fontSize: "0.82rem", color: "#a78bfa", fontWeight: 600 }}>
+                                    <p style={{ fontSize: "0.82rem", color: "var(--purple)", fontWeight: 600 }}>
                                         {gi + 1}. İddia: {grup.iddia}
                                     </p>
                                     {grup.amac && (
@@ -223,19 +223,19 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                                 alignItems:    "flex-start",
                                                 gap:           "0.5rem",
                                                 padding:       "0.55rem 0.875rem",
-                                                borderBottom:  si < grup.sorular.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                                                borderBottom:  si < grup.sorular.length - 1 ? "1px solid var(--border-subtle)" : "none",
                                             }}>
                                                 <span style={{
                                                     flexShrink:  0,
                                                     width:       "1.4rem",
                                                     height:      "1.4rem",
-                                                    background:  "rgba(167,139,250,0.15)",
+                                                    background:  "var(--purple-bg)",
                                                     borderRadius: "50%",
                                                     display:     "flex",
                                                     alignItems:  "center",
                                                     justifyContent: "center",
                                                     fontSize:    "0.65rem",
-                                                    color:       "#a78bfa",
+                                                    color:       "var(--purple)",
                                                     fontWeight:  600,
                                                     marginTop:   "0.05rem",
                                                 }}>
@@ -253,7 +253,7 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                                         background:   "transparent",
                                                         border:       "1px solid var(--border)",
                                                         borderRadius: "4px",
-                                                        color:        kopyalandi === globalIdx ? "#4ade80" : "var(--muted)",
+                                                        color:        kopyalandi === globalIdx ? "var(--success)" : "var(--muted)",
                                                         fontSize:     "0.7rem",
                                                         cursor:       "pointer",
                                                     }}
@@ -282,13 +282,13 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                 {/* İtiraz */}
                                 <div style={{
                                     padding:      "0.55rem 0.875rem",
-                                    background:   "rgba(248,113,113,0.07)",
+                                    background:   "var(--error-bg)",
                                     borderBottom: "1px solid var(--border)",
                                 }}>
                                     <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.2rem" }}>
                                         Muhtemel İtiraz
                                     </p>
-                                    <p style={{ fontSize: "0.82rem", color: "#f87171", lineHeight: 1.5 }}>
+                                    <p style={{ fontSize: "0.82rem", color: "var(--error-text)", lineHeight: 1.5 }}>
                                         {item.olasi_itiraz}
                                     </p>
                                 </div>
@@ -298,15 +298,15 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                     <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.2rem" }}>
                                         Yanıt Taslağı
                                     </p>
-                                    <p style={{ fontSize: "0.82rem", color: "#4ade80", lineHeight: 1.55 }}>
+                                    <p style={{ fontSize: "0.82rem", color: "var(--success)", lineHeight: 1.55 }}>
                                         {item.yanit_taslagi}
                                     </p>
                                 </div>
 
                                 {/* Dayanak */}
                                 {item.dayanak && (
-                                    <div style={{ padding: "0.45rem 0.875rem", background: "rgba(96,165,250,0.05)" }}>
-                                        <p style={{ fontSize: "0.72rem", color: "#60a5fa", lineHeight: 1.45 }}>
+                                    <div style={{ padding: "0.45rem 0.875rem", background: "var(--blue-surface)" }}>
+                                        <p style={{ fontSize: "0.72rem", color: "var(--blue)", lineHeight: 1.45 }}>
                                             ⚖ {item.dayanak}
                                         </p>
                                     </div>

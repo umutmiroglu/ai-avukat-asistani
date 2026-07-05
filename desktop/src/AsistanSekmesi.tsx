@@ -116,7 +116,7 @@ export default function AsistanSekmesi() {
                                 lineHeight:   1.5,
                                 transition:   "border-color 0.15s",
                             }}
-                            onMouseEnter={e => (e.currentTarget.style.borderColor = "rgba(201,168,76,0.5)")}
+                            onMouseEnter={e => (e.currentTarget.style.borderColor = "var(--border-gold)")}
                             onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--border)")}
                         >
                             {o}
@@ -180,8 +180,8 @@ export default function AsistanSekmesi() {
                 {hata && (
                     <div style={{
                         padding: "0.65rem 0.875rem",
-                        background: "#3a1515", border: "1px solid #6b2020",
-                        borderRadius: "6px", color: "#f08080", fontSize: "0.82rem",
+                        background: "var(--error-bg)", border: "1px solid var(--error-border)",
+                        borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem",
                     }}>
                         {hata}
                     </div>
@@ -216,8 +216,8 @@ function MesajBalonu({ mesaj }: { mesaj: Mesaj }) {
                 maxWidth:     "85%",
                 padding:      "0.75rem 1rem",
                 borderRadius: isUser ? "12px 12px 4px 12px" : "12px 12px 12px 4px",
-                background:   isUser ? "rgba(201,168,76,0.15)" : "var(--surface)",
-                border:       isUser ? "1px solid rgba(201,168,76,0.3)" : "1px solid var(--border)",
+                background:   isUser ? "var(--gold-glow)" : "var(--surface)",
+                border:       isUser ? "1px solid var(--border-gold)" : "1px solid var(--border)",
             }}>
                 {isUser ? (
                     <span style={{ fontSize: "0.875rem", color: "var(--text)", whiteSpace: "pre-wrap", fontFamily: "Georgia, serif", lineHeight: 1.7 }}>
@@ -267,7 +267,7 @@ function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef,
                     style={{
                         flex:         1,
                         padding:      "0.65rem 0.875rem",
-                        background:   "#0f1117",
+                        background:   "var(--surface)",
                         border:       "1px solid var(--border)",
                         borderRadius: "8px",
                         color:        "var(--text)",
@@ -292,8 +292,8 @@ function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef,
                         disabled={!value.trim() || yukleniyor}
                         style={{
                             padding:      "0.65rem 1.25rem",
-                            background:   "var(--gold)",
-                            color:        "#0f1117",
+                            background:   "var(--blue)",
+                            color:        "#fff",
                             border:       "none",
                             borderRadius: "8px",
                             fontSize:     "0.875rem",
