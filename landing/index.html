@@ -626,6 +626,72 @@ body{
 .fade-up.d2{transition-delay:.36s}
 .fade-up.d3{transition-delay:.54s}
 .fade-up.d4{transition-delay:.72s}
+
+/* ═══════ KİTAP — sayfa katman sistemi ═══════ */
+#kitap { position: relative; }
+@media (min-width: 769px) {
+  body.kitap-aktif { perspective: 1800px; }
+  .sayfa {
+    position: fixed; inset: 0;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+  }
+  .sayfa.uzak { visibility: hidden; }
+}
+.sayfa-on, .sayfa-arka {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.sayfa-on {
+  background: var(--navy-1);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 90px 7vw 60px;
+  overflow: hidden;
+}
+.sayfa-arka {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(105deg, rgba(33,39,46,0.05), transparent 30%),
+    var(--navy);
+}
+/* dönüş bükülme gölgesi — JS --turn set eder (0..1) */
+.sayfa::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 40%, rgba(33,39,46,0.28) 100%);
+  opacity: calc(var(--turn, 0) * 1.2);
+  transition: none;
+}
+.sayfa.donuyor {
+  box-shadow: 14px 8px 44px rgba(16,24,40,0.22);
+  will-change: transform;
+}
+/* alttaki sayfanın aydınlanması */
+.sayfa.altta .sayfa-on { opacity: calc(0.92 + var(--aydinlanma, 0) * 0.08); }
+
+/* sayfa altı numarası */
+.sayfa-no {
+  position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+  font-family: var(--serif); font-style: italic; font-size: 12px;
+  color: var(--muted); letter-spacing: 0.15em;
+}
+
+/* sayfa göstergesi (progress bar'ın yerine) */
+#sayfa-gosterge {
+  position: fixed; right: 26px; bottom: 24px; z-index: 500;
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--serif); font-size: 12px; color: var(--muted);
+  letter-spacing: 0.12em;
+}
+#sayfa-gosterge .cizgi {
+  width: 60px; height: 1px; background: var(--muted); opacity: 0.4;
+  position: relative; overflow: visible;
+}
+#sayfa-gosterge .cizgi i {
+  position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold);
+  width: calc(var(--oran, 0) * 100%);
+}
 </style>
 </head>
 <body>
