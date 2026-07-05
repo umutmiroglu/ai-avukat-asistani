@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jussi — Türk Hukuku için Yapay Zeka Danışmanı</title>
-<meta name="description" content="19+ modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde kapsamlı Dava Analiz Raporu. Solo Pro 1.500 TRY/ay.">
+<meta name="description" content="27 modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde kapsamlı Dava Analiz Raporu. Solo Pro 1.500 TRY/ay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,700;0,800;1,300;1,400;1,600&family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
@@ -692,12 +692,52 @@ body{
   position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold);
   width: calc(var(--oran, 0) * 100%);
 }
+
+/* ── İçindekiler ── */
+.ic-label { font-size: 10px; letter-spacing: 0.3em; color: var(--silver-2); margin-bottom: 18px; }
+.ic-baslik { font-family: var(--serif); font-size: clamp(34px, 4.5vw, 54px); font-weight: 400; color: var(--cream); margin-bottom: 44px; }
+.ic-liste { width: min(560px, 86vw); display: flex; flex-direction: column; gap: 4px; }
+.ic-satir {
+  display: flex; align-items: baseline; gap: 14px; padding: 13px 10px;
+  text-decoration: none; border-radius: 6px; transition: background 0.2s;
+}
+.ic-satir:hover { background: rgba(86,107,130,0.07); text-decoration: none; }
+.ic-roma { font-family: var(--serif); font-style: italic; width: 30px; color: var(--gold); font-size: 17px; }
+.ic-ad { font-size: 16px; color: var(--cream); font-weight: 500; }
+.ic-nokta { flex: 1; border-bottom: 1px dotted rgba(33,39,46,0.25); transform: translateY(-4px); }
+.ic-syf { font-family: var(--serif); font-style: italic; color: var(--muted); font-size: 14px; }
+.ic-stat { display: flex; gap: 14px; margin-top: 46px; font-size: 13px; color: var(--muted); align-items: baseline; }
+.ic-stat b { color: var(--gold); font-family: var(--serif); font-size: 19px; font-weight: 600; }
+.ic-stat i { opacity: 0.4; }
+
+/* ── Bölüm sayfaları ── */
+.bolum-ic { display: grid; grid-template-columns: 1fr 0.85fr; gap: 5vw; align-items: center; width: min(1080px, 88vw); }
+.bolum-roma {
+  font-family: var(--serif); font-style: italic; font-size: clamp(64px, 9vw, 120px);
+  color: var(--gold); line-height: 1; opacity: 0.9;
+}
+.bolum-baslik { font-family: var(--serif); font-size: clamp(30px, 3.6vw, 46px); font-weight: 400; color: var(--cream); margin: 10px 0 14px; }
+.bolum-ozet { font-size: 15px; color: var(--silver); line-height: 1.65; margin-bottom: 26px; max-width: 46ch; }
+.modul-liste { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.modul-liste li {
+  position: relative; font-size: 12.5px; color: var(--silver-2);
+  border: 1px solid rgba(33,39,46,0.14); background: var(--navy-2);
+  padding: 7px 13px; border-radius: 6px; overflow: hidden;
+  transition: border-color 0.2s, color 0.2s;
+}
+.modul-liste li:hover { border-color: var(--gold); color: var(--cream); }
+/* hover köşe kıvrımı */
+.modul-liste li::after {
+  content: ""; position: absolute; top: 0; right: 0;
+  border: 0 solid transparent; border-top-color: rgba(86,107,130,0.28);
+  transition: border-width 0.18s ease;
+}
+.modul-liste li:hover::after { border-width: 0 0 16px 16px; border-top-color: var(--gold); }
+.bolum-sag { display: flex; justify-content: center; }
+@media (max-width: 900px) { .bolum-ic { grid-template-columns: 1fr; } .bolum-sag { display: none; } }
 </style>
 </head>
 <body>
-
-<!-- PROGRESS BAR -->
-<div id="progress-bar"></div>
 
 <!-- PRELOADER -->
 <div id="preloader">
@@ -717,10 +757,11 @@ body{
 
 <!-- MOBILE MENU -->
 <div id="mobile-menu">
-  <a href="javascript:void(0)" data-scroll-to="1700">Sorun</a>
-  <a href="javascript:void(0)" data-scroll-to="2100">Özellikler</a>
-  <a href="javascript:void(0)" data-scroll-to="5350">Fiyat</a>
-  <a href="javascript:void(0)" data-scroll-to="6100">SSS</a>
+  <a href="javascript:void(0)" data-sayfa-hedef="1">Sorun</a>
+  <a href="javascript:void(0)" data-sayfa-hedef="2">İçindekiler</a>
+  <a href="javascript:void(0)" data-sayfa-hedef="8">Nasıl Çalışır</a>
+  <a href="javascript:void(0)" data-sayfa-hedef="9">Fiyat</a>
+  <a href="javascript:void(0)" data-sayfa-hedef="10">SSS</a>
   <a href="javascript:void(0)" class="mob-cta" data-scroll-to="6500">Hesap Oluştur</a>
 </div>
 
@@ -739,11 +780,11 @@ body{
         <span class="nav-wordmark">JUSSI</span>
       </a>
       <ul class="nav-links">
-        <li><a href="javascript:void(0)" data-nav-to="1700">Sorun</a></li>
-        <li><a href="javascript:void(0)" data-nav-to="2100">Özellikler</a></li>
-        <li><a href="javascript:void(0)" data-nav-to="4400">Nasıl Çalışır</a></li>
-        <li><a href="javascript:void(0)" data-nav-to="5350">Fiyat</a></li>
-        <li><a href="javascript:void(0)" data-nav-to="6100">SSS</a></li>
+        <li><a href="#" data-sayfa-hedef="1">Sorun</a></li>
+        <li><a href="#" data-sayfa-hedef="2">İçindekiler</a></li>
+        <li><a href="#" data-sayfa-hedef="8">Nasıl Çalışır</a></li>
+        <li><a href="#" data-sayfa-hedef="9">Fiyat</a></li>
+        <li><a href="#" data-sayfa-hedef="10">SSS</a></li>
         <li><a href="javascript:void(0)" class="nav-cta" data-nav-to="6500" data-mag>HESAP OLUŞTUR</a></li>
       </ul>
       <button id="hamburger" aria-label="Menü" onclick="toggleMobileMenu()">
@@ -751,8 +792,12 @@ body{
       </button>
     </nav>
 
+    <div id="kitap">
+
     <!-- SCENE: HERO -->
-    <section id="hero" class="scene">
+    <section class="sayfa" id="pg-kapak" data-no="1">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
       <canvas id="hero-canvas"></canvas>
       <div id="hero-glow"></div>
       <div id="hero-grid"></div>
@@ -765,20 +810,24 @@ body{
         <h1 id="hero-h1">Hukuki <em>Zeka,</em></h1>
         <p id="hero-sub">artık erişilebilir fiyatta.</p>
         <div class="hero-divider" id="hero-div"></div>
-        <p id="hero-desc">19+ modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde 4 bölümlü <strong>Dava Analiz Raporu</strong> — analiz, dilekçe taslağı, strateji, emsal.</p>
+        <p id="hero-desc">27 modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde 4 bölümlü <strong>Dava Analiz Raporu</strong> — analiz, dilekçe taslağı, strateji, emsal.</p>
         <div class="hero-cta-row" id="hero-ctas">
           <a href="javascript:void(0)" class="btn-gold" data-nav-to="6500" data-mag>HESAP OLUŞTUR</a>
-          <a href="javascript:void(0)" class="btn-ghost" data-nav-to="4400">Nasıl Çalışır? ↓</a>
+          <a href="#" class="btn-ghost" data-sayfa-hedef="8">Nasıl Çalışır? ↓</a>
         </div>
       </div>
       <div class="hero-scroll-ind">
         <div class="scroll-line"></div>
         <span class="scroll-label">Scroll</span>
       </div>
+      <div class="sayfa-no">— 1 —</div>
+      </div>
     </section>
 
     <!-- SCENE: PAIN -->
-    <section id="pain" class="scene">
+    <section class="sayfa" id="pg-sorun" data-no="2">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
       <div class="pain-inner">
         <div class="pain-left">
           <span class="section-label fade-up" id="pain-label">Sorun</span>
@@ -824,73 +873,156 @@ body{
           </div>
         </div>
       </div>
+      <div class="sayfa-no">— 2 —</div>
+      </div>
     </section>
 
-    <!-- SCENE: FEATURES -->
-    <section id="features" class="scene">
-      <div class="feat-inner">
-        <div class="feat-left">
-          <span class="section-label fade-up" id="feat-label">Özellikler</span>
-          <div class="feat-name-wrap">
-            <div class="feat-name active" data-feat="0">Dava Analiz<br><em>Raporu</em></div>
-            <div class="feat-name" data-feat="1">İçtihat Motoru</div>
-            <div class="feat-name" data-feat="2">Kazanma Analizi</div>
-            <div class="feat-name" data-feat="3">Dilekçe Stüdyosu</div>
-            <div class="feat-name" data-feat="4">Mevzuat Radar</div>
-            <div class="feat-name" data-feat="5">Desktop + Mobil</div>
-            <div class="feat-num-bg" id="feat-num-bg">01</div>
-          </div>
-          <div class="feat-dots" id="feat-dots">
-            <div class="feat-dot active"></div>
-            <div class="feat-dot"></div>
-            <div class="feat-dot"></div>
-            <div class="feat-dot"></div>
-            <div class="feat-dot"></div>
-            <div class="feat-dot"></div>
-          </div>
-          <div class="feat-progress">
-            <div class="feat-progress-fill" id="feat-prog" style="width:16.66%"></div>
-          </div>
+    <!-- SAYFA: İÇİNDEKİLER -->
+    <section class="sayfa" id="pg-icindekiler" data-no="3">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
+        <div class="ic-label">— İÇİNDEKİLER —</div>
+        <h2 class="ic-baslik">Beş bölümde Jussi</h2>
+        <nav class="ic-liste" aria-label="Bölümler">
+          <a href="#" class="ic-satir" data-hedef="3"><span class="ic-roma">I</span><span class="ic-ad">Dava Hazırlığı</span><span class="ic-nokta"></span><span class="ic-syf">4</span></a>
+          <a href="#" class="ic-satir" data-hedef="4"><span class="ic-roma">II</span><span class="ic-ad">İçtihat &amp; Araştırma</span><span class="ic-nokta"></span><span class="ic-syf">5</span></a>
+          <a href="#" class="ic-satir" data-hedef="5"><span class="ic-roma">III</span><span class="ic-ad">Dava Yönetimi</span><span class="ic-nokta"></span><span class="ic-syf">6</span></a>
+          <a href="#" class="ic-satir" data-hedef="6"><span class="ic-roma">IV</span><span class="ic-ad">Büro &amp; Müvekkil</span><span class="ic-nokta"></span><span class="ic-syf">7</span></a>
+          <a href="#" class="ic-satir" data-hedef="7"><span class="ic-roma">V</span><span class="ic-ad">Takip &amp; Tahsilat</span><span class="ic-nokta"></span><span class="ic-syf">8</span></a>
+        </nav>
+        <div class="ic-stat">
+          <span><b data-sayac="10463">0</b> içtihat</span><i>·</i>
+          <span><b data-sayac="27">0</b> modül</span><i>·</i>
+          <span><b data-sayac="8">0</b> hukuk dalı</span>
         </div>
-        <div class="feat-right">
-          <div class="feat-desc-wrap">
-            <div class="feat-desc active" data-feat="0">
-              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h20l8 8v28H8z"/><path d="M28 4v8h8" stroke-opacity=".35"/><line x1="14" y1="20" x2="30" y2="20"/><line x1="14" y1="26" x2="30" y2="26"/><line x1="14" y1="32" x2="22" y2="32"/></svg>
-              <p class="feat-body">Davayı 6 alanda anlatın; yapay zeka birden fazla hukuki bakış açısından analiz eder. Dakikalar içinde elinizde: hukuki analiz, dilekçe taslağı, dava stratejisi ve emsal listesi — PDF, DOCX veya UYAP formatında.</p>
-              <span class="feat-tag">Analiz · Dilekçe · Strateji · Emsal</span>
-            </div>
-            <div class="feat-desc" data-feat="1">
-              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="18" cy="18" r="13"/><line x1="27.5" y1="27.5" x2="40" y2="40"/><line x1="13" y1="18" x2="23" y2="18" stroke-opacity=".4"/><line x1="18" y1="13" x2="18" y2="23" stroke-opacity=".4"/></svg>
-              <p class="feat-body">10.463 Yargıtay ve Danıştay kararı anında erişilebilir. Dava koşullarınıza göre ilgili emsal otomatik bulunur; esas/karar no ile doğrudan arama, atıf doğrulama ve geçerlilik kontrolü dahil.</p>
-              <span class="feat-tag">10.463 Karar · Anlamsal Arama · Atıf Kontrolü</span>
-            </div>
-            <div class="feat-desc" data-feat="2">
-              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="4" y1="40" x2="40" y2="40"/><line x1="4" y1="40" x2="4" y2="6"/><rect x="9" y="28" width="8" height="12"/><rect x="20" y="19" width="8" height="21"/><rect x="31" y="11" width="8" height="29"/></svg>
-              <p class="feat-body">Davayı girdikten sonra yapay zeka emsal kararlarla desteklenmiş %0–100 kazanma olasılığı hesaplar. Risk faktörleri, güçlü/zayıf taraflar ve önerilen strateji açıkça gösterilir.</p>
-              <span class="feat-tag">Kazanma Olasılığı · Risk Analizi · Emsal Destekli</span>
-            </div>
-            <div class="feat-desc" data-feat="3">
-              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 38l4-12 22-22 8 8-22 22z"/><line x1="28" y1="8" x2="36" y2="16"/><line x1="6" y1="38" x2="14" y2="38" stroke-opacity=".4"/></svg>
-              <p class="feat-body">Sağ-tık AI yeniden yaz, üslup öğrenme, Bespoke AI DNA profili. UYAP UDF, DOCX ve PDF export. Modüler araç çubuğu: Anti-Hakim modu, HMK uygunluk kontrolü, büro politikası denetimi.</p>
-              <span class="feat-tag">UDF · DOCX · PDF · UYAP</span>
-            </div>
-            <div class="feat-desc" data-feat="4">
-              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="22" y1="40" x2="22" y2="28"/><circle cx="22" cy="26" r="3.5"/><path d="M11 38a16 16 0 0 1 22 0"/><path d="M5 44a24 24 0 0 1 34 0" stroke-opacity=".4"/></svg>
-              <p class="feat-body">Resmi Gazete her gün otomatik taranır. Yeni bir kanun değişikliği aktif davalarınızı etkiliyor mu? Hangi davalar kritik etkileniyor, hangisi bilgi amaçlı — anlık bildirimle öğrenin.</p>
-              <span class="feat-tag">Günlük Tarama · Dava Eşleştirme · Anlık Bildirim</span>
-            </div>
-            <div class="feat-desc" data-feat="5">
-              <svg class="feat-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="28" height="20" rx="2"/><line x1="16" y1="28" x2="16" y2="34"/><line x1="10" y1="34" x2="22" y2="34"/><rect x="32" y="13" width="10" height="16" rx="1.5"/><line x1="37" y1="25.5" x2="37" y2="26.5"/></svg>
-              <p class="feat-body">Masaüstünde, telefonda, UYAP'ta — Jussi her yerde. Windows masaüstü uygulaması, iOS ve Android mobil uygulama, UYAP'a entegre Chrome eklentisi. Tek hesap, tüm cihazlarda senkron.</p>
-              <span class="feat-tag">Windows · iOS · Android · UYAP Chrome</span>
-            </div>
+        <div class="sayfa-no">— 3 —</div>
+      </div>
+    </section>
+
+    <!-- SAYFA: BÖLÜM I -->
+    <section class="sayfa" id="pg-bolum1" data-no="4">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
+        <div class="bolum-ic">
+          <div class="bolum-sol">
+            <div class="bolum-roma">I</div>
+            <h2 class="bolum-baslik">Dava Hazırlığı</h2>
+            <p class="bolum-ozet">Altı alanlık formdan dört bölümlü Hukuki Dossier'e: analiz, dilekçe taslağı, strateji, emsal.</p>
+            <ul class="modul-liste">
+              <li>Dilekçe Stüdyosu</li>
+              <li>Parametrik Şablonlar</li>
+              <li>HMK Usul Kontrolü</li>
+              <li>Üslup DNA'sı</li>
+              <li>Adversarial Simülatör</li>
+              <li>Kazanma Olasılığı</li>
+            </ul>
           </div>
+          <div class="bolum-sag"><div class="vinyet" id="vin-1"></div></div>
         </div>
+        <div class="sayfa-no">— 4 —</div>
+      </div>
+    </section>
+
+    <!-- SAYFA: BÖLÜM II -->
+    <section class="sayfa" id="pg-bolum2" data-no="5">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
+        <div class="bolum-ic">
+          <div class="bolum-sol">
+            <div class="bolum-roma">II</div>
+            <h2 class="bolum-baslik">İçtihat &amp; Araştırma</h2>
+            <p class="bolum-ozet">Yargıtay ve Danıştay'dan güncel mevzuata: arama, doğrulama, atıf — halüsinasyon filtresiyle.</p>
+            <ul class="modul-liste">
+              <li>İçtihat Motoru</li>
+              <li>Hukuki Asistan</li>
+              <li>Mevzuat Radarı</li>
+              <li>Etki Analizi</li>
+              <li>Computable Law</li>
+              <li>Hukuki Çeviri</li>
+            </ul>
+          </div>
+          <div class="bolum-sag"><div class="vinyet" id="vin-2"></div></div>
+        </div>
+        <div class="sayfa-no">— 5 —</div>
+      </div>
+    </section>
+
+    <!-- SAYFA: BÖLÜM III -->
+    <section class="sayfa" id="pg-bolum3" data-no="6">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
+        <div class="bolum-ic">
+          <div class="bolum-sol">
+            <div class="bolum-roma">III</div>
+            <h2 class="bolum-baslik">Dava Yönetimi</h2>
+            <p class="bolum-ozet">Dosyanız tek kasada: belgelerinizle sohbet edin, çelişkileri ve karşı tarafın zayıflıklarını görün.</p>
+            <ul class="modul-liste">
+              <li>Dava Kasası &amp; Belge RAG</li>
+              <li>Otomatik Kronoloji</li>
+              <li>Çelişki Tespiti</li>
+              <li>Karşı Taraf Analizi</li>
+              <li>Dava DNA</li>
+              <li>Sözleşme Risk Skoru</li>
+              <li>E-Tebligat</li>
+              <li>UYAP Zekâsı</li>
+            </ul>
+          </div>
+          <div class="bolum-sag"><div class="vinyet" id="vin-3"></div></div>
+        </div>
+        <div class="sayfa-no">— 6 —</div>
+      </div>
+    </section>
+
+    <!-- SAYFA: BÖLÜM IV -->
+    <section class="sayfa" id="pg-bolum4" data-no="7">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
+        <div class="bolum-ic">
+          <div class="bolum-sol">
+            <div class="bolum-roma">IV</div>
+            <h2 class="bolum-baslik">Büro &amp; Müvekkil</h2>
+            <p class="bolum-ozet">Büronun nabzı tek panelde; müvekkil iletişimi portaldan WhatsApp'a otomatik.</p>
+            <ul class="modul-liste">
+              <li>Büro Finansı</li>
+              <li>Büro Zekâ Paneli</li>
+              <li>Müvekkil Portalı</li>
+              <li>WhatsApp AI</li>
+              <li>Video Konferans</li>
+              <li>Beceri Sistemi</li>
+            </ul>
+          </div>
+          <div class="bolum-sag"><div class="vinyet" id="vin-4"></div></div>
+        </div>
+        <div class="sayfa-no">— 7 —</div>
+      </div>
+    </section>
+
+    <!-- SAYFA: BÖLÜM V -->
+    <section class="sayfa" id="pg-bolum5" data-no="8">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
+        <div class="bolum-ic">
+          <div class="bolum-sol">
+            <div class="bolum-roma">V</div>
+            <h2 class="bolum-baslik">Takip &amp; Tahsilat</h2>
+            <p class="bolum-ozet">İİK md.58 takip talebinden BATNA stratejisine — alacağın peşini AI bırakmaz.</p>
+            <ul class="modul-liste">
+              <li>İcra Takip Üreteci</li>
+              <li>Arabuluculuk Asistanı</li>
+              <li>Arabuluculuk Koçu (BATNA)</li>
+              <li>Hukuki Hesaplamalar</li>
+            </ul>
+          </div>
+          <div class="bolum-sag"><div class="vinyet" id="vin-5"></div></div>
+        </div>
+        <div class="sayfa-no">— 8 —</div>
       </div>
     </section>
 
     <!-- SCENE: HOW IT WORKS -->
-    <section id="how" class="scene">
+    <section class="sayfa" id="pg-nasil" data-no="9">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
       <div class="how-inner">
         <span class="section-label fade-up" id="how-label">Süreç</span>
         <h2 class="how-h2 fade-up d1" id="how-heading">3 adımda <em>Dava Analiz Raporu.</em></h2>
@@ -922,10 +1054,14 @@ body{
           </div>
         </div>
       </div>
+      <div class="sayfa-no">— 9 —</div>
+      </div>
     </section>
 
     <!-- SCENE: PRICING -->
-    <section id="pricing" class="scene">
+    <section class="sayfa" id="pg-fiyat" data-no="10">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
       <div class="pricing-inner">
         <span class="section-label fade-up" id="pricing-label">Fiyatlandırma</span>
         <h2 class="pricing-h2 fade-up d1" id="pricing-heading">Büronuzun ölçeğine göre.</h2>
@@ -949,7 +1085,7 @@ body{
             <span class="feat-badge">En Popüler</span>
             <span class="card-tier">Solo Pro</span>
             <div class="card-price">1.500 <span>TRY / ay</span></div>
-            <div class="card-volume">150 dava / ay · Tüm 19+ modül</div>
+            <div class="card-volume">150 dava / ay · Tüm 27 modül</div>
             <div class="card-divider"></div>
             <ul class="card-features">
               <li>Tam Dava Analiz Raporu</li>
@@ -978,10 +1114,14 @@ body{
           </div>
         </div>
       </div>
+      <div class="sayfa-no">— 10 —</div>
+      </div>
     </section>
 
     <!-- SCENE: FAQ -->
-    <section id="faq" class="scene">
+    <section class="sayfa" id="pg-sss" data-no="11">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
       <div class="faq-inner">
         <div class="faq-content">
           <span class="section-label fade-up" id="faq-label" style="text-align:center;display:block">SSS</span>
@@ -1033,10 +1173,14 @@ body{
           </div>
         </div>
       </div>
+      <div class="sayfa-no">— 11 —</div>
+      </div>
     </section>
 
     <!-- SCENE: CTA -->
-    <section id="cta" class="scene">
+    <section class="sayfa" id="pg-kapanis" data-no="12">
+      <div class="sayfa-arka" aria-hidden="true"></div>
+      <div class="sayfa-on">
       <div id="cta-glow"></div>
       <div class="cta-inner">
         <span class="section-label fade-up" id="cta-label">Beta'ya Katıl</span>
@@ -1044,7 +1188,11 @@ body{
         <p class="cta-sub fade-up d2" id="cta-subtext"><strong>14 gün ücretsiz deneyin.</strong> Kredi kartı gerekmez.</p>
         <a href="mailto:info@jussi.tr?subject=Jussi Beta Başvurusu" class="btn-gold" data-mag style="font-size:12px;padding:17px 44px;letter-spacing:0.22em">BETA'YA BAŞVUR</a>
       </div>
+      <div class="sayfa-no">— 12 —</div>
+      </div>
     </section>
+
+    </div><!-- /kitap -->
 
   </div><!-- /stage -->
 </div><!-- /spacer -->
@@ -1069,7 +1217,7 @@ body{
         </svg>
         <span class="foot-wordmark">JUSSI</span>
       </a>
-      <p>Türk hukuku için yapay zeka danışmanı. 19+ modül, 8 hukuk dalı, dakikalar içinde Dava Analiz Raporu.</p>
+      <p>Türk hukuku için yapay zeka danışmanı. 27 modül, 8 hukuk dalı, dakikalar içinde Dava Analiz Raporu.</p>
     </div>
     <div class="footer-col">
       <h4>Ürün</h4>
@@ -1550,5 +1698,6 @@ window.addEventListener('resize', () => {
   if (preloaderDone) update();
 });
 </script>
+<div id="sayfa-gosterge" aria-hidden="true"><span class="cizgi"><i></i></span><span id="sg-metin">1 / 12</span></div>
 </body>
 </html>
