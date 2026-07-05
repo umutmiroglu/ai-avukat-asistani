@@ -635,6 +635,58 @@ body{
 }
 .bolum-roma.rv { letter-spacing: 0.1em; }
 .sayfa.acildi .bolum-roma.rv { letter-spacing: 0; transition: opacity 0.9s var(--expo), transform 0.9s var(--expo), letter-spacing 0.9s var(--expo); }
+
+/* ── Vinyetler — CSS-çizimi mini arayüzler ── */
+.vinyet {
+  width: min(340px, 30vw); aspect-ratio: 4/3;
+  background: var(--navy-2); border: 1px solid rgba(33,39,46,0.14);
+  border-radius: 10px; box-shadow: 0 10px 34px rgba(16,24,40,0.10);
+  position: relative; overflow: hidden; padding: 34px 16px 16px;
+}
+.vinyet::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 22px;
+  background: var(--navy); border-bottom: 1px solid rgba(33,39,46,0.10);
+}
+.vinyet::after {
+  content: ""; position: absolute; top: 8px; left: 10px; width: 6px; height: 6px;
+  border-radius: 50%; color: rgba(33,39,46,0.2);
+  box-shadow: 10px 0 0 0 currentColor, 20px 0 0 0 currentColor;
+  background: currentColor;
+}
+.v-satir { height: 7px; border-radius: 4px; background: rgba(86,107,130,0.18); margin-bottom: 8px; width: 0; }
+.acildi .v-satir { animation: v-yaz 0.5s var(--expo) forwards; }
+.acildi .v-satir:nth-of-type(2) { animation-delay: 0.25s; }
+.acildi .v-satir:nth-of-type(3) { animation-delay: 0.5s; }
+.acildi .v-satir:nth-of-type(4) { animation-delay: 0.75s; }
+@keyframes v-yaz { to { width: var(--w, 80%); } }
+.v-kart { border: 1px solid rgba(33,39,46,0.12); background: var(--navy-1); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; opacity: 0; transform: translateY(8px); font-size: 9.5px; color: var(--muted); }
+.v-kart b { color: var(--silver-2); font-weight: 600; }
+.acildi .v-kart { animation: v-gir 0.45s var(--expo) forwards; }
+.acildi .v-kart:nth-of-type(2) { animation-delay: 0.3s; }
+.acildi .v-kart:nth-of-type(3) { animation-delay: 0.6s; }
+@keyframes v-gir { to { opacity: 1; transform: none; } }
+.v-sekmeler { display: flex; gap: 6px; margin-bottom: 12px; }
+.v-sekmeler i { font-style: normal; font-size: 9px; padding: 3px 8px; border-radius: 4px; color: var(--muted); border: 1px solid transparent; }
+.v-sekmeler i.aktif { color: var(--gold); border-color: rgba(86,107,130,0.3); background: rgba(86,107,130,0.07); }
+.v-arama { font-size: 10px; color: var(--silver-2); border: 1px solid rgba(33,39,46,0.14); border-radius: 5px; padding: 6px 9px; margin-bottom: 10px; background: var(--navy-1); }
+.v-zaman { position: relative; height: 34px; margin: 14px 4px 16px; }
+.v-cizgi { position: absolute; left: 0; top: 50%; height: 1px; background: var(--gold); width: 0; }
+.acildi .v-cizgi { animation: v-yaz 1s var(--expo) 0.2s forwards; --w: 100%; }
+.v-zaman i { position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); transform: translate(-50%,-50%) scale(0); }
+.v-zaman i:nth-child(2){left:8%} .v-zaman i:nth-child(3){left:38%} .v-zaman i:nth-child(4){left:66%} .v-zaman i:nth-child(5){left:92%}
+.acildi .v-zaman i { animation: v-nokta 0.3s var(--expo) forwards; }
+.acildi .v-zaman i:nth-child(2){animation-delay:0.3s} .acildi .v-zaman i:nth-child(3){animation-delay:0.55s}
+.acildi .v-zaman i:nth-child(4){animation-delay:0.8s} .acildi .v-zaman i:nth-child(5){animation-delay:1.05s}
+@keyframes v-nokta { to { transform: translate(-50%,-50%) scale(1); } }
+.v-barlar { display: flex; align-items: flex-end; gap: 8px; height: 70px; margin-bottom: 12px; }
+.v-barlar i { flex: 1; background: linear-gradient(var(--gold-pale), var(--gold)); border-radius: 3px 3px 0 0; height: 0; }
+.acildi .v-barlar i { animation: v-bar 0.6s var(--expo) forwards; }
+.acildi .v-barlar i:nth-child(2){animation-delay:0.15s} .acildi .v-barlar i:nth-child(3){animation-delay:0.3s} .acildi .v-barlar i:nth-child(4){animation-delay:0.45s}
+@keyframes v-bar { to { height: var(--h, 50%); } }
+.v-balon { font-size: 9.5px; color: var(--cream); background: rgba(86,107,130,0.14); border-radius: 10px 10px 10px 3px; padding: 7px 10px; max-width: 80%; }
+.v-tutar { font-family: var(--serif); font-size: 26px; color: var(--gold); margin-top: 10px; }
+.v-tutar b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .acildi .v-satir, .acildi .v-kart, .acildi .v-cizgi, .acildi .v-zaman i, .acildi .v-barlar i { animation-duration: 0.01s; animation-delay: 0s; } }
 </style>
 </head>
 <body>
@@ -817,7 +869,13 @@ body{
               <li>Kazanma Olasılığı</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet rv" id="vin-1"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-1">
+            <div class="v-sekmeler"><i class="aktif">Analiz</i><i>Dilekçe</i><i>Strateji</i><i>Emsal</i></div>
+            <div class="v-satir" style="--w:92%"></div>
+            <div class="v-satir" style="--w:78%"></div>
+            <div class="v-satir" style="--w:85%"></div>
+            <div class="v-satir" style="--w:60%"></div>
+          </div></div>
         </div>
         <div class="sayfa-no">— 4 —</div>
       </div>
@@ -841,7 +899,12 @@ body{
               <li>Hukuki Çeviri</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet rv" id="vin-2"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-2">
+            <div class="v-arama">yargıtay 9. hd kıdem tazminatı</div>
+            <div class="v-kart"><b>2024/1874 E.</b> — onama</div>
+            <div class="v-kart"><b>2023/905 K.</b> — bozma</div>
+            <div class="v-kart"><b>2023/4411 E.</b> — onama</div>
+          </div></div>
         </div>
         <div class="sayfa-no">— 5 —</div>
       </div>
@@ -867,7 +930,11 @@ body{
               <li>UYAP Zekâsı</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet rv" id="vin-3"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-3">
+            <div class="v-zaman"><span class="v-cizgi"></span><i></i><i></i><i></i><i></i></div>
+            <div class="v-satir" style="--w:70%"></div>
+            <div class="v-satir" style="--w:55%"></div>
+          </div></div>
         </div>
         <div class="sayfa-no">— 6 —</div>
       </div>
@@ -891,7 +958,10 @@ body{
               <li>Beceri Sistemi</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet rv" id="vin-4"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-4">
+            <div class="v-barlar"><i style="--h:40%"></i><i style="--h:65%"></i><i style="--h:52%"></i><i style="--h:88%"></i></div>
+            <div class="v-balon">Duruşma yarın 09:30 — hatırlatayım mı?</div>
+          </div></div>
         </div>
         <div class="sayfa-no">— 7 —</div>
       </div>
@@ -913,7 +983,11 @@ body{
               <li>Hukuki Hesaplamalar</li>
             </ul>
           </div>
-          <div class="bolum-sag"><div class="vinyet rv" id="vin-5"></div></div>
+          <div class="bolum-sag"><div class="vinyet rv" id="vin-5">
+            <div class="v-satir" style="--w:65%"></div>
+            <div class="v-satir" style="--w:50%"></div>
+            <div class="v-tutar">₺<b data-sayac="187450">0</b></div>
+          </div></div>
         </div>
         <div class="sayfa-no">— 8 —</div>
       </div>
