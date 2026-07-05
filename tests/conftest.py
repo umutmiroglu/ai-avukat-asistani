@@ -145,6 +145,7 @@ _SKIP_MESSAGES = (
     "credit balance is too low",          # Anthropic kredi bitti
     "non-serverless model",               # Together AI dedicated endpoint gerekli
     "dedicated endpoint",                 # Together AI dedicated endpoint
+    "Invalid API key",                    # Together AI anahtar rotasyonlanmış/geçersiz
 )
 
 

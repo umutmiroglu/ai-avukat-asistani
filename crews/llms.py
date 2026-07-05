@@ -13,7 +13,17 @@ Together AI serverless modeller (2026-05-25, paid tier):
   ✅ Llama-3.3-70B-Instruct-Turbo   — fallback, her zaman çalışır
   ❌ Maverick / Scout / Qwen3-235B-fp8-tput — dedicated endpoint gerekiyor
 """
+import os
+from dotenv import load_dotenv
 from crewai import LLM
+
+load_dotenv()
+# litellm sürümleri arasında env adı değişti (TOGETHERAI_ ↔ TOGETHER_AI_);
+# hangisi tanımlıysa diğerine de kopyala ki her iki nesil de çalışsın.
+_together_key = os.getenv("TOGETHERAI_API_KEY") or os.getenv("TOGETHER_AI_API_KEY")
+if _together_key:
+    os.environ.setdefault("TOGETHER_AI_API_KEY", _together_key)
+    os.environ.setdefault("TOGETHERAI_API_KEY", _together_key)
 
 # Sınıflandırma / triage — 70B (Qwen-7B multiple tool call hatası veriyor)
 llm_triage = LLM(

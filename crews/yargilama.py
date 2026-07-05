@@ -193,7 +193,7 @@ def calistir(
         )
 
         ilk_karar = Task(
-            description=dedent("""\
+            description=dedent(f"""\
                 ## Ilk Derece Karar
 
                 Her iki tarafin beyanlarini degerlendirerek ilk derece kararini ver.
