@@ -522,9 +522,12 @@ body{
 /* ═══════ KİTAP — sayfa katman sistemi ═══════ */
 #kitap { position: relative; }
 @media (min-width: 769px) {
-  body.kitap-aktif { perspective: 1800px; }
+  /* perspective body'ye KONMAZ: atadaki perspective, fixed torunların
+     bağlam kutusunu body yapar ve sayfalar 13k px'lik body'ye yayılır.
+     Çözüm: viewport'a sabitlenmiş #kitap sarmalayıcısı perspective'i taşır. */
+  body.kitap-aktif #kitap { position: fixed; inset: 0; perspective: 1800px; }
   .sayfa {
-    position: fixed; inset: 0;
+    position: absolute; inset: 0;
     transform-origin: left center;
     transform-style: preserve-3d;
   }
