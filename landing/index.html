@@ -519,19 +519,74 @@ body{
 .gold{color:var(--gold)}
 .italic{font-style:italic}
 
-/* ═══════ KİTAP — sayfa katman sistemi ═══════ */
+/* ═══════ KİTAP — masada duran gerçek kitap objesi ═══════ */
 #kitap { position: relative; }
+:root {
+  --sayfaW: min(44vw, 600px);   /* tek sayfa genişliği (sırtın sağı) */
+  --sayfaH: min(80vh, 700px);
+  --olcek: 0.44;                /* tam ekran tasarım → kitap sayfası minyatürü */
+}
 @media (min-width: 769px) {
   /* perspective body'ye KONMAZ: atadaki perspective, fixed torunların
-     bağlam kutusunu body yapar ve sayfalar 13k px'lik body'ye yayılır.
-     Çözüm: viewport'a sabitlenmiş #kitap sarmalayıcısı perspective'i taşır. */
-  body.kitap-aktif #kitap { position: fixed; inset: 0; perspective: 1500px; }
+     bağlam kutusunu body yapar. Viewport'a sabit #kitap taşır. */
+  body.kitap-aktif #kitap { position: fixed; inset: 0; perspective: 2600px; }
+
+  /* kitap kapak panoları — sayfaların altında, sırtın iki yanında */
+  body.kitap-aktif #kitap::before,
+  body.kitap-aktif #kitap::after {
+    content: ""; position: absolute; top: 50%; z-index: 0;
+    width: calc(var(--sayfaW) + 14px);
+    height: calc(var(--sayfaH) + 24px);
+    margin-top: calc((var(--sayfaH) + 24px) / -2);
+    background: linear-gradient(105deg, var(--gold-dim), #38455A 70%);
+    box-shadow: 0 34px 70px rgba(16,24,40,0.28), 0 6px 18px rgba(16,24,40,0.18);
+  }
+  body.kitap-aktif #kitap::before { /* sol pano — iç kapak kâğıdı (endpaper) */
+    right: 50%; margin-right: -4px; border-radius: 10px 3px 3px 10px;
+    background:
+      linear-gradient(90deg, rgba(33,39,46,0.14), transparent 26px),
+      var(--navy-2);
+    box-shadow:
+      inset 8px 0 0 0 var(--gold-dim),
+      0 34px 70px rgba(16,24,40,0.28), 0 6px 18px rgba(16,24,40,0.18);
+  }
+
+  /* kitap modunda akış kalıntıları masaya sızmasın */
+  body.kitap-aktif #ticker,
+  body.kitap-aktif #footer { display: none; }
+  body.kitap-aktif #kitap::after {  /* sağ pano + sayfa deste kenarı */
+    left: 50%; margin-left: -4px; border-radius: 3px 10px 10px 3px;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 calc(100% - 12px),
+        rgba(255,255,255,0.5) calc(100% - 12px) 100%),
+      repeating-linear-gradient(90deg, #FFFFFF 0 2px, rgba(33,39,46,0.18) 2px 3px),
+      linear-gradient(255deg, var(--gold-dim), #38455A 70%);
+    background-size: 100% 100%, 12px 100%, 100% 100%;
+    background-position: right, right, left;
+    background-repeat: no-repeat, repeat-y, no-repeat;
+  }
+
+  /* sayfalar: sol kenarı (cilt) ekran ortasında tek sayfa kutusu */
   .sayfa {
-    position: absolute; inset: 0;
+    position: absolute;
+    left: 50%; top: 50%;
+    width: var(--sayfaW);
+    height: var(--sayfaH);
+    margin-top: calc(var(--sayfaH) / -2);
     transform-origin: left center;
     transform-style: preserve-3d;
   }
   .sayfa.uzak { visibility: hidden; }
+
+  /* tam ekran tasarlanmış içerik, sayfaya minyatürleşir
+     (body.kitap-aktif özgüllüğü: sonra gelen temel inset:0 kuralını yener) */
+  body.kitap-aktif .sayfa-on {
+    inset: auto;
+    width: calc(100% / var(--olcek));
+    height: calc(100% / var(--olcek));
+    transform: scale(var(--olcek));
+    transform-origin: 0 0;
+  }
 }
 .sayfa-on, .sayfa-arka {
   position: absolute; inset: 0;
@@ -575,7 +630,11 @@ body{
 
 /* ── Uçan yaprak: iç içe segment zinciri — gerçek kâğıt kıvrımı ── */
 #yaprak {
-  position: absolute; inset: 0;
+  position: absolute;
+  left: 50%; top: 50%;
+  width: var(--sayfaW);
+  height: var(--sayfaH);
+  margin-top: calc(var(--sayfaH) / -2);
   transform-style: preserve-3d;
   transform-origin: left center;
   pointer-events: none;
@@ -584,13 +643,13 @@ body{
 }
 #yaprak .seg {
   position: absolute; top: 0; bottom: 0; left: 100%;
-  width: 10.25vw;
+  width: 100%; /* ebeveyn segmentle aynı genişlik — zincir eşit dilimler */
   transform-origin: left center;
   transform-style: preserve-3d;
   background: linear-gradient(90deg, var(--navy) 0%, var(--navy-2) 45%, var(--navy-1) 100%);
   box-shadow: inset 0 0 0 0.5px rgba(33,39,46,0.05);
 }
-#yaprak > .seg { left: 0; }
+#yaprak > .seg { left: 0; width: 10.25%; }
 #yaprak .seg:last-child {
   border-radius: 0 3px 3px 0;
   background: linear-gradient(90deg, var(--navy-2), var(--navy-1) 70%, rgba(33,39,46,0.08) 100%);
