@@ -2,8 +2,6 @@
  * Dashboard.tsx — Labeled sidebar shell (lexchat × emsaldava × Obsidian Aurum).
  */
 import { useState, useEffect } from "react";
-import { MascotProvider, useMascot } from "./MascotContext";
-import MascotSprite from "./components/MascotSprite";
 import { BannerProvider, useModulBanner } from "./BannerContext";
 import { useAuth } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
@@ -37,6 +35,7 @@ import UyapZekaSekmesi from "./UyapZekaSekmesi";
 import WhatsAppSekmesi from "./WhatsAppSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
+import Wordmark from "./components/Wordmark";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
 const W = 17;
@@ -203,12 +202,7 @@ function ModulBanner({ label, Icon, aciklama }: {
             <span className="modul-banner-label">{label}</span>
             <span className="modul-banner-sep">·</span>
             <span className="modul-banner-desc">{aciklama}</span>
-            <MascotSprite
-                anim="wave"
-                size={48}
-                style={{ marginLeft: "auto", flexShrink: 0 }}
-            />
-        </div>
+                    </div>
     );
 }
 
@@ -268,9 +262,7 @@ const TIER_AD: Record<string, string> = {
 /* ── Dashboard ───────────────────────────────────────────────────────────── */
 export default function Dashboard() {
     return (
-        <MascotProvider>
-            <BannerProvider><DashboardInner /></BannerProvider>
-        </MascotProvider>
+        <BannerProvider><DashboardInner /></BannerProvider>
     );
 }
 
@@ -278,12 +270,10 @@ function DashboardInner() {
     const { username, tier, logout } = useAuth();
     const { theme, toggleTheme }     = useTheme();
     const { banner, goster }         = useModulBanner();
-    const { maskot, setMaskot }      = useMascot();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
-    const [onboardStep, setOnboardStep] = useState<1 | 2 | 3 | 4>(1);
+    const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
     const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
-    const [maskotAnim,  setMaskotAnim]  = useState<"work" | "wave">("work");
 
     // Wake Lock — ekranı uyanık tut, sekme geri gelince yenile
     useEffect(() => {
@@ -347,7 +337,7 @@ function DashboardInner() {
             <aside className="sidebar">
                 {/* Wordmark */}
                 <div className="sidebar-logo">
-                    <span className="sidebar-wordmark">JUSSI</span>
+                    <Wordmark className="sidebar-wordmark" />
                     <span className="sidebar-tagline">Hukuk AI</span>
                 </div>
 
@@ -392,27 +382,8 @@ function DashboardInner() {
                     })}
                 </nav>
 
-                {/* Köşe Maskotu */}
-                <div style={{ padding: "0 0 8px 0", display: "flex", justifyContent: "center" }}>
-                    <div
-                        style={{ cursor: "pointer" }}
-                        title="Merhaba! Nasıl yardımcı olabilirim?"
-                    >
-                        <MascotSprite anim="idle" size={48} />
-                    </div>
-                </div>
-
                 {/* Footer controls */}
                 <div className="sidebar-footer">
-                    {/* Karakter değiştirme butonu */}
-                    <button
-                        className="sidebar-icon-btn"
-                        onClick={() => setMaskot(maskot === "bear" ? "koala" : "bear")}
-                        title={maskot === "bear" ? "Koala'ya geç" : "Kutup Ayısı'na geç"}
-                        style={{ fontSize: "14px", lineHeight: 1 }}
-                    >
-                        {maskot === "bear" ? "🐨" : "🐻‍❄️"}
-                    </button>
                     <button
                         className="sidebar-icon-btn"
                         onClick={toggleTheme}
@@ -450,29 +421,6 @@ function DashboardInner() {
                 <div className="app-content" style={{ position: "relative" }}>
                     {!showOnboard && banner && <ModulBanner key={banner.id} label={banner.label} Icon={banner.Icon ?? aktifObj.Icon} aciklama={banner.aciklama} />}
                     <TourOverlay sekme={aktifSekme} />
-                    {/* Sağ kenar work maskotu — tıklayınca Asistan */}
-                    <div
-                        onClick={() => {
-                            setMaskotAnim("wave");
-                            setTimeout(() => setMaskotAnim("work"), 1500);
-                            sekmeAc("asistan");
-                        }}
-                        title="Asistana sor"
-                        style={{
-                            position:  "absolute",
-                            right:     "-8px",
-                            top:       "50%",
-                            transform: "translateY(-50%)",
-                            opacity:   0.4,
-                            cursor:    "pointer",
-                            zIndex:    10,
-                            transition: "opacity 0.2s",
-                        }}
-                        onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
-                        onMouseLeave={e => (e.currentTarget.style.opacity = "0.4")}
-                    >
-                        <MascotSprite anim={maskotAnim} size={56} />
-                    </div>
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}
                         {aktifSekme === "sablon"   && <SablonSekmesi />}

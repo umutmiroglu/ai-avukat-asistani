@@ -83,9 +83,9 @@ type Sekme = "timeline" | "taraflar" | "deliller";
 // ---------------------------------------------------------------------------
 
 const TARAF_RENK: Record<string, string> = {
-    davaci:   "var(--blue, #4a9eff)",
-    davali:   "var(--red, #e05252)",
-    avukat:   "var(--gold, #c9a84c)",
+    davaci:   "var(--blue, var(--blue))",
+    davali:   "var(--red, var(--error-text))",
+    avukat:   "var(--gold, var(--gold))",
     bilirkisi:"var(--silver)",
     tanik:    "var(--silver)",
     tarafsiz: "var(--silver)",
@@ -93,9 +93,9 @@ const TARAF_RENK: Record<string, string> = {
 };
 
 const GUC_RENK: Record<string, string> = {
-    guclu: "var(--green, #4caf50)",
-    orta:  "var(--gold, #c9a84c)",
-    zayif: "var(--red, #e05252)",
+    guclu: "var(--green, var(--success))",
+    orta:  "var(--gold, var(--gold))",
+    zayif: "var(--red, var(--error-text))",
 };
 
 const GUC_ETIKET: Record<string, string> = {
@@ -329,7 +329,7 @@ export default function DavaDnaSekmesi() {
                             height: 10,
                             borderRadius: "50%",
                             background: olay.celiski
-                                ? "var(--red, #e05252)"
+                                ? "var(--red, var(--error-text))"
                                 : TARAF_RENK[olay.taraf] || "var(--silver)",
                             border: "2px solid var(--bg)",
                             flexShrink: 0,
@@ -349,8 +349,8 @@ export default function DavaDnaSekmesi() {
                                     <span style={{
                                         fontSize: 10,
                                         padding: "1px 6px",
-                                        background: "rgba(224,82,82,0.15)",
-                                        color: "var(--red, #e05252)",
+                                        background: "var(--error-bg)",
+                                        color: "var(--red, var(--error-text))",
                                         borderRadius: 10,
                                     }}>
                                         ⚠ Çelişki
@@ -728,7 +728,7 @@ export default function DavaDnaSekmesi() {
                         </div>
 
                         {hata && (
-                            <div style={{ padding: 10, background: "rgba(224,82,82,0.1)", borderRadius: 6, color: "var(--red, #e05252)", fontSize: 12, marginBottom: 12 }}>
+                            <div style={{ padding: 10, background: "var(--error-bg)", borderRadius: 6, color: "var(--red, var(--error-text))", fontSize: 12, marginBottom: 12 }}>
                                 {hata}
                             </div>
                         )}
@@ -746,7 +746,7 @@ export default function DavaDnaSekmesi() {
                                 borderRadius: 8,
                                 color: analizediliyor || !belgeler.length || !davaId.trim()
                                     ? "var(--silver)"
-                                    : "#1a1208",
+                                    : "var(--warn-bg)",
                                 cursor: analizediliyor || !belgeler.length || !davaId.trim() ? "not-allowed" : "pointer",
                                 fontSize: 13,
                                 fontWeight: 600,

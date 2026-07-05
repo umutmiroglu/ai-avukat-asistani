@@ -6,7 +6,6 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
-import MascotSprite from "./components/MascotSprite";
 
 interface Zayiflik {
     kategori: string;
@@ -24,17 +23,17 @@ interface Props {
 }
 
 const ONEM_STIL: Record<string, { renk: string; bg: string; sira: number }> = {
-    "yüksek": { renk: "#f87171", bg: "rgba(248,113,113,0.12)", sira: 0 },
-    "orta":   { renk: "#fb923c", bg: "rgba(251,146,60,0.12)",  sira: 1 },
-    "düşük":  { renk: "#4ade80", bg: "rgba(74,222,128,0.12)",  sira: 2 },
+    "yüksek": { renk: "var(--error-text)", bg: "var(--error-bg)", sira: 0 },
+    "orta":   { renk: "var(--warn)", bg: "var(--warn-bg)",  sira: 1 },
+    "düşük":  { renk: "var(--success)", bg: "var(--success-bg)",  sira: 2 },
 };
 
 const KATEGORI_RENK: Record<string, string> = {
-    "Usul Hatası":              "#a78bfa",
-    "Hukuki Argüman Zayıflığı": "#60a5fa",
-    "Delil Yetersizliği":       "#fb923c",
-    "İçtihat Zayıflığı":        "#f87171",
-    "Strateji":                 "#4ade80",
+    "Usul Hatası":              "var(--purple)",
+    "Hukuki Argüman Zayıflığı": "var(--blue)",
+    "Delil Yetersizliği":       "var(--warn)",
+    "İçtihat Zayıflığı":        "var(--error-text)",
+    "Strateji":                 "var(--success)",
 };
 
 type SiralamaAlan = "onem" | "kategori" | "iddia";
@@ -107,7 +106,7 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
     return (
         <div style={{
             background: "var(--bg)",
-            border: "1px solid rgba(201,168,76,0.3)",
+            border: "1px solid var(--border-gold)",
             borderTop: "none",
             borderRadius: "0 0 8px 8px",
         }}>
@@ -152,9 +151,6 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
             <div style={{ padding: "1rem", overflowX: "auto" }}>
                 {yukleniyor && (
                     <div style={{ textAlign: "center", padding: "2.5rem 0" }}>
-                        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
-                            <MascotSprite anim="run" size={64} />
-                        </div>
                         <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                             Karşı taraf argümanları analiz ediliyor… (30–60 sn)
                         </p>
@@ -162,11 +158,11 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
                 )}
 
                 {hata && (
-                    <div style={{ padding: "0.75rem 1rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "6px", color: "#f08080", fontSize: "0.82rem" }}>
+                    <div style={{ padding: "0.75rem 1rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem" }}>
                         {hata}
                         <button
                             onClick={analizeEt}
-                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid #f08080", borderRadius: "4px", color: "#f08080", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
+                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid var(--error-text)", borderRadius: "4px", color: "var(--error-text)", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
                         >
                             Tekrar Dene
                         </button>
@@ -211,8 +207,8 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
                                 onClick={() => setAktifKategori(null)}
                                 style={{
                                     padding: "0.2rem 0.6rem", borderRadius: "4px", fontSize: "0.72rem", cursor: "pointer",
-                                    background: aktifKategori === null ? "rgba(201,168,76,0.15)" : "transparent",
-                                    border: `1px solid ${aktifKategori === null ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                    background: aktifKategori === null ? "var(--gold-glow)" : "transparent",
+                                    border: `1px solid ${aktifKategori === null ? "var(--border-gold)" : "var(--border)"}`,
                                     color: aktifKategori === null ? "var(--gold)" : "var(--muted)",
                                 }}
                             >
@@ -227,7 +223,7 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
                                         onClick={() => setAktifKategori(aktif ? null : kat)}
                                         style={{
                                             padding: "0.2rem 0.6rem", borderRadius: "4px", fontSize: "0.72rem", cursor: "pointer",
-                                            background: aktif ? `${renk}22` : "transparent",
+                                            background: aktif ? `color-mix(in srgb, ${renk} 13%, transparent)` : "transparent",
                                             border: `1px solid ${aktif ? renk : "var(--border)"}`,
                                             color: aktif ? renk : "var(--muted)",
                                         }}
@@ -275,15 +271,15 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
                                             key={idx}
                                             style={{
                                                 borderBottom: "1px solid var(--border)",
-                                                background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                                background: idx % 2 === 0 ? "transparent" : "var(--surface-2)",
                                             }}
                                         >
                                             <td style={{ padding: "0.6rem", verticalAlign: "top" }}>
                                                 <span style={{
                                                     display: "inline-block",
                                                     padding: "0.15rem 0.45rem",
-                                                    background: `${katRenk}1a`,
-                                                    border: `1px solid ${katRenk}66`,
+                                                    background: `color-mix(in srgb, ${katRenk} 10%, transparent)`,
+                                                    border: `1px solid color-mix(in srgb, ${katRenk} 40%, transparent)`,
                                                     borderRadius: "4px", color: katRenk,
                                                     fontSize: "0.68rem", lineHeight: 1.4,
                                                 }}>
@@ -303,10 +299,10 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
                                             <td style={{ padding: "0.6rem", color: "var(--text)", lineHeight: 1.55, verticalAlign: "top", opacity: 0.9 }}>
                                                 {item.iddia}
                                             </td>
-                                            <td style={{ padding: "0.6rem", color: "#f87171", lineHeight: 1.55, verticalAlign: "top", opacity: 0.9 }}>
+                                            <td style={{ padding: "0.6rem", color: "var(--error-text)", lineHeight: 1.55, verticalAlign: "top", opacity: 0.9 }}>
                                                 {item.zayiflik}
                                             </td>
-                                            <td style={{ padding: "0.6rem", color: "#4ade80", lineHeight: 1.55, verticalAlign: "top" }}>
+                                            <td style={{ padding: "0.6rem", color: "var(--success)", lineHeight: 1.55, verticalAlign: "top" }}>
                                                 {item.karsi_arguman}
                                             </td>
                                         </tr>

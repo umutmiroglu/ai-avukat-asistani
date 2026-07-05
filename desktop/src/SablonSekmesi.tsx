@@ -105,7 +105,7 @@ const SABLONLAR: Sablon[] = [
 // ── Stiller ───────────────────────────────────────────────────────────────────
 
 const INP: React.CSSProperties = {
-    width: "100%", background: "#0f1117", border: "1px solid var(--border)",
+    width: "100%", background: "var(--surface)", border: "1px solid var(--border)",
     borderRadius: "6px", color: "var(--text)", fontFamily: "Georgia, serif",
     fontSize: "0.875rem", padding: "0.6rem 0.8rem", outline: "none", resize: "vertical",
 };
@@ -204,7 +204,7 @@ export default function SablonSekmesi() {
                                 borderRadius: "8px", padding: "1.1rem 1.25rem",
                                 cursor: "pointer", transition: "border-color 0.15s, background 0.15s",
                             }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(201,168,76,0.5)"; (e.currentTarget as HTMLElement).style.background = "rgba(201,168,76,0.04)"; }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-gold)"; (e.currentTarget as HTMLElement).style.background = "var(--gold-glow)"; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLElement).style.background = "var(--surface)"; }}
                         >
                             <div style={{ fontSize: "1.6rem", marginBottom: "0.5rem" }}>{s.ikon}</div>
@@ -239,7 +239,7 @@ export default function SablonSekmesi() {
                 {aktifSablon.alanlar.map(a => (
                     <div key={a.key} style={{ marginBottom: "0.875rem" }}>
                         <label style={{ display: "block", fontSize: "0.7rem", color: a.zorunlu ? "var(--gold)" : "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.3rem" }}>
-                            {a.label}{a.zorunlu && <span style={{ color: "#f87171", marginLeft: "0.25rem" }}>*</span>}
+                            {a.label}{a.zorunlu && <span style={{ color: "var(--error-text)", marginLeft: "0.25rem" }}>*</span>}
                         </label>
                         <textarea
                             rows={a.rows ?? 1}
@@ -252,14 +252,14 @@ export default function SablonSekmesi() {
                 ))}
 
                 {hata && (
-                    <p style={{ fontSize: "0.8rem", color: "#f87171", marginBottom: "0.75rem" }}>{hata}</p>
+                    <p style={{ fontSize: "0.8rem", color: "var(--error-text)", marginBottom: "0.75rem" }}>{hata}</p>
                 )}
 
                 <button
                     onClick={uret}
                     disabled={uretiliyor}
                     style={{
-                        padding: "0.65rem 1.5rem", background: "var(--gold)", color: "#0f1117",
+                        padding: "0.65rem 1.5rem", background: "var(--blue)", color: "#fff",
                         border: "none", borderRadius: "6px", fontSize: "0.875rem", fontWeight: 700,
                         cursor: uretiliyor ? "not-allowed" : "pointer",
                         opacity: uretiliyor ? 0.7 : 1, fontFamily: "Georgia, serif",
@@ -287,12 +287,12 @@ export default function SablonSekmesi() {
                 <span style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text)", fontFamily: "Georgia, serif", flex: 1 }}>
                     {aktifSablon.baslik}
                 </span>
-                <button onClick={kopyala} style={{ padding: "0.3rem 0.7rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "#4ade80" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}>
+                <button onClick={kopyala} style={{ padding: "0.3rem 0.7rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}>
                     {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
                 </button>
                 <button
                     onClick={() => { setEditMod(m => !m); if (!editMod) setDuzenleme(sonuc); }}
-                    style={{ padding: "0.3rem 0.7rem", background: editMod ? "rgba(201,168,76,0.15)" : "transparent", border: `1px solid ${editMod ? "rgba(201,168,76,0.6)" : "var(--border)"}`, borderRadius: "4px", color: editMod ? "var(--gold)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}
+                    style={{ padding: "0.3rem 0.7rem", background: editMod ? "var(--gold-glow)" : "transparent", border: `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`, borderRadius: "4px", color: editMod ? "var(--gold)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}
                 >
                     {editMod ? "👁 Önizle" : "✏ Düzenle"}
                 </button>
@@ -307,7 +307,7 @@ export default function SablonSekmesi() {
             {/* İçerik */}
             <div style={{
                 background: "var(--surface)",
-                border: `1px solid ${editMod ? "rgba(201,168,76,0.4)" : "var(--border)"}`,
+                border: `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`,
                 borderRadius: "8px",
                 padding: editMod ? 0 : "1.5rem",
                 minHeight: "380px",

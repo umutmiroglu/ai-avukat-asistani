@@ -30,7 +30,12 @@ class JussiApp extends StatelessWidget {
       title: 'Jussi',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1a3a5c)),
+        // Daylight Counsel — Çelik Grisi aksan, açık sıcak kâğıt zemin
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF566B82),
+          surface: const Color(0xFFF6F6F2),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF6F6F2),
         useMaterial3: true,
       ),
       initialRoute: '/login',

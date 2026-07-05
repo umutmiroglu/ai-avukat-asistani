@@ -61,8 +61,8 @@ export default function IcraSekmesi() {
     return (
         <div className="p-6 max-w-4xl mx-auto space-y-6">
             <div>
-                <h2 className="text-xl font-semibold text-amber-300">İcra Takip Üreteci</h2>
-                <p className="text-zinc-400 text-sm mt-1">
+                <h2 className="text-xl font-semibold text-[var(--text)]">İcra Takip Üreteci</h2>
+                <p className="text-[var(--text-2)] text-sm mt-1">
                     İİK md.58 uyumlu icra takip talebi ve haciz talepnamesi.
                 </p>
             </div>
@@ -73,9 +73,9 @@ export default function IcraSekmesi() {
                     { key: "borclu", label: "Borçlu", placeholder: "Veli Demir A.Ş." },
                 ].map(({ key, label, placeholder }) => (
                     <div key={key}>
-                        <label className="text-xs text-zinc-400 mb-1 block">{label}</label>
+                        <label className="text-xs text-[var(--text-2)] mb-1 block">{label}</label>
                         <input
-                            className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                            className="w-full rounded px-3 py-2 text-sm"
                             placeholder={placeholder}
                             value={(form as Record<string, string>)[key]}
                             onChange={(e) => setForm({ ...form, [key]: e.target.value })}
@@ -83,28 +83,28 @@ export default function IcraSekmesi() {
                     </div>
                 ))}
                 <div>
-                    <label className="text-xs text-zinc-400 mb-1 block">Anapara (TRY)</label>
+                    <label className="text-xs text-[var(--text-2)] mb-1 block">Anapara (TRY)</label>
                     <input
                         type="number"
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full rounded px-3 py-2 text-sm"
                         placeholder="50000"
                         value={form.anapara}
                         onChange={(e) => setForm({ ...form, anapara: e.target.value })}
                     />
                 </div>
                 <div>
-                    <label className="text-xs text-zinc-400 mb-1 block">Faiz Başlangıç Tarihi</label>
+                    <label className="text-xs text-[var(--text-2)] mb-1 block">Faiz Başlangıç Tarihi</label>
                     <input
                         type="date"
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full rounded px-3 py-2 text-sm"
                         value={form.faiz_baslangic}
                         onChange={(e) => setForm({ ...form, faiz_baslangic: e.target.value })}
                     />
                 </div>
                 <div>
-                    <label className="text-xs text-zinc-400 mb-1 block">Takip Türü</label>
+                    <label className="text-xs text-[var(--text-2)] mb-1 block">Takip Türü</label>
                     <select
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full rounded px-3 py-2 text-sm"
                         value={form.takip_turu}
                         onChange={(e) => setForm({ ...form, takip_turu: e.target.value })}
                     >
@@ -113,9 +113,9 @@ export default function IcraSekmesi() {
                     </select>
                 </div>
                 <div>
-                    <label className="text-xs text-zinc-400 mb-1 block">Faiz Türü</label>
+                    <label className="text-xs text-[var(--text-2)] mb-1 block">Faiz Türü</label>
                     <select
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                        className="w-full rounded px-3 py-2 text-sm"
                         value={form.faiz_turu}
                         onChange={(e) => setForm({ ...form, faiz_turu: e.target.value })}
                     >
@@ -126,26 +126,26 @@ export default function IcraSekmesi() {
                 </div>
             </div>
 
-            {hata && <p className="text-red-400 text-sm">{hata}</p>}
+            {hata && <p className="text-[var(--error-text)] text-sm">{hata}</p>}
             <button
                 onClick={gonder}
                 disabled={yukleniyor}
-                className="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
+                className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
             >
                 {yukleniyor ? "Hazırlanıyor..." : "İcra Belgelerini Oluştur"}
             </button>
 
             {sonuc && (
-                <div className="border border-zinc-700 rounded-lg overflow-hidden">
-                    <div className="flex border-b border-zinc-700">
+                <div className="border border-[var(--border)] rounded-lg overflow-hidden">
+                    <div className="flex border-b border-[var(--border)]">
                         {bolumIsimleri.map((isim, i) => (
                             <button
                                 key={i}
                                 onClick={() => { setAktif(i); goster(isim, ICRA_ACIKLAMALAR[i] ?? ""); }}
                                 className={`px-4 py-2 text-sm transition-colors ${
                                     aktif === i
-                                        ? "bg-zinc-700 text-amber-300 border-b-2 border-amber-400"
-                                        : "text-zinc-400 hover:text-white"
+                                        ? "bg-[var(--blue-surface)] text-[var(--blue)] border-b-2 border-[var(--blue)]"
+                                        : "text-[var(--text-2)] hover:text-[var(--text)]"
                                 }`}
                             >
                                 {isim}
@@ -153,12 +153,12 @@ export default function IcraSekmesi() {
                         ))}
                     </div>
                     <div className="p-4">
-                        <pre className="text-sm text-zinc-200 whitespace-pre-wrap font-sans leading-relaxed">
+                        <pre className="text-sm text-[var(--text)] whitespace-pre-wrap font-sans leading-relaxed">
                             {bolumler[aktif] ?? ""}
                         </pre>
                         <button
                             onClick={() => navigator.clipboard.writeText(bolumler[aktif] ?? "")}
-                            className="mt-3 text-xs text-zinc-400 hover:text-white border border-zinc-600 px-3 py-1 rounded transition-colors"
+                            className="mt-3 text-xs text-[var(--text-2)] hover:text-[var(--text)] border border-[var(--border)] px-3 py-1 rounded transition-colors"
                         >
                             Kopyala
                         </button>
@@ -166,7 +166,7 @@ export default function IcraSekmesi() {
                 </div>
             )}
 
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[var(--text-muted)]">
                 Bu taslak hukuki tavsiye değildir. Avukat kontrolü zorunludur.
             </p>
         </div>

@@ -43,15 +43,15 @@ interface AdversarialAnaliz {
 // ---------------------------------------------------------------------------
 
 function gucRengi(skor: number): string {
-    if (skor >= 8) return "var(--red, #e05252)";
-    if (skor >= 5) return "var(--gold, #c9a84c)";
-    return "var(--silver, #8899aa)";
+    if (skor >= 8) return "var(--red, var(--error-text))";
+    if (skor >= 5) return "var(--gold, var(--gold))";
+    return "var(--silver)";
 }
 
 function hazirlikRengi(skor: number): string {
-    if (skor >= 70) return "var(--green, #4caf72)";
-    if (skor >= 40) return "var(--gold, #c9a84c)";
-    return "var(--red, #e05252)";
+    if (skor >= 70) return "var(--green, var(--success))";
+    if (skor >= 40) return "var(--gold, var(--gold))";
+    return "var(--red, var(--error-text))";
 }
 
 const MOD_ETIKETLERI: Record<Mod, { label: string; aciklama: string }> = {
@@ -202,7 +202,7 @@ export default function AdversarialSekmesi() {
                 </p>
 
                 {hata && (
-                    <div style={{ background: "rgba(224,82,82,0.12)", border: "1px solid var(--red,#e05252)", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "var(--red,#e05252)", fontSize: "0.85rem" }}>
+                    <div style={{ background: "var(--error-bg)", border: "1px solid var(--red,var(--error-text))", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "var(--red,var(--error-text))", fontSize: "0.85rem" }}>
                         {hata}
                     </div>
                 )}
@@ -219,7 +219,7 @@ export default function AdversarialSekmesi() {
                                     padding: "0.5rem 1rem",
                                     borderRadius: 8,
                                     border: mod === key ? "1.5px solid var(--gold)" : "1px solid var(--border-silver)",
-                                    background: mod === key ? "rgba(201,168,76,0.12)" : "transparent",
+                                    background: mod === key ? "var(--gold-glow)" : "transparent",
                                     color: mod === key ? "var(--gold)" : "var(--text-muted)",
                                     cursor: "pointer",
                                     fontSize: "0.85rem",
@@ -253,7 +253,7 @@ export default function AdversarialSekmesi() {
                 {/* Dava özeti */}
                 <div style={{ marginBottom: "1rem" }}>
                     <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", fontWeight: 500 }}>
-                        DAVA ÖZETİ <span style={{ color: "var(--red,#e05252)" }}>*</span>
+                        DAVA ÖZETİ <span style={{ color: "var(--red,var(--error-text))" }}>*</span>
                     </label>
                     <textarea
                         value={davaOzeti}
@@ -267,7 +267,7 @@ export default function AdversarialSekmesi() {
                 {/* Avukatın argümanları */}
                 <div style={{ marginBottom: "1.5rem" }}>
                     <label style={{ fontSize: "0.78rem", color: "var(--text-muted)", fontWeight: 500 }}>
-                        AVUKATIN ARGÜMANLARI <span style={{ color: "var(--red,#e05252)" }}>*</span>
+                        AVUKATIN ARGÜMANLARI <span style={{ color: "var(--red,var(--error-text))" }}>*</span>
                     </label>
                     <textarea
                         value={argumanlar}
@@ -285,8 +285,8 @@ export default function AdversarialSekmesi() {
                         padding: "0.65rem 1.75rem",
                         borderRadius: 8,
                         border: "none",
-                        background: davaOzeti.trim() && argumanlar.trim() ? "var(--gold)" : "var(--surface-2)",
-                        color: davaOzeti.trim() && argumanlar.trim() ? "#111" : "var(--text-muted)",
+                        background: davaOzeti.trim() && argumanlar.trim() ? "var(--blue)" : "var(--surface-2)",
+                        color: davaOzeti.trim() && argumanlar.trim() ? "#fff" : "var(--text-muted)",
                         fontWeight: 600,
                         fontSize: "0.9rem",
                         cursor: davaOzeti.trim() && argumanlar.trim() ? "pointer" : "not-allowed",
@@ -342,7 +342,7 @@ export default function AdversarialSekmesi() {
             </div>
 
             {hata && (
-                <div style={{ background: "rgba(224,82,82,0.12)", border: "1px solid var(--red,#e05252)", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "var(--red,#e05252)", fontSize: "0.85rem" }}>
+                <div style={{ background: "var(--error-bg)", border: "1px solid var(--red,var(--error-text))", borderRadius: 8, padding: "0.75rem 1rem", marginBottom: "1rem", color: "var(--red,var(--error-text))", fontSize: "0.85rem" }}>
                     {hata}
                 </div>
             )}
@@ -369,20 +369,20 @@ export default function AdversarialSekmesi() {
             {/* Güçlü yönler + Kritik zayıflıklar */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "1rem" }}>
                 {analiz.guclu_yonler?.length > 0 && (
-                    <div style={{ background: "rgba(76,175,114,0.08)", border: "1px solid rgba(76,175,114,0.3)", borderRadius: 8, padding: "0.85rem" }}>
-                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--green,#4caf72)", marginBottom: "0.5rem" }}>✅ GÜÇLÜ YÖNLER</div>
+                    <div style={{ background: "var(--success-bg)", border: "1px solid var(--success-border)", borderRadius: 8, padding: "0.85rem" }}>
+                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--green,var(--success))", marginBottom: "0.5rem" }}>✅ GÜÇLÜ YÖNLER</div>
                         {analiz.guclu_yonler.map((g, i) => (
-                            <div key={i} style={{ fontSize: "0.82rem", color: "var(--text)", marginBottom: "0.3rem", paddingLeft: "0.5rem", borderLeft: "2px solid rgba(76,175,114,0.4)" }}>
+                            <div key={i} style={{ fontSize: "0.82rem", color: "var(--text)", marginBottom: "0.3rem", paddingLeft: "0.5rem", borderLeft: "2px solid var(--success-border)" }}>
                                 {g}
                             </div>
                         ))}
                     </div>
                 )}
                 {analiz.kritik_zayifliklar?.length > 0 && (
-                    <div style={{ background: "rgba(224,82,82,0.08)", border: "1px solid rgba(224,82,82,0.3)", borderRadius: 8, padding: "0.85rem" }}>
-                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,#e05252)", marginBottom: "0.5rem" }}>⚠️ KRİTİK ZAYIFLIKLAR</div>
+                    <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: 8, padding: "0.85rem" }}>
+                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.5rem" }}>⚠️ KRİTİK ZAYIFLIKLAR</div>
                         {analiz.kritik_zayifliklar.map((z, i) => (
-                            <div key={i} style={{ fontSize: "0.82rem", color: "var(--text)", marginBottom: "0.3rem", paddingLeft: "0.5rem", borderLeft: "2px solid rgba(224,82,82,0.4)" }}>
+                            <div key={i} style={{ fontSize: "0.82rem", color: "var(--text)", marginBottom: "0.3rem", paddingLeft: "0.5rem", borderLeft: "2px solid var(--error-border)" }}>
                                 {z}
                             </div>
                         ))}
@@ -434,8 +434,8 @@ export default function AdversarialSekmesi() {
                                     <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--text-muted)", marginBottom: "0.3rem" }}>KARŞI ARGÜMAN</div>
                                     <div style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.6 }}>{it.karsi_arguman}</div>
                                 </div>
-                                <div style={{ background: "rgba(224,82,82,0.08)", borderRadius: 6, padding: "0.6rem 0.75rem" }}>
-                                    <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--red,#e05252)", marginBottom: "0.25rem" }}>SENİN ZAYIF NOKTAN</div>
+                                <div style={{ background: "var(--error-bg)", borderRadius: 6, padding: "0.6rem 0.75rem" }}>
+                                    <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.25rem" }}>SENİN ZAYIF NOKTAN</div>
                                     <div style={{ fontSize: "0.83rem", color: "var(--text)", lineHeight: 1.5 }}>{it.zayif_nokta}</div>
                                 </div>
                             </div>
@@ -446,7 +446,7 @@ export default function AdversarialSekmesi() {
 
             {/* Güçlendirme önerileri */}
             {analiz.guclendirme_onerileri?.length > 0 && (
-                <div style={{ background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.3)", borderRadius: 8, padding: "0.85rem 1rem", marginBottom: "1rem" }}>
+                <div style={{ background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: 8, padding: "0.85rem 1rem", marginBottom: "1rem" }}>
                     <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.5rem" }}>💡 GÜÇLENDİRME ÖNERİLERİ</div>
                     {analiz.guclendirme_onerileri.map((o, i) => (
                         <div key={i} style={{ fontSize: "0.83rem", color: "var(--text)", marginBottom: "0.35rem", paddingLeft: "0.6rem", borderLeft: "2px solid var(--border-gold)" }}>
@@ -475,8 +475,8 @@ export default function AdversarialSekmesi() {
                         padding: "0.5rem 1.2rem",
                         borderRadius: 7,
                         border: "none",
-                        background: yeniArguman.trim() ? "var(--gold)" : "var(--surface-2)",
-                        color: yeniArguman.trim() ? "#111" : "var(--text-muted)",
+                        background: yeniArguman.trim() ? "var(--blue)" : "var(--surface-2)",
+                        color: yeniArguman.trim() ? "#fff" : "var(--text-muted)",
                         fontWeight: 600,
                         fontSize: "0.85rem",
                         cursor: yeniArguman.trim() ? "pointer" : "not-allowed",

@@ -5,7 +5,6 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
-import MascotSprite from "./components/MascotSprite";
 
 interface Tutarsizlik {
     konu: string;
@@ -25,9 +24,9 @@ interface Props {
 }
 
 const ONEM_STIL: Record<string, { renk: string; bg: string }> = {
-    "yüksek": { renk: "#f87171", bg: "rgba(248,113,113,0.12)" },
-    "orta":   { renk: "#fb923c", bg: "rgba(251,146,60,0.12)"  },
-    "düşük":  { renk: "#4ade80", bg: "rgba(74,222,128,0.12)"  },
+    "yüksek": { renk: "var(--error-text)", bg: "var(--error-bg)" },
+    "orta":   { renk: "var(--warn)", bg: "var(--warn-bg)"  },
+    "düşük":  { renk: "var(--success)", bg: "var(--success-bg)"  },
 };
 
 const ONEM_SIRA: Record<string, number> = { "yüksek": 0, "orta": 1, "düşük": 2 };
@@ -96,7 +95,7 @@ export default function KarsilastirmaPanel({
     return (
         <div style={{
             background: "var(--bg)",
-            border: "1px solid rgba(201,168,76,0.3)",
+            border: "1px solid var(--border-gold)",
             borderTop: "none",
             borderRadius: "0 0 8px 8px",
         }}>
@@ -115,7 +114,7 @@ export default function KarsilastirmaPanel({
                     <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.2rem", flexWrap: "wrap" }}>
                         <span style={{
                             fontSize: "0.7rem", color: "var(--muted)",
-                            background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.25)",
+                            background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                             borderRadius: "3px", padding: "0.1rem 0.4rem",
                             maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                         }}>
@@ -124,7 +123,7 @@ export default function KarsilastirmaPanel({
                         <span style={{ fontSize: "0.7rem", color: "var(--muted)", alignSelf: "center" }}>⚔</span>
                         <span style={{
                             fontSize: "0.7rem", color: "var(--muted)",
-                            background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.25)",
+                            background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                             borderRadius: "3px", padding: "0.1rem 0.4rem",
                             maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                         }}>
@@ -158,9 +157,6 @@ export default function KarsilastirmaPanel({
             <div style={{ padding: "1rem", overflowX: "auto" }}>
                 {yukleniyor && (
                     <div style={{ textAlign: "center", padding: "2.5rem 0" }}>
-                        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
-                            <MascotSprite anim="run" size={64} />
-                        </div>
                         <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                             Belgeler karşılaştırılıyor… (30–60 sn)
                         </p>
@@ -168,11 +164,11 @@ export default function KarsilastirmaPanel({
                 )}
 
                 {hata && (
-                    <div style={{ padding: "0.75rem 1rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "6px", color: "#f08080", fontSize: "0.82rem" }}>
+                    <div style={{ padding: "0.75rem 1rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem" }}>
                         {hata}
                         <button
                             onClick={karsilastir}
-                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid #f08080", borderRadius: "4px", color: "#f08080", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
+                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid var(--error-text)", borderRadius: "4px", color: "var(--error-text)", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
                         >
                             Tekrar Dene
                         </button>
@@ -249,7 +245,7 @@ export default function KarsilastirmaPanel({
                                             key={idx}
                                             style={{
                                                 borderBottom: "1px solid var(--border)",
-                                                background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
+                                                background: idx % 2 === 0 ? "transparent" : "var(--surface-2)",
                                             }}
                                         >
                                             <td style={{ padding: "0.6rem", color: "var(--text)", fontWeight: 500, verticalAlign: "top" }}>
@@ -265,10 +261,10 @@ export default function KarsilastirmaPanel({
                                                     {item.onem}
                                                 </span>
                                             </td>
-                                            <td style={{ padding: "0.6rem", color: "var(--text)", lineHeight: 1.5, verticalAlign: "top", opacity: 0.9, borderLeft: "2px solid rgba(201,168,76,0.2)" }}>
+                                            <td style={{ padding: "0.6rem", color: "var(--text)", lineHeight: 1.5, verticalAlign: "top", opacity: 0.9, borderLeft: "2px solid var(--gold-glow)" }}>
                                                 {item.belge1_ifade}
                                             </td>
-                                            <td style={{ padding: "0.6rem", color: "var(--text)", lineHeight: 1.5, verticalAlign: "top", opacity: 0.9, borderLeft: "2px solid rgba(251,146,60,0.2)" }}>
+                                            <td style={{ padding: "0.6rem", color: "var(--text)", lineHeight: 1.5, verticalAlign: "top", opacity: 0.9, borderLeft: "2px solid var(--warn-border)" }}>
                                                 {item.belge2_ifade}
                                             </td>
                                             <td style={{ padding: "0.6rem", color: "var(--muted)", lineHeight: 1.55, verticalAlign: "top", fontStyle: "italic" }}>

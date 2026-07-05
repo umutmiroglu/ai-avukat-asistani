@@ -46,8 +46,8 @@ const OLAY_IKON: Record<string, string> = {
 const DURUM_RENK: Record<string, string> = {
     beklemede:   "var(--silver)",
     isleniyor:   "var(--gold)",
-    tamamlandi:  "var(--green, #4caf50)",
-    hata:        "var(--red, #e05252)",
+    tamamlandi:  "var(--green, var(--success))",
+    hata:        "var(--red, var(--error-text))",
 };
 
 // ---------------------------------------------------------------------------
@@ -198,7 +198,7 @@ export default function UyapZekaSekmesi() {
                 {/* Liste */}
                 <div style={{ flex: 1, overflowY: "auto" }}>
                     {hata && (
-                        <div style={{ padding: 16, color: "var(--red, #e05252)", fontSize: 13 }}>
+                        <div style={{ padding: 16, color: "var(--red, var(--error-text))", fontSize: 13 }}>
                             {hata}
                         </div>
                     )}

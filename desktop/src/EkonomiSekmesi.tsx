@@ -24,7 +24,7 @@ const LBL: React.CSSProperties = {
 };
 
 const BTN: React.CSSProperties = {
-    padding: "0.45rem 1.2rem", background: "var(--gold)", color: "#0f1117",
+    padding: "0.45rem 1.2rem", background: "var(--blue)", color: "#fff",
     border: "none", borderRadius: "5px", fontSize: "0.82rem",
     fontWeight: 600, cursor: "pointer", fontFamily: "Georgia, serif",
 };
@@ -87,7 +87,7 @@ function FaizHesaplayici() {
                     </select>
                 </div>
             </div>
-            {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+            {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button data-tur="ekonomi-hesapla" onClick={hesapla} disabled={yukleniyor || !anapara || !baslangic || !bitis} style={{ ...BTN, opacity: yukleniyor || !anapara ? 0.5 : 1, cursor: yukleniyor || !anapara ? "not-allowed" : "pointer", width: "fit-content" }}>
                 {yukleniyor ? "Hesaplanıyor…" : "Hesapla"}
             </button>
@@ -145,7 +145,7 @@ function KidemHesaplayici() {
                     </select>
                 </div>
             </div>
-            {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+            {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button onClick={hesapla} disabled={yukleniyor || !ucret || !bas || !bit} style={{ ...BTN, opacity: yukleniyor || !ucret ? 0.5 : 1, cursor: yukleniyor || !ucret ? "not-allowed" : "pointer", width: "fit-content" }}>
                 {yukleniyor ? "Hesaplanıyor…" : "Hesapla"}
             </button>
@@ -209,7 +209,7 @@ function HarcVekaletHesaplayici() {
                     </select>
                 </div>
             </div>
-            {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+            {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button onClick={hesapla} disabled={yukleniyor || !deger} style={{ ...BTN, opacity: yukleniyor || !deger ? 0.5 : 1, cursor: yukleniyor || !deger ? "not-allowed" : "pointer", width: "fit-content" }}>
                 {yukleniyor ? "Hesaplanıyor…" : "Hesapla"}
             </button>
@@ -283,7 +283,7 @@ function ZamanAsimiHesaplayici() {
     }
 
     const kalan = sonuc?.kalan_gun ?? 0;
-    const urgentColor = kalan < 0 ? "#f87171" : kalan < 30 ? "#fb923c" : kalan < 90 ? "#fbbf24" : "#4ade80";
+    const urgentColor = kalan < 0 ? "var(--error-text)" : kalan < 30 ? "var(--warn)" : kalan < 90 ? "var(--warn)" : "var(--success)";
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -296,7 +296,7 @@ function ZamanAsimiHesaplayici() {
                 </div>
                 <div><label style={LBL}>OLAY / ÖĞRENME TARİHİ</label><input type="date" value={oyTarihi} onChange={e => setOyTarihi(e.target.value)} style={INP} /></div>
             </div>
-            {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+            {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button onClick={hesapla} disabled={yukleniyor || !oyTarihi} style={{ ...BTN, opacity: yukleniyor || !oyTarihi ? 0.5 : 1, cursor: yukleniyor || !oyTarihi ? "not-allowed" : "pointer", width: "fit-content" }}>
                 {yukleniyor ? "Hesaplanıyor…" : "Hesapla"}
             </button>
@@ -313,7 +313,7 @@ function ZamanAsimiHesaplayici() {
                             {sonuc.gecmis_mi ? `${Math.abs(kalan)} gün GEÇMŞ` : `${kalan} gün`}
                         </span>
                     </div>
-                    <p style={{ fontSize: "0.72rem", color: sonuc.gecmis_mi ? "#f87171" : "var(--muted)", lineHeight: 1.4, marginTop: "0.3rem" }}>{sonuc.uyari}</p>
+                    <p style={{ fontSize: "0.72rem", color: sonuc.gecmis_mi ? "var(--error-text)" : "var(--muted)", lineHeight: 1.4, marginTop: "0.3rem" }}>{sonuc.uyari}</p>
                     <button onClick={icsIndir} style={{ ...BTN, marginTop: "0.5rem", background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)" }}>
                         📅 Takvime Ekle (.ics)
                     </button>
@@ -380,7 +380,7 @@ function TercumeArayi() {
                     style={{ ...INP, resize: "vertical" }}
                 />
             </div>
-            {hata && <p style={{ fontSize: "0.75rem", color: "#f87171" }}>{hata}</p>}
+            {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button onClick={tercumeEt} disabled={yukleniyor || !metin.trim()} style={{ ...BTN, opacity: yukleniyor || !metin.trim() ? 0.5 : 1, cursor: yukleniyor || !metin.trim() ? "not-allowed" : "pointer", width: "fit-content" }}>
                 {yukleniyor ? "⏳ Çevriliyor… (30–60 sn)" : "Çevir"}
             </button>
@@ -390,7 +390,7 @@ function TercumeArayi() {
                         <span style={{ fontSize: "0.72rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                             {hedefDil === "EN" ? "İngilizce Çeviri" : "Türkçe Çeviri"}
                         </span>
-                        <button onClick={kopyala} style={{ padding: "0.2rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "#4ade80" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer" }}>
+                        <button onClick={kopyala} style={{ padding: "0.2rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer" }}>
                             {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
                         </button>
                     </div>
@@ -518,7 +518,7 @@ function AdaletMaliyetiRaporu() {
                     style={{ ...BTN, opacity: yukleniyor || !talep ? 0.5 : 1 }}>
                     {yukleniyor ? "Hesaplanıyor…" : "Adalet Maliyeti Raporu Oluştur"}
                 </button>
-                {hata && <p style={{ fontSize: "0.75rem", color: "#f87171", marginTop: "0.5rem" }}>{hata}</p>}
+                {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)", marginTop: "0.5rem" }}>{hata}</p>}
             </div>
 
             {/* Sonuç */}
@@ -549,7 +549,7 @@ function AdaletMaliyetiRaporu() {
                     </div>
 
                     {/* Müvekkile gönder */}
-                    <div style={{ ...CARD, borderColor: "rgba(212,175,55,.4)" }}>
+                    <div style={{ ...CARD, borderColor: "var(--border-gold)" }}>
                         <p style={{ fontSize: "0.82rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.6rem" }}>Müvekkile Gönder</p>
                         <div style={{ display: "flex", gap: "0.5rem", alignItems: "flex-end", flexWrap: "wrap" }}>
                             <div style={{ flex: 1, minWidth: 160 }}>
@@ -570,7 +570,7 @@ function AdaletMaliyetiRaporu() {
                                 </div>
                                 <div style={{ display: "flex", gap: "0.5rem" }}>
                                     <button onClick={() => kopyala(paylasLink)}
-                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "#4ade80" : "var(--muted)", fontSize: "0.78rem" }}>
+                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.78rem" }}>
                                         {linkKopyalandi ? "✓ Kopyalandı" : "📋 Linki Kopyala"}
                                     </button>
                                     <button onClick={() => window.open(paylasLink, "_blank")}
@@ -600,7 +600,7 @@ function AdaletMaliyetiRaporu() {
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                         {raporListesi.map(r => (
                             <div key={r.link_id} style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.5rem 0.75rem", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 6 }}>
-                                <span style={{ width: 8, height: 8, borderRadius: "50%", background: r.aktif ? "var(--gold)" : "var(--muted)", flexShrink: 0 }} />
+                                <span style={{ width: 8, height: 8, borderRadius: "50%", background: r.aktif ? "var(--blue)" : "var(--muted)", flexShrink: 0 }} />
                                 <div style={{ flex: 1 }}>
                                     <div style={{ fontSize: "0.83rem", color: "var(--text)", fontWeight: 500 }}>{r.muvekkil || "İsimsiz"}</div>
                                     <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>{r.olusturma.slice(0,10)} · {r.goruntulenme} görüntülenme · {r.gecerlilik_gun} gün</div>
@@ -611,7 +611,7 @@ function AdaletMaliyetiRaporu() {
                                 </button>
                                 {r.aktif === 1 && (
                                     <button onClick={() => devreDisi(r.link_id)}
-                                        style={{ fontSize: "0.72rem", padding: "0.25rem 0.6rem", background: "transparent", border: "1px solid rgba(220,50,50,.4)", borderRadius: 4, color: "#f87171", cursor: "pointer" }}>
+                                        style={{ fontSize: "0.72rem", padding: "0.25rem 0.6rem", background: "transparent", border: "1px solid var(--error-border)", borderRadius: 4, color: "var(--error-text)", cursor: "pointer" }}>
                                         Kapat
                                     </button>
                                 )}
@@ -674,8 +674,8 @@ export default function EkonomiSekmesi() {
             key={id}
             onClick={() => setHesaplamaSekme(id)}
             style={{
-                padding: "0.3rem 0.85rem", background: hesaplamaSekme === id ? "rgba(201,168,76,0.15)" : "transparent",
-                border: `1px solid ${hesaplamaSekme === id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                padding: "0.3rem 0.85rem", background: hesaplamaSekme === id ? "var(--gold-glow)" : "transparent",
+                border: `1px solid ${hesaplamaSekme === id ? "var(--border-gold)" : "var(--border)"}`,
                 borderRadius: "5px", color: hesaplamaSekme === id ? "var(--gold)" : "var(--muted)",
                 fontSize: "0.78rem", cursor: "pointer",
             }}

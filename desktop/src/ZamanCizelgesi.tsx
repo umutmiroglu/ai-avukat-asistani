@@ -6,7 +6,6 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
-import MascotSprite from "./components/MascotSprite";
 
 interface KronolojOlay {
     tarih: string;
@@ -23,9 +22,9 @@ interface Props {
 }
 
 const ONEM_STIL: Record<string, { renk: string; bg: string; nokta: string }> = {
-    "yüksek": { renk: "#f87171", bg: "rgba(248,113,113,0.10)", nokta: "#f87171" },
-    "orta":   { renk: "#fb923c", bg: "rgba(251,146,60,0.10)",  nokta: "#fb923c" },
-    "düşük":  { renk: "#4ade80", bg: "rgba(74,222,128,0.10)",  nokta: "#4ade80" },
+    "yüksek": { renk: "var(--error-text)", bg: "var(--error-bg)", nokta: "var(--error-text)" },
+    "orta":   { renk: "var(--warn)", bg: "var(--warn-bg)",  nokta: "var(--warn)" },
+    "düşük":  { renk: "var(--success)", bg: "var(--success-bg)",  nokta: "var(--success)" },
 };
 
 function icsIndir(olaylar: KronolojOlay[], davaAdi: string) {
@@ -86,7 +85,7 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
     return (
         <div style={{
             background: "var(--bg)",
-            border: "1px solid rgba(201,168,76,0.3)",
+            border: "1px solid var(--border-gold)",
             borderTop: "none",
             borderRadius: "0 0 8px 8px",
         }}>
@@ -144,9 +143,6 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
             <div style={{ padding: "1.25rem 1rem" }}>
                 {yukleniyor && (
                     <div style={{ textAlign: "center", padding: "2.5rem 0" }}>
-                        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
-                            <MascotSprite anim="run" size={64} />
-                        </div>
                         <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                             Belgeler taranıyor, kronoloji oluşturuluyor… (30–90 sn)
                         </p>
@@ -154,11 +150,11 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
                 )}
 
                 {hata && (
-                    <div style={{ padding: "0.75rem 1rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "6px", color: "#f08080", fontSize: "0.82rem" }}>
+                    <div style={{ padding: "0.75rem 1rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem" }}>
                         {hata}
                         <button
                             onClick={kronolojiyiYukle}
-                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid #f08080", borderRadius: "4px", color: "#f08080", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
+                            style={{ marginLeft: "1rem", background: "transparent", border: "1px solid var(--error-text)", borderRadius: "4px", color: "var(--error-text)", fontSize: "0.75rem", padding: "0.2rem 0.5rem", cursor: "pointer" }}
                         >
                             Tekrar Dene
                         </button>
@@ -199,7 +195,7 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
                             <div style={{
                                 position: "absolute", left: "7px", top: "8px",
                                 bottom: "8px", width: "2px",
-                                background: "linear-gradient(to bottom, rgba(201,168,76,0.4), rgba(201,168,76,0.05))",
+                                background: "linear-gradient(to bottom, var(--border-gold), var(--gold-glow))",
                             }} />
 
                             <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>

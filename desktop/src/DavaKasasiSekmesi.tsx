@@ -244,8 +244,8 @@ export default function DavaKasasiSekmesi() {
                     data-tur="kasam-koleksiyon"
                     onClick={() => setFormAcik(f => !f)}
                     style={{
-                        padding: "0.4rem 1rem", background: formAcik ? "transparent" : "var(--gold)",
-                        color: formAcik ? "var(--muted)" : "#0f1117",
+                        padding: "0.4rem 1rem", background: formAcik ? "transparent" : "var(--blue)",
+                        color: formAcik ? "var(--muted)" : "#fff",
                         border: `1px solid ${formAcik ? "var(--border)" : "var(--gold)"}`,
                         borderRadius: "6px", fontSize: "0.82rem", fontWeight: 600,
                         cursor: "pointer", fontFamily: "Georgia, serif",
@@ -258,7 +258,7 @@ export default function DavaKasasiSekmesi() {
             {/* Yeni dava formu */}
             {formAcik && (
                 <div style={{
-                    background: "var(--surface)", border: "1px solid rgba(201,168,76,0.3)",
+                    background: "var(--surface)", border: "1px solid var(--border-gold)",
                     borderRadius: "8px", padding: "1.25rem", marginBottom: "1.25rem",
                 }}>
                     <div style={{ marginBottom: "0.75rem" }}>
@@ -286,13 +286,13 @@ export default function DavaKasasiSekmesi() {
                         />
                     </div>
                     {hata && (
-                        <p style={{ fontSize: "0.8rem", color: "#f87171", marginBottom: "0.75rem" }}>{hata}</p>
+                        <p style={{ fontSize: "0.8rem", color: "var(--error-text)", marginBottom: "0.75rem" }}>{hata}</p>
                     )}
                     <button
                         onClick={davaOlustur}
                         disabled={!yeniAd.trim() || olusturuluyor}
                         style={{
-                            padding: "0.55rem 1.25rem", background: "var(--gold)", color: "#0f1117",
+                            padding: "0.55rem 1.25rem", background: "var(--blue)", color: "#fff",
                             border: "none", borderRadius: "6px", fontSize: "0.875rem", fontWeight: 600,
                             cursor: !yeniAd.trim() ? "not-allowed" : "pointer",
                             opacity: !yeniAd.trim() ? 0.4 : 1, fontFamily: "Georgia, serif",
@@ -305,7 +305,7 @@ export default function DavaKasasiSekmesi() {
 
             {/* Hata (yükleme hatası) */}
             {hata && !formAcik && (
-                <div style={{ padding: "0.65rem 0.875rem", background: "#3a1515", border: "1px solid #6b2020", borderRadius: "6px", color: "#f08080", fontSize: "0.82rem", marginBottom: "1rem" }}>
+                <div style={{ padding: "0.65rem 0.875rem", background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.82rem", marginBottom: "1rem" }}>
                     {hata}
                 </div>
             )}
@@ -334,7 +334,7 @@ export default function DavaKasasiSekmesi() {
                         <div
                             style={{
                                 background: "var(--surface)",
-                                border: `1px solid ${aktifDava?.id === dava.id ? "rgba(201,168,76,0.5)" : "var(--border)"}`,
+                                border: `1px solid ${aktifDava?.id === dava.id ? "var(--border-gold)" : "var(--border)"}`,
                                 borderRadius: aktifDava?.id === dava.id ? "8px 8px 0 0" : "8px",
                                 padding: "0.875rem 1.1rem",
                                 display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -367,8 +367,8 @@ export default function DavaKasasiSekmesi() {
                                     }}
                                     title="Olay kronolojisi oluştur"
                                     style={{
-                                        padding: "0.2rem 0.55rem", background: aktifKronoloji === dava.id ? "rgba(201,168,76,0.15)" : "transparent",
-                                        border: `1px solid ${aktifKronoloji === dava.id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                        padding: "0.2rem 0.55rem", background: aktifKronoloji === dava.id ? "var(--gold-glow)" : "transparent",
+                                        border: `1px solid ${aktifKronoloji === dava.id ? "var(--border-gold)" : "var(--border)"}`,
                                         borderRadius: "4px",
                                         color: aktifKronoloji === dava.id ? "var(--gold)" : "var(--muted)",
                                         fontSize: "0.72rem", cursor: "pointer",
@@ -382,7 +382,7 @@ export default function DavaKasasiSekmesi() {
                                 <button
                                     onClick={e => { e.stopPropagation(); davaSil(dava.id); }}
                                     title="Dava dosyasını sil"
-                                    style={{ background: "transparent", border: "none", color: "#f87171", fontSize: "0.9rem", cursor: "pointer", padding: "0.1rem 0.3rem" }}
+                                    style={{ background: "transparent", border: "none", color: "var(--error-text)", fontSize: "0.9rem", cursor: "pointer", padding: "0.1rem 0.3rem" }}
                                 >
                                     ×
                                 </button>
@@ -393,7 +393,7 @@ export default function DavaKasasiSekmesi() {
                         {aktifDava?.id === dava.id && (
                             <div style={{
                                 background: "var(--bg)",
-                                border: "1px solid rgba(201,168,76,0.3)",
+                                border: "1px solid var(--border-gold)",
                                 borderTop: "none", borderRadius: "0 0 8px 8px",
                                 padding: "1rem",
                             }}>
@@ -437,7 +437,7 @@ export default function DavaKasasiSekmesi() {
                                         transition: "border-color 0.15s",
                                     }}
                                     onClick={() => dosyaInputRef.current?.click()}
-                                    onDragOver={e => { e.preventDefault(); (e.currentTarget as HTMLElement).style.borderColor = "rgba(201,168,76,0.6)"; }}
+                                    onDragOver={e => { e.preventDefault(); (e.currentTarget as HTMLElement).style.borderColor = "var(--border-gold)"; }}
                                     onDragLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; }}
                                     onDrop={e => {
                                         e.preventDefault();
@@ -504,8 +504,8 @@ export default function DavaKasasiSekmesi() {
                                                             <button
                                                                 onClick={() => setAktifSohbet(aktifSohbet === b.id ? null : b.id)}
                                                                 style={{
-                                                                    padding: "0.25rem 0.6rem", background: aktifSohbet === b.id ? "rgba(201,168,76,0.15)" : "transparent",
-                                                                    border: `1px solid ${aktifSohbet === b.id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                                                    padding: "0.25rem 0.6rem", background: aktifSohbet === b.id ? "var(--gold-glow)" : "transparent",
+                                                                    border: `1px solid ${aktifSohbet === b.id ? "var(--border-gold)" : "var(--border)"}`,
                                                                     borderRadius: "4px", color: aktifSohbet === b.id ? "var(--gold)" : "var(--muted)",
                                                                     fontSize: "0.72rem", cursor: "pointer",
                                                                 }}
@@ -519,9 +519,9 @@ export default function DavaKasasiSekmesi() {
                                                                 title="Belgeyi AI ile soru sormak için indeksle"
                                                                 style={{
                                                                     padding: "0.25rem 0.6rem", background: "transparent",
-                                                                    border: `1px solid ${durum === "hata" ? "#f87171" : "var(--border)"}`,
+                                                                    border: `1px solid ${durum === "hata" ? "var(--error-text)" : "var(--border)"}`,
                                                                     borderRadius: "4px",
-                                                                    color: durum === "hata" ? "#f87171" : "var(--muted)",
+                                                                    color: durum === "hata" ? "var(--error-text)" : "var(--muted)",
                                                                     fontSize: "0.72rem", cursor: "pointer",
                                                                 }}
                                                             >
@@ -545,10 +545,10 @@ export default function DavaKasasiSekmesi() {
                                                         }}
                                                         title={karsilastirmaSecim && karsilastirmaSecim !== b.id ? "Bu belgeyle karşılaştır" : "Karşılaştırmak için seç"}
                                                         style={{
-                                                            padding: "0.25rem 0.6rem", background: karsilastirmaSecim === b.id ? "rgba(251,146,60,0.15)" : "transparent",
-                                                            border: `1px solid ${karsilastirmaSecim === b.id ? "#fb923c" : karsilastirmaSecim ? "rgba(201,168,76,0.5)" : "var(--border)"}`,
+                                                            padding: "0.25rem 0.6rem", background: karsilastirmaSecim === b.id ? "var(--warn-bg)" : "transparent",
+                                                            border: `1px solid ${karsilastirmaSecim === b.id ? "var(--warn)" : karsilastirmaSecim ? "var(--border-gold)" : "var(--border)"}`,
                                                             borderRadius: "4px",
-                                                            color: karsilastirmaSecim === b.id ? "#fb923c" : karsilastirmaSecim ? "var(--gold)" : "var(--muted)",
+                                                            color: karsilastirmaSecim === b.id ? "var(--warn)" : karsilastirmaSecim ? "var(--gold)" : "var(--muted)",
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
@@ -560,8 +560,8 @@ export default function DavaKasasiSekmesi() {
                                                         onClick={() => setAktifAnaliz(aktifAnaliz === b.id ? null : b.id)}
                                                         title="Risk tablosu oluştur"
                                                         style={{
-                                                            padding: "0.25rem 0.6rem", background: aktifAnaliz === b.id ? "rgba(201,168,76,0.15)" : "transparent",
-                                                            border: `1px solid ${aktifAnaliz === b.id ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                                                            padding: "0.25rem 0.6rem", background: aktifAnaliz === b.id ? "var(--gold-glow)" : "transparent",
+                                                            border: `1px solid ${aktifAnaliz === b.id ? "var(--border-gold)" : "var(--border)"}`,
                                                             borderRadius: "4px",
                                                             color: aktifAnaliz === b.id ? "var(--gold)" : "var(--muted)",
                                                             fontSize: "0.72rem", cursor: "pointer",
@@ -575,10 +575,10 @@ export default function DavaKasasiSekmesi() {
                                                         onClick={() => setAktifKarsiTaraf(aktifKarsiTaraf === b.id ? null : b.id)}
                                                         title="Karşı taraf dilekçesi olarak analiz et"
                                                         style={{
-                                                            padding: "0.25rem 0.6rem", background: aktifKarsiTaraf === b.id ? "rgba(248,113,113,0.15)" : "transparent",
-                                                            border: `1px solid ${aktifKarsiTaraf === b.id ? "#f87171" : "var(--border)"}`,
+                                                            padding: "0.25rem 0.6rem", background: aktifKarsiTaraf === b.id ? "var(--error-bg)" : "transparent",
+                                                            border: `1px solid ${aktifKarsiTaraf === b.id ? "var(--error-text)" : "var(--border)"}`,
                                                             borderRadius: "4px",
-                                                            color: aktifKarsiTaraf === b.id ? "#f87171" : "var(--muted)",
+                                                            color: aktifKarsiTaraf === b.id ? "var(--error-text)" : "var(--muted)",
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
@@ -590,10 +590,10 @@ export default function DavaKasasiSekmesi() {
                                                         onClick={() => setAktifSozlesme(aktifSozlesme === b.id ? null : b.id)}
                                                         title="Sözleşmeyi haksız maddeler açısından analiz et"
                                                         style={{
-                                                            padding: "0.25rem 0.6rem", background: aktifSozlesme === b.id ? "rgba(96,165,250,0.15)" : "transparent",
-                                                            border: `1px solid ${aktifSozlesme === b.id ? "#60a5fa" : "var(--border)"}`,
+                                                            padding: "0.25rem 0.6rem", background: aktifSozlesme === b.id ? "var(--blue-glow)" : "transparent",
+                                                            border: `1px solid ${aktifSozlesme === b.id ? "var(--blue)" : "var(--border)"}`,
                                                             borderRadius: "4px",
-                                                            color: aktifSozlesme === b.id ? "#60a5fa" : "var(--muted)",
+                                                            color: aktifSozlesme === b.id ? "var(--blue)" : "var(--muted)",
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
@@ -605,10 +605,10 @@ export default function DavaKasasiSekmesi() {
                                                         onClick={() => setAktifSorgulama(aktifSorgulama === b.id ? null : b.id)}
                                                         title="Tanık sorgu soruları ve itiraz yanıtları hazırla"
                                                         style={{
-                                                            padding: "0.25rem 0.6rem", background: aktifSorgulama === b.id ? "rgba(167,139,250,0.15)" : "transparent",
-                                                            border: `1px solid ${aktifSorgulama === b.id ? "#a78bfa" : "var(--border)"}`,
+                                                            padding: "0.25rem 0.6rem", background: aktifSorgulama === b.id ? "var(--purple-bg)" : "transparent",
+                                                            border: `1px solid ${aktifSorgulama === b.id ? "var(--purple)" : "var(--border)"}`,
                                                             borderRadius: "4px",
-                                                            color: aktifSorgulama === b.id ? "#a78bfa" : "var(--muted)",
+                                                            color: aktifSorgulama === b.id ? "var(--purple)" : "var(--muted)",
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
@@ -634,7 +634,7 @@ export default function DavaKasasiSekmesi() {
                                                         style={{
                                                             padding: "0.25rem 0.4rem", background: "transparent",
                                                             border: "1px solid transparent", borderRadius: "4px",
-                                                            color: "#f87171", fontSize: "0.82rem", cursor: "pointer",
+                                                            color: "var(--error-text)", fontSize: "0.82rem", cursor: "pointer",
                                                         }}
                                                     >
                                                         ×

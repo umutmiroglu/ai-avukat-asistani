@@ -44,16 +44,16 @@ interface Tebligat {
 // ---------------------------------------------------------------------------
 
 const UYARI_STILI: Record<string, string> = {
-    gecikti: "bg-red-900/40 text-red-300 border border-red-700",
-    "2gün": "bg-red-900/30 text-red-300 border border-red-800",
-    "7gün": "bg-amber-900/30 text-amber-300 border border-amber-700",
-    normal: "bg-emerald-900/20 text-emerald-300 border border-emerald-800",
+    gecikti: "bg-[var(--error-bg)] text-[var(--error-text)] border border-[var(--error-border)]",
+    "2gün": "bg-[var(--error-bg)] text-[var(--error-text)] border border-[var(--error-border)]",
+    "7gün": "bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-border)]",
+    normal: "bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)]",
 };
 
 const ONCELIK_BADGE: Record<string, string> = {
-    kritik: "bg-red-700 text-white text-xs px-2 py-0.5 rounded",
-    onemli: "bg-amber-600 text-white text-xs px-2 py-0.5 rounded",
-    bilgi: "bg-slate-600 text-slate-200 text-xs px-2 py-0.5 rounded",
+    kritik: "bg-[var(--error-text)] text-white text-xs px-2 py-0.5 rounded",
+    onemli: "bg-[var(--warn)] text-white text-xs px-2 py-0.5 rounded",
+    bilgi: "bg-[var(--surface-2)] text-[var(--text-2)] text-xs px-2 py-0.5 rounded",
 };
 
 function formatTarih(iso: string): string {
@@ -100,19 +100,19 @@ function BekleyenUyarilar({ onRefresh }: { onRefresh: number }) {
     const kritikler = bekleyenler.filter(t => t.son_gun_uyari === "gecikti" || t.son_gun_uyari === "2gün");
 
     return (
-        <div className="mb-4 p-3 rounded-lg border border-red-700 bg-red-900/20">
+        <div className="mb-4 p-3 rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)]">
             <div className="flex items-center gap-2 mb-2">
-                <span className="text-red-400 text-sm font-semibold">
+                <span className="text-[var(--error-text)] text-sm font-semibold">
                     ⚠️ {bekleyenler.length} tebligatta süre uyarısı
                     {kritikler.length > 0 && ` — ${kritikler.length} kritik`}
                 </span>
             </div>
             <div className="flex flex-col gap-1">
                 {bekleyenler.slice(0, 5).map(t => (
-                    <div key={t.id} className="flex items-center gap-3 text-xs text-slate-300">
+                    <div key={t.id} className="flex items-center gap-3 text-xs text-[var(--text-2)]">
                         <UyariBadge uyari={t.son_gun_uyari} kalan={t.kalan_gun} />
                         <span className="truncate flex-1">{t.konu || "(konu yok)"}</span>
-                        <span className="text-slate-500 shrink-0">{formatTarih(t.son_gün)}</span>
+                        <span className="text-[var(--text-muted)] shrink-0">{formatTarih(t.son_gün)}</span>
                     </div>
                 ))}
             </div>
@@ -137,10 +137,10 @@ function TebligatKart({
 
     return (
         <div className={`rounded-lg border p-3 text-sm transition-colors ${
-            tebligat.son_gun_uyari === "gecikti" ? "border-red-700 bg-red-900/10" :
-            tebligat.son_gun_uyari === "2gün" ? "border-red-800 bg-red-900/10" :
-            tebligat.son_gun_uyari === "7gün" ? "border-amber-800 bg-amber-900/10" :
-            "border-slate-700 bg-slate-800/40"
+            tebligat.son_gun_uyari === "gecikti" ? "border-[var(--error-border)] bg-[var(--error-bg)]" :
+            tebligat.son_gun_uyari === "2gün" ? "border-[var(--error-border)] bg-[var(--error-bg)]" :
+            tebligat.son_gun_uyari === "7gün" ? "border-[var(--warn-border)] bg-[var(--warn-bg)]" :
+            "border-[var(--border)] bg-[var(--surface-2)]"
         }`}>
             <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
@@ -151,18 +151,18 @@ function TebligatKart({
                             </span>
                         )}
                         {tebligat.kategori && (
-                            <span className="text-xs text-slate-400 bg-slate-700 px-2 py-0.5 rounded">
+                            <span className="text-xs text-[var(--text-2)] bg-[var(--surface-2)] px-2 py-0.5 rounded">
                                 {tebligat.kategori}
                             </span>
                         )}
                         {tebligat.durum === "islendi" && (
-                            <span className="text-xs text-emerald-400">✓ işlendi</span>
+                            <span className="text-xs text-[var(--success)]">✓ işlendi</span>
                         )}
                     </div>
-                    <p className="font-medium text-slate-200 mt-1 truncate">
+                    <p className="font-medium text-[var(--text)] mt-1 truncate">
                         {tebligat.konu || "(konu yok)"}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-[var(--text-2)] mt-0.5">
                         {tebligat.yon === "gelen"
                             ? `Gönderen: ${tebligat.gonderen || "—"}`
                             : `Alıcı: ${tebligat.alici || "—"}`}
@@ -171,28 +171,28 @@ function TebligatKart({
                     </p>
                     {tebligat.son_gün && (
                         <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs text-slate-500">Son gün: {formatTarih(tebligat.son_gün)}</span>
+                            <span className="text-xs text-[var(--text-muted)]">Son gün: {formatTarih(tebligat.son_gün)}</span>
                             <UyariBadge uyari={tebligat.son_gun_uyari} kalan={tebligat.kalan_gun} />
                         </div>
                     )}
                     {tebligat.icerik_ozet && (
-                        <p className="text-xs text-slate-400 mt-1 italic">{tebligat.icerik_ozet}</p>
+                        <p className="text-xs text-[var(--text-2)] mt-1 italic">{tebligat.icerik_ozet}</p>
                     )}
                 </div>
                 <button
                     onClick={() => setAcik(a => !a)}
-                    className="text-slate-500 hover:text-slate-300 text-xs shrink-0 mt-1"
+                    className="text-[var(--text-muted)] hover:text-[var(--text-2)] text-xs shrink-0 mt-1"
                 >
                     {acik ? "▲" : "▼"}
                 </button>
             </div>
 
             {acik && (
-                <div className="mt-3 pt-3 border-t border-slate-700 flex flex-wrap gap-2">
+                <div className="mt-3 pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
                     {tebligat.durum !== "islendi" && (
                         <button
                             onClick={() => onIsle(tebligat.id)}
-                            className="text-xs px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white"
+                            className="text-xs px-3 py-1 rounded bg-[var(--success)] hover:opacity-90 text-white"
                         >
                             ✓ İşlendi Olarak İşaretle
                         </button>
@@ -200,13 +200,13 @@ function TebligatKart({
                     {!tebligat.kategori && (
                         <button
                             onClick={() => onSiniflandir(tebligat.id)}
-                            className="text-xs px-3 py-1 rounded bg-blue-700 hover:bg-blue-600 text-white"
+                            className="text-xs px-3 py-1 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white"
                         >
                             🤖 AI Sınıflandır
                         </button>
                     )}
                     {tebligat.ptt_id && (
-                        <span className="text-xs text-slate-500 self-center">PTT ID: {tebligat.ptt_id}</span>
+                        <span className="text-xs text-[var(--text-muted)] self-center">PTT ID: {tebligat.ptt_id}</span>
                     )}
                 </div>
             )}
@@ -254,46 +254,46 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
     return (
         <div className="flex flex-col gap-3 max-w-xl">
             <div>
-                <label className="text-xs text-slate-400 block mb-1">Alıcı (TC kimlik no veya vergi no)</label>
+                <label className="text-xs text-[var(--text-2)] block mb-1">Alıcı (TC kimlik no veya vergi no)</label>
                 <input
                     value={form.alici}
                     onChange={e => setForm(f => ({ ...f, alici: e.target.value }))}
                     placeholder="12345678901"
-                    className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full rounded px-3 py-2 text-sm"
                 />
             </div>
             <div>
-                <label className="text-xs text-slate-400 block mb-1">Konu</label>
+                <label className="text-xs text-[var(--text-2)] block mb-1">Konu</label>
                 <input
                     value={form.konu}
                     onChange={e => setForm(f => ({ ...f, konu: e.target.value }))}
                     placeholder="Tebligat konusu"
-                    className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
+                    className="w-full rounded px-3 py-2 text-sm"
                 />
             </div>
             <div>
-                <label className="text-xs text-slate-400 block mb-1">İçerik</label>
+                <label className="text-xs text-[var(--text-2)] block mb-1">İçerik</label>
                 <textarea
                     value={form.icerik}
                     onChange={e => setForm(f => ({ ...f, icerik: e.target.value }))}
                     rows={6}
                     placeholder="Tebligat içeriği..."
-                    className="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500 resize-y"
+                    className="w-full rounded px-3 py-2 text-sm resize-y"
                 />
             </div>
             {mesaj && (
-                <p className={`text-sm ${mesaj.tip === "ok" ? "text-emerald-400" : "text-red-400"}`}>
+                <p className={`text-sm ${mesaj.tip === "ok" ? "text-[var(--success)]" : "text-[var(--error-text)]"}`}>
                     {mesaj.metin}
                 </p>
             )}
             <button
                 onClick={gonder}
                 disabled={yukleniyor}
-                className="self-start px-4 py-2 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-medium"
+                className="self-start px-4 py-2 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 text-white text-sm font-medium"
             >
                 {yukleniyor ? "Gönderiliyor..." : "📤 PTT ile Gönder"}
             </button>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--text-muted)]">
                 PTT E-tebligat API anahtarı tanımlı değilse stub modda çalışır — gerçek gönderim yapılmaz.
             </p>
         </div>
@@ -366,13 +366,13 @@ export default function EtebligatSekmesi() {
             {/* Başlık */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-semibold text-slate-200">E-Tebligat Yönetimi</h2>
-                    <p className="text-xs text-slate-500">PTT E-tebligat entegrasyonu · HMK/İİK süre takibi</p>
+                    <h2 className="text-lg font-semibold text-[var(--text)]">E-Tebligat Yönetimi</h2>
+                    <p className="text-xs text-[var(--text-muted)]">PTT E-tebligat entegrasyonu · HMK/İİK süre takibi</p>
                 </div>
                 {(altSekme === "gelen" || altSekme === "giden") && (
                     <button
                         onClick={() => setRefreshSay(n => n + 1)}
-                        className="text-xs text-slate-400 hover:text-slate-200 px-3 py-1 rounded border border-slate-700 hover:border-slate-500"
+                        className="text-xs text-[var(--text-2)] hover:text-[var(--text)] px-3 py-1 rounded border border-[var(--border)] hover:border-[var(--border-strong)]"
                     >
                         ↻ Yenile
                     </button>
@@ -383,15 +383,15 @@ export default function EtebligatSekmesi() {
             {altSekme === "gelen" && <BekleyenUyarilar onRefresh={refreshSay} />}
 
             {/* Alt sekme bar */}
-            <div className="flex gap-1 border-b border-slate-700">
+            <div className="flex gap-1 border-b border-[var(--border)]">
                 {SEKMELER.map(s => (
                     <button
                         key={s.id}
                         onClick={() => { setAltSekme(s.id); goster(...ETEBLIGAT_ACIKLAMALAR[s.id]); }}
                         className={`px-4 py-2 text-sm rounded-t transition-colors ${
                             altSekme === s.id
-                                ? "bg-slate-800 text-blue-400 border-b-2 border-blue-500"
-                                : "text-slate-400 hover:text-slate-200"
+                                ? "bg-[var(--blue-surface)] text-[var(--blue)] border-b-2 border-[var(--blue)]"
+                                : "text-[var(--text-2)] hover:text-[var(--text)]"
                         }`}
                     >
                         {s.label}
@@ -403,9 +403,9 @@ export default function EtebligatSekmesi() {
             {altSekme === "gonder" ? (
                 <GonderForm onGonderildi={() => { setAltSekme("giden"); setRefreshSay(n => n + 1); }} />
             ) : yukleniyor ? (
-                <p className="text-slate-500 text-sm">Yükleniyor...</p>
+                <p className="text-[var(--text-muted)] text-sm">Yükleniyor...</p>
             ) : tebligatlar.length === 0 ? (
-                <div className="text-center text-slate-500 py-12">
+                <div className="text-center text-[var(--text-muted)] py-12">
                     <p className="text-4xl mb-3">📭</p>
                     <p>{altSekme === "gelen" ? "Gelen tebligat yok." : "Gönderilen tebligat yok."}</p>
                 </div>

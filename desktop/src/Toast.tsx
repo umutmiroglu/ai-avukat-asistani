@@ -40,11 +40,11 @@ export function useToast() {
                     lineHeight: "1.4",
                     color: "var(--text)",
                     background: t.tur === "hata"
-                        ? "color-mix(in srgb, var(--bg-1) 85%, #c0392b)"
+                        ? "color-mix(in srgb, var(--bg-1) 85%, var(--error-text))"
                         : t.tur === "basari"
-                        ? "color-mix(in srgb, var(--bg-1) 85%, #27ae60)"
+                        ? "color-mix(in srgb, var(--bg-1) 85%, var(--success))"
                         : "var(--bg-1)",
-                    border: `1px solid ${t.tur === "hata" ? "#c0392b66" : t.tur === "basari" ? "#27ae6066" : "var(--border-silver)"}`,
+                    border: `1px solid ${t.tur === "hata" ? "var(--error-border)" : t.tur === "basari" ? "var(--success-border)" : "var(--border-silver)"}`,
                     boxShadow: "0 4px 12px rgba(0,0,0,0.35)",
                 }}>
                     {t.mesaj}

@@ -52,8 +52,8 @@ function para(n: number) {
     return new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(n);
 }
 function saglikRenk(s?: string) {
-    if (s === "iyi")    return "#4ade80";
-    if (s === "acil")   return "#f87171";
+    if (s === "iyi")    return "var(--success)";
+    if (s === "acil")   return "var(--error-text)";
     return "var(--gold)";
 }
 function saglikEmoji(s?: string) {
@@ -62,9 +62,9 @@ function saglikEmoji(s?: string) {
     return "🟡";
 }
 function oncelikRenk(o: string) {
-    if (o === "yüksek") return "#f87171";
+    if (o === "yüksek") return "var(--error-text)";
     if (o === "orta")   return "var(--gold)";
-    return "#4ade80";
+    return "var(--success)";
 }
 
 /* ── Metrik kart ─────────────────────────────────────────────────────────── */
@@ -195,8 +195,8 @@ export default function BuroZekaSekmesi() {
             {altSekme === "dashboard" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                     {ozetHata && (
-                        <div style={{ color: "#f87171", fontSize: "0.83rem", background: "rgba(248,113,113,0.1)",
-                                      border: "1px solid #f87171", borderRadius: 8, padding: "0.7rem 1rem" }}>
+                        <div style={{ color: "var(--error-text)", fontSize: "0.83rem", background: "var(--error-bg)",
+                                      border: "1px solid var(--error-text)", borderRadius: 8, padding: "0.7rem 1rem" }}>
                             {ozetHata}
                         </div>
                     )}
@@ -216,11 +216,11 @@ export default function BuroZekaSekmesi() {
                                         alt={`${ozet.finans?.toplam_dava ?? 0} dava`} />
                                     <MetrikKart baslik="Tahsil Edilen"
                                         deger={para(ozet.finans?.tahsil_edilen ?? 0)}
-                                        renk="#4ade80"
+                                        renk="var(--success)"
                                         alt={`%${Math.round(ozet.finans?.tahsilat_orani ?? 0)} tahsilat`} />
                                     <MetrikKart baslik="Bekleyen Alacak"
                                         deger={para(ozet.finans?.bekleyen_alacak ?? 0)}
-                                        renk={(ozet.finans?.bekleyen_alacak ?? 0) > 0 ? "#f87171" : "var(--text)"} />
+                                        renk={(ozet.finans?.bekleyen_alacak ?? 0) > 0 ? "var(--error-text)" : "var(--text)"} />
                                     <MetrikKart baslik="Müvekkil Sayısı"
                                         deger={String(ozet.finans?.muvekkil_sayisi ?? 0)} />
                                 </div>
@@ -235,7 +235,7 @@ export default function BuroZekaSekmesi() {
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
                                     <MetrikKart baslik="Tahmin Doğruluğu"
                                         deger={ozet.kazanma?.toplam ? `%${ozet.kazanma.oran}` : "—"}
-                                        renk={(ozet.kazanma?.oran ?? 0) >= 60 ? "#4ade80" : "var(--gold)"}
+                                        renk={(ozet.kazanma?.oran ?? 0) >= 60 ? "var(--success)" : "var(--gold)"}
                                         alt={`${ozet.kazanma?.dogru ?? 0}/${ozet.kazanma?.toplam ?? 0} tahmin`} />
                                     <MetrikKart baslik="AI Analizi (30 gün)"
                                         deger={String(ozet.aktivite?.son_30_gun_job ?? 0)}
@@ -312,8 +312,8 @@ export default function BuroZekaSekmesi() {
                     </div>
 
                     {insightHata && (
-                        <div style={{ color: "#f87171", fontSize: "0.83rem", background: "rgba(248,113,113,0.1)",
-                                      border: "1px solid #f87171", borderRadius: 8, padding: "0.7rem 1rem" }}>
+                        <div style={{ color: "var(--error-text)", fontSize: "0.83rem", background: "var(--error-bg)",
+                                      border: "1px solid var(--error-text)", borderRadius: 8, padding: "0.7rem 1rem" }}>
                             {insightHata}
                         </div>
                     )}
@@ -341,9 +341,9 @@ export default function BuroZekaSekmesi() {
                             {/* Riskler + Fırsatlar */}
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
                                 {insight.riskler?.length > 0 && (
-                                    <div style={{ background: "var(--surface)", border: "1px solid #f87171",
+                                    <div style={{ background: "var(--surface)", border: "1px solid var(--error-text)",
                                                   borderRadius: 10, padding: "0.9rem 1rem" }}>
-                                        <div style={{ fontSize: "0.72rem", color: "#f87171", fontWeight: 700,
+                                        <div style={{ fontSize: "0.72rem", color: "var(--error-text)", fontWeight: 700,
                                                       letterSpacing: 1, marginBottom: 8 }}>
                                             ⚠ RİSKLER
                                         </div>
@@ -356,9 +356,9 @@ export default function BuroZekaSekmesi() {
                                     </div>
                                 )}
                                 {insight.firsatlar?.length > 0 && (
-                                    <div style={{ background: "var(--surface)", border: "1px solid #4ade80",
+                                    <div style={{ background: "var(--surface)", border: "1px solid var(--success)",
                                                   borderRadius: 10, padding: "0.9rem 1rem" }}>
-                                        <div style={{ fontSize: "0.72rem", color: "#4ade80", fontWeight: 700,
+                                        <div style={{ fontSize: "0.72rem", color: "var(--success)", fontWeight: 700,
                                                       letterSpacing: 1, marginBottom: 8 }}>
                                             ✦ FIRSATLAR
                                         </div>

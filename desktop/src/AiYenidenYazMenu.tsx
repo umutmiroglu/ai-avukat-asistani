@@ -113,8 +113,8 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                 left:         pos.left,
                 top:          pos.top,
                 zIndex:       9999,
-                background:   "#1a1e2a",
-                border:       "1px solid rgba(201,168,76,0.35)",
+                background:   "var(--surface-2)",
+                border:       "1px solid var(--border-gold)",
                 borderRadius: "8px",
                 padding:      "0.4rem",
                 minWidth:     "215px",
@@ -151,7 +151,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                                     ...BTN,
                                     opacity: yukleniyor && !aktif ? 0.45 : 1,
                                 }}
-                                onMouseEnter={e => { if (!yukleniyor) (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.06)"; }}
+                                onMouseEnter={e => { if (!yukleniyor) (e.currentTarget as HTMLElement).style.background = "var(--surface-hover)"; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
                             >
                                 <span style={{ width: "1.1rem", textAlign: "center" }}>
@@ -177,7 +177,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                                 style={{
                                     flex:         1,
                                     padding:      "0.35rem 0.5rem",
-                                    background:   "#0f1117",
+                                    background:   "var(--surface)",
                                     border:       "1px solid var(--border)",
                                     borderRadius: "4px",
                                     color:        "var(--text)",
@@ -191,10 +191,10 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                                 disabled={!ozelTalimat.trim() || !!yukleniyor}
                                 style={{
                                     padding:      "0.35rem 0.6rem",
-                                    background:   ozelTalimat.trim() && !yukleniyor ? "var(--gold)" : "transparent",
+                                    background:   ozelTalimat.trim() && !yukleniyor ? "var(--blue)" : "transparent",
                                     border:       "1px solid var(--border)",
                                     borderRadius: "4px",
-                                    color:        ozelTalimat.trim() && !yukleniyor ? "#0f1117" : "var(--muted)",
+                                    color:        ozelTalimat.trim() && !yukleniyor ? "#fff" : "var(--muted)",
                                     fontSize:     "0.85rem",
                                     cursor:       ozelTalimat.trim() && !yukleniyor ? "pointer" : "default",
                                     fontWeight:   600,

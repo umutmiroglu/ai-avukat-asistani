@@ -21,7 +21,7 @@ const LBL: React.CSSProperties = {
     marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.05em",
 };
 const BTN: React.CSSProperties = {
-    padding: "0.45rem 1.2rem", background: "var(--gold)", color: "#0f1117",
+    padding: "0.45rem 1.2rem", background: "var(--blue)", color: "#fff",
     border: "none", borderRadius: "5px", fontSize: "0.82rem",
     fontWeight: 600, cursor: "pointer", fontFamily: "Georgia, serif",
 };
@@ -45,10 +45,10 @@ function tarihFmt(iso: string) {
 }
 
 const DURUM_RENK: Record<string, string> = {
-    beklemede: "#f59e0b",
-    kismi: "#60a5fa",
-    tahsil_edildi: "#34d399",
-    iptal: "#ef4444",
+    beklemede: "var(--warn)",
+    kismi: "var(--blue)",
+    tahsil_edildi: "var(--success)",
+    iptal: "var(--error-text)",
 };
 const DURUM_AD: Record<string, string> = {
     beklemede: "Beklemede",
@@ -112,7 +112,7 @@ function RaporSekmesi() {
     useEffect(() => { yukle(); }, [yukle]);
 
     if (yukleniyor) return <div style={{ color: "var(--muted)", fontSize: "0.85rem" }}>Yükleniyor…</div>;
-    if (!rapor) return <div style={{ color: "#ef4444", fontSize: "0.85rem" }}>Rapor alınamadı.</div>;
+    if (!rapor) return <div style={{ color: "var(--error-text)", fontSize: "0.85rem" }}>Rapor alınamadı.</div>;
 
     const aylar = [...new Set([
         ...rapor.aylik_gelir.map(r => r.ay),
@@ -124,15 +124,15 @@ function RaporSekmesi() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.75rem" }}>
                 <KartStat label="Müvekkil" deger={String(rapor.muvekkil_sayisi)} />
                 <KartStat label="Toplam Dava" deger={String(rapor.toplam_dava)} />
-                <KartStat label="Tahsilat Oranı" deger={`%${rapor.tahsilat_orani}`} renk="#34d399" />
-                <KartStat label="Net Kâr" deger={para(rapor.net_kar)} renk={rapor.net_kar >= 0 ? "#34d399" : "#ef4444"} />
+                <KartStat label="Tahsilat Oranı" deger={`%${rapor.tahsilat_orani}`} renk="var(--success)" />
+                <KartStat label="Net Kâr" deger={para(rapor.net_kar)} renk={rapor.net_kar >= 0 ? "var(--success)" : "var(--error-text)"} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.75rem" }}>
                 <KartStat label="Toplam Ücret" deger={para(rapor.toplam_ucret)} renk="var(--text)" />
-                <KartStat label="Tahsil Edilen" deger={para(rapor.tahsil_edilen)} renk="#34d399" />
-                <KartStat label="Bekleyen Alacak" deger={para(rapor.bekleyen_alacak)} renk="#f59e0b" />
+                <KartStat label="Tahsil Edilen" deger={para(rapor.tahsil_edilen)} renk="var(--success)" />
+                <KartStat label="Bekleyen Alacak" deger={para(rapor.bekleyen_alacak)} renk="var(--warn)" />
             </div>
-            <KartStat label="Toplam Gider" deger={para(rapor.toplam_gider)} renk="#ef4444" />
+            <KartStat label="Toplam Gider" deger={para(rapor.toplam_gider)} renk="var(--error-text)" />
 
             {aylar.length > 0 && (
                 <div style={CARD}>
@@ -157,8 +157,8 @@ function RaporSekmesi() {
                                     <tr key={ay} style={{ borderTop: "1px solid var(--border)" }}>
                                         <td style={{ padding: "0.4rem 0.5rem", color: "var(--text)" }}>{ayAdi}</td>
                                         <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "var(--text)" }}>{para(g?.ucret ?? 0)}</td>
-                                        <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "#34d399" }}>{para(g?.tahsilat ?? 0)}</td>
-                                        <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "#ef4444" }}>{para(gid?.tutar ?? 0)}</td>
+                                        <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "var(--success)" }}>{para(g?.tahsilat ?? 0)}</td>
+                                        <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "var(--error-text)" }}>{para(gid?.tutar ?? 0)}</td>
                                     </tr>
                                 );
                             })}
@@ -256,7 +256,7 @@ function MuvekkillerSekmesi() {
                             onChange={e => setForm(p => ({ ...p, notlar: e.target.value }))} />
                     </div>
                 </div>
-                {hata && <div style={{ color: "#ef4444", fontSize: "0.8rem", marginTop: "0.5rem" }}>{hata}</div>}
+                {hata && <div style={{ color: "var(--error-text)", fontSize: "0.8rem", marginTop: "0.5rem" }}>{hata}</div>}
                 <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem" }}>
                     <button style={BTN} onClick={kaydet}>{duzenle ? "Güncelle" : "Ekle"}</button>
                     {duzenle && <button style={BTN_GHOST} onClick={iptal}>İptal</button>}
@@ -278,12 +278,12 @@ function MuvekkillerSekmesi() {
                                 </div>
                             </div>
                             <div style={{ textAlign: "right", minWidth: "120px" }}>
-                                <div style={{ fontSize: "0.8rem", color: "#34d399" }}>{para(m.tahsil_edilen)}</div>
+                                <div style={{ fontSize: "0.8rem", color: "var(--success)" }}>{para(m.tahsil_edilen)}</div>
                                 <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>/ {para(m.toplam_ucret)}</div>
                             </div>
                             <div style={{ display: "flex", gap: "0.4rem" }}>
                                 <button style={BTN_GHOST} onClick={() => baslaDuzenle(m)}>Düzenle</button>
-                                <button style={{ ...BTN_GHOST, color: "#ef4444", borderColor: "#ef4444" }} onClick={() => sil(m.id)}>Sil</button>
+                                <button style={{ ...BTN_GHOST, color: "var(--error-text)", borderColor: "var(--error-text)" }} onClick={() => sil(m.id)}>Sil</button>
                             </div>
                         </div>
                     ))}
@@ -420,7 +420,7 @@ function GelirlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
                             onChange={e => setForm(p => ({ ...p, notlar: e.target.value }))} />
                     </div>
                 </div>
-                {hata && <div style={{ color: "#ef4444", fontSize: "0.8rem", marginTop: "0.5rem" }}>{hata}</div>}
+                {hata && <div style={{ color: "var(--error-text)", fontSize: "0.8rem", marginTop: "0.5rem" }}>{hata}</div>}
                 <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem" }}>
                     <button style={BTN} onClick={kaydet}>{duzenle ? "Güncelle" : "Ekle"}</button>
                     {duzenle && <button style={BTN_GHOST} onClick={iptal}>İptal</button>}
@@ -451,10 +451,10 @@ function GelirlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
                                 </td>
                                 <td style={{ padding: "0.4rem 0.5rem", color: "var(--muted)" }}>{g.muvekkil_adi || "—"}</td>
                                 <td style={{ padding: "0.4rem 0.5rem", textAlign: "right" }}>{para(g.toplam_ucret)}</td>
-                                <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "#34d399" }}>{para(g.tahsil_edilen)}</td>
+                                <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "var(--success)" }}>{para(g.tahsil_edilen)}</td>
                                 <td style={{ padding: "0.4rem 0.5rem" }}>
                                     <span style={{
-                                        background: DURUM_RENK[g.durum] + "22",
+                                        background: `color-mix(in srgb, ${DURUM_RENK[g.durum]} 13%, transparent)`,
                                         color: DURUM_RENK[g.durum],
                                         padding: "0.15rem 0.5rem", borderRadius: "4px", fontSize: "0.72rem",
                                     }}>{DURUM_AD[g.durum] || g.durum}</span>
@@ -463,7 +463,7 @@ function GelirlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
                                 <td style={{ padding: "0.4rem 0.5rem" }}>
                                     <div style={{ display: "flex", gap: "0.3rem" }}>
                                         <button style={BTN_GHOST} onClick={() => baslaDuzenle(g)}>Düzenle</button>
-                                        <button style={{ ...BTN_GHOST, color: "#ef4444", borderColor: "#ef4444" }} onClick={() => sil(g.id)}>Sil</button>
+                                        <button style={{ ...BTN_GHOST, color: "var(--error-text)", borderColor: "var(--error-text)" }} onClick={() => sil(g.id)}>Sil</button>
                                     </div>
                                 </td>
                             </tr>
@@ -596,7 +596,7 @@ function GiderlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
                         </label>
                     </div>
                 </div>
-                {hata && <div style={{ color: "#ef4444", fontSize: "0.8rem", marginTop: "0.5rem" }}>{hata}</div>}
+                {hata && <div style={{ color: "var(--error-text)", fontSize: "0.8rem", marginTop: "0.5rem" }}>{hata}</div>}
                 <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem" }}>
                     <button style={BTN} onClick={kaydet}>{duzenle ? "Güncelle" : "Ekle"}</button>
                     {duzenle && <button style={BTN_GHOST} onClick={iptal}>İptal</button>}
@@ -605,7 +605,7 @@ function GiderlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
 
             {liste.length > 0 && (
                 <div style={{ display: "flex", justifyContent: "flex-end", fontSize: "0.85rem", color: "var(--muted)" }}>
-                    Toplam gider: <strong style={{ color: "#ef4444", marginLeft: "0.4rem" }}>{para(toplam)}</strong>
+                    Toplam gider: <strong style={{ color: "var(--error-text)", marginLeft: "0.4rem" }}>{para(toplam)}</strong>
                 </div>
             )}
 
@@ -630,17 +630,17 @@ function GiderlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
                                 <td style={{ padding: "0.4rem 0.5rem" }}>{GIDER_TURLERI[g.tur] || g.tur}</td>
                                 <td style={{ padding: "0.4rem 0.5rem", color: "var(--muted)" }}>{g.aciklama || "—"}</td>
                                 <td style={{ padding: "0.4rem 0.5rem", color: "var(--muted)" }}>{g.muvekkil_adi || "—"}</td>
-                                <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "#ef4444" }}>{para(g.tutar)}</td>
+                                <td style={{ padding: "0.4rem 0.5rem", textAlign: "right", color: "var(--error-text)" }}>{para(g.tutar)}</td>
                                 <td style={{ padding: "0.4rem 0.5rem", color: "var(--muted)" }}>{tarihFmt(g.tarih)}</td>
                                 <td style={{ padding: "0.4rem 0.5rem" }}>
                                     {g.fatura_var
-                                        ? <span style={{ color: "#34d399", fontSize: "0.72rem" }}>✓ Var</span>
+                                        ? <span style={{ color: "var(--success)", fontSize: "0.72rem" }}>✓ Var</span>
                                         : <span style={{ color: "var(--muted)", fontSize: "0.72rem" }}>—</span>}
                                 </td>
                                 <td style={{ padding: "0.4rem 0.5rem" }}>
                                     <div style={{ display: "flex", gap: "0.3rem" }}>
                                         <button style={BTN_GHOST} onClick={() => baslaDuzenle(g)}>Düzenle</button>
-                                        <button style={{ ...BTN_GHOST, color: "#ef4444", borderColor: "#ef4444" }} onClick={() => sil(g.id)}>Sil</button>
+                                        <button style={{ ...BTN_GHOST, color: "var(--error-text)", borderColor: "var(--error-text)" }} onClick={() => sil(g.id)}>Sil</button>
                                     </div>
                                 </td>
                             </tr>

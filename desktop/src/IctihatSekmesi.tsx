@@ -17,9 +17,9 @@ interface GecerlilikSonuc {
 }
 
 const GECERLILIK_BADGE: Record<GecerlilikDurum, { label: string; renk: string; bg: string }> = {
-    onandi:      { label: "✓ Onandı",           renk: "#4ade80", bg: "rgba(74,222,128,0.1)"  },
-    bozuldu:     { label: "✗ Bozuldu",           renk: "#f87171", bg: "rgba(248,113,113,0.1)" },
-    kismi_bozma: { label: "~ Kısmen Bozuldu",   renk: "#fb923c", bg: "rgba(251,146,60,0.1)"  },
+    onandi:      { label: "✓ Onandı",           renk: "var(--success)", bg: "var(--success-bg)"  },
+    bozuldu:     { label: "✗ Bozuldu",           renk: "var(--error-text)", bg: "var(--error-bg)" },
+    kismi_bozma: { label: "~ Kısmen Bozuldu",   renk: "var(--warn)", bg: "var(--warn-bg)"  },
     bilinmiyor:  { label: "— Kontrol Edilemedi", renk: "var(--muted)", bg: "transparent"      },
 };
 
@@ -372,7 +372,7 @@ export default function IctihatSekmesi() {
                             onClick={koleksiyonOlustur}
                             disabled={!yeniKolAdi.trim() || kolekOlusturuluyor}
                             style={{
-                                padding: "0.6rem 1.1rem", background: "var(--gold)", color: "#0f1117",
+                                padding: "0.6rem 1.1rem", background: "var(--blue)", color: "#fff",
                                 border: "none", borderRadius: "6px", fontSize: "0.82rem", fontWeight: 600,
                                 cursor: !yeniKolAdi.trim() ? "not-allowed" : "pointer",
                                 opacity: !yeniKolAdi.trim() ? 0.4 : 1, whiteSpace: "nowrap",
@@ -397,7 +397,7 @@ export default function IctihatSekmesi() {
                             <div key={kol.id}>
                                 {/* Koleksiyon başlığı */}
                                 <div style={{
-                                    background: "var(--surface)", border: `1px solid ${aktifKoleksiyon?.id === kol.id ? "rgba(201,168,76,0.5)" : "var(--border)"}`,
+                                    background: "var(--surface)", border: `1px solid ${aktifKoleksiyon?.id === kol.id ? "var(--border-gold)" : "var(--border)"}`,
                                     borderRadius: aktifKoleksiyon?.id === kol.id ? "8px 8px 0 0" : "8px",
                                     padding: "0.875rem 1.1rem",
                                     display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -420,7 +420,7 @@ export default function IctihatSekmesi() {
                                             title="Koleksiyonu sil"
                                             style={{
                                                 background: "transparent", border: "none",
-                                                color: "#f87171", fontSize: "0.85rem", cursor: "pointer", padding: "0.1rem 0.3rem",
+                                                color: "var(--error-text)", fontSize: "0.85rem", cursor: "pointer", padding: "0.1rem 0.3rem",
                                             }}
                                         >
                                             ×
@@ -431,7 +431,7 @@ export default function IctihatSekmesi() {
                                 {/* Koleksiyon detayı */}
                                 {aktifKoleksiyon?.id === kol.id && (
                                     <div style={{
-                                        background: "var(--bg)", border: "1px solid rgba(201,168,76,0.3)",
+                                        background: "var(--bg)", border: "1px solid var(--border-gold)",
                                         borderTop: "none", borderRadius: "0 0 8px 8px",
                                         padding: "0.75rem 1rem",
                                     }}>
@@ -452,7 +452,7 @@ export default function IctihatSekmesi() {
                                                             <button
                                                                 onClick={() => kararSil(kol.id, kk.id)}
                                                                 title="Koleksiyondan çıkar"
-                                                                style={{ background: "transparent", border: "none", color: "#f87171", cursor: "pointer", fontSize: "0.85rem", padding: "0 0.2rem" }}
+                                                                style={{ background: "transparent", border: "none", color: "var(--error-text)", cursor: "pointer", fontSize: "0.85rem", padding: "0 0.2rem" }}
                                                             >
                                                                 ×
                                                             </button>
@@ -596,8 +596,8 @@ export default function IctihatSekmesi() {
                             disabled={yukleniyor}
                             style={{
                                 padding: "0.6rem 1.5rem",
-                                background: yukleniyor ? "var(--border)" : "var(--gold)",
-                                border: "none", borderRadius: "6px", color: "#0f1117",
+                                background: yukleniyor ? "var(--border)" : "var(--blue)",
+                                border: "none", borderRadius: "6px", color: "#fff",
                                 fontSize: "0.875rem", fontWeight: 700, fontFamily: "Georgia, serif",
                                 cursor: yukleniyor ? "not-allowed" : "pointer", letterSpacing: "0.04em",
                             }}
@@ -608,7 +608,7 @@ export default function IctihatSekmesi() {
 
                     {/* Hata */}
                     {hata && (
-                        <div style={{ padding: "0.75rem 1rem", background: "#1e1010", border: "1px solid #5a2a2a", borderRadius: "6px", color: "#ff7a7a", fontSize: "0.85rem", marginBottom: "1rem" }}>
+                        <div style={{ padding: "0.75rem 1rem", background: "var(--error-bg)", border: "1px solid var(--error-bg)", borderRadius: "6px", color: "var(--error-text)", fontSize: "0.85rem", marginBottom: "1rem" }}>
                             {hata}
                         </div>
                     )}
@@ -656,7 +656,7 @@ export default function IctihatSekmesi() {
                                             <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
                                                 {k.maddeler.map((m, mi) => (
                                                     <button key={mi} onClick={() => maddeAc(m)} title={`${m.kanun} m.${m.madde_no}`}
-                                                        style={{ padding: "0.2rem 0.55rem", background: "rgba(201,168,76,0.08)", border: "1px solid rgba(201,168,76,0.35)", borderRadius: "4px", color: "var(--gold)", fontSize: "0.72rem", cursor: "pointer", fontFamily: "inherit" }}>
+                                                        style={{ padding: "0.2rem 0.55rem", background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: "4px", color: "var(--gold)", fontSize: "0.72rem", cursor: "pointer", fontFamily: "inherit" }}>
                                                         {m.kanun} m.{m.madde_no}
                                                     </button>
                                                 ))}
@@ -675,7 +675,7 @@ export default function IctihatSekmesi() {
                                             {/* B9: Kaydet */}
                                             <button
                                                 onClick={() => { setKaydetPopover(kaydetPopover === k.karar_no ? null : k.karar_no); if (kaydetPopover !== k.karar_no) koleksiyonlariYukle(); }}
-                                                style={{ padding: "0.3rem 0.75rem", background: "transparent", border: `1px solid ${kaydetPopover === k.karar_no ? "rgba(201,168,76,0.6)" : "var(--border)"}`, borderRadius: "4px", color: kaydetPopover === k.karar_no ? "var(--gold)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}>
+                                                style={{ padding: "0.3rem 0.75rem", background: "transparent", border: `1px solid ${kaydetPopover === k.karar_no ? "var(--border-gold)" : "var(--border)"}`, borderRadius: "4px", color: kaydetPopover === k.karar_no ? "var(--gold)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}>
                                                 Kaydet ▾
                                             </button>
 
@@ -693,7 +693,7 @@ export default function IctihatSekmesi() {
                                                         const key = `${k.karar_no}/${fmt.id}`;
                                                         const kopyalandi = kopyalanan === key;
                                                         return (
-                                                            <div key={fmt.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", padding: "0.5rem 0.6rem", borderRadius: "5px", background: kopyalandi ? "rgba(201,168,76,0.08)" : "transparent" }}>
+                                                            <div key={fmt.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", padding: "0.5rem 0.6rem", borderRadius: "5px", background: kopyalandi ? "var(--gold-glow)" : "transparent" }}>
                                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                                     <p style={{ fontSize: "0.68rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "0.2rem" }}>{fmt.label}</p>
                                                                     <p style={{ fontSize: "0.76rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fmt.format(k)}</p>
@@ -718,7 +718,7 @@ export default function IctihatSekmesi() {
                                                             {koleksiyonlar.map(kol => (
                                                                 <button key={kol.id} onClick={() => kararKaydet(k, kol.id)}
                                                                     style={{ padding: "0.4rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "5px", color: "var(--text)", fontSize: "0.8rem", cursor: "pointer", textAlign: "left" }}
-                                                                    onMouseEnter={e => (e.currentTarget.style.borderColor = "rgba(201,168,76,0.5)")}
+                                                                    onMouseEnter={e => (e.currentTarget.style.borderColor = "var(--border-gold)")}
                                                                     onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--border)")}>
                                                                     {kol.ad} <span style={{ color: "var(--muted)", fontSize: "0.72rem" }}>({kol.karar_sayisi})</span>
                                                                 </button>
@@ -734,7 +734,7 @@ export default function IctihatSekmesi() {
                                                             onKeyDown={e => e.key === "Enter" && koleksiyonOlustur()}
                                                         />
                                                         <button onClick={koleksiyonOlustur} disabled={!yeniKolAdi.trim()}
-                                                            style={{ padding: "0.35rem 0.6rem", background: "var(--gold)", color: "#0f1117", border: "none", borderRadius: "5px", fontSize: "0.75rem", fontWeight: 600, cursor: !yeniKolAdi.trim() ? "not-allowed" : "pointer", opacity: !yeniKolAdi.trim() ? 0.4 : 1 }}>
+                                                            style={{ padding: "0.35rem 0.6rem", background: "var(--blue)", color: "#fff", border: "none", borderRadius: "5px", fontSize: "0.75rem", fontWeight: 600, cursor: !yeniKolAdi.trim() ? "not-allowed" : "pointer", opacity: !yeniKolAdi.trim() ? 0.4 : 1 }}>
                                                             +
                                                         </button>
                                                     </div>
@@ -950,7 +950,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                     <button
                         onClick={sorguyuBaslat}
                         disabled={yukl || gecerliSayi === 0}
-                        style={{ padding: "0.45rem 1.2rem", background: yukl || gecerliSayi === 0 ? "transparent" : "var(--gold)", color: yukl || gecerliSayi === 0 ? "var(--muted)" : "#0f1117", border: `1px solid ${yukl || gecerliSayi === 0 ? "var(--border)" : "var(--gold)"}`, borderRadius: "5px", fontSize: "0.8rem", fontWeight: 600, cursor: yukl || gecerliSayi === 0 ? "not-allowed" : "pointer" }}
+                        style={{ padding: "0.45rem 1.2rem", background: yukl || gecerliSayi === 0 ? "transparent" : "var(--blue)", color: yukl || gecerliSayi === 0 ? "var(--muted)" : "#fff", border: `1px solid ${yukl || gecerliSayi === 0 ? "var(--border)" : "var(--blue)"}`, borderRadius: "5px", fontSize: "0.8rem", fontWeight: 600, cursor: yukl || gecerliSayi === 0 ? "not-allowed" : "pointer" }}
                     >
                         {yukl ? "Sorgulanıyor…" : "Toplu Sorgula"}
                     </button>
@@ -965,7 +965,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                         <span style={{ fontSize: "0.78rem", color: "var(--gold)" }}>{durum.tamamlanan}/{durum.toplam}</span>
                     </div>
                     <div style={{ height: "6px", background: "var(--bg)", borderRadius: "3px", overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${ilerlemePct}%`, background: "var(--gold)", borderRadius: "3px", transition: "width 0.4s" }} />
+                        <div style={{ height: "100%", width: `${ilerlemePct}%`, background: "var(--blue)", borderRadius: "3px", transition: "width 0.4s" }} />
                     </div>
                     {durum.adimlar.length > 0 && (
                         <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.5rem" }}>
@@ -977,8 +977,8 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
 
             {/* Hata */}
             {durum.durum === "hata" && (
-                <div style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.3)", borderRadius: "8px", padding: "0.75rem 1rem" }}>
-                    <p style={{ fontSize: "0.82rem", color: "#f87171" }}>Sorgu sırasında hata oluştu.</p>
+                <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "8px", padding: "0.75rem 1rem" }}>
+                    <p style={{ fontSize: "0.82rem", color: "var(--error-text)" }}>Sorgu sırasında hata oluştu.</p>
                     {durum.adimlar.length > 0 && <p style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.25rem" }}>{durum.adimlar[durum.adimlar.length - 1]}</p>}
                 </div>
             )}
@@ -993,7 +993,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                         <button
                             onClick={csvIndir}
                             style={{ padding: "0.3rem 0.8rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "5px", color: "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}
-                            onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(201,168,76,0.5)"; e.currentTarget.style.color = "var(--gold)"; }}
+                            onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--border-gold)"; e.currentTarget.style.color = "var(--gold)"; }}
                             onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--muted)"; }}
                         >
                             CSV İndir
@@ -1010,19 +1010,19 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                             </thead>
                             <tbody>
                                 {durum.sonuclar.map((s, i) => (
-                                    <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                                        <td style={{ padding: "0.5rem 0.75rem", color: s.hata ? "#f87171" : "var(--text)", fontFamily: "monospace", whiteSpace: "nowrap" }}>
+                                    <tr key={i} style={{ borderBottom: "1px solid var(--border-subtle)" }}>
+                                        <td style={{ padding: "0.5rem 0.75rem", color: s.hata ? "var(--error-text)" : "var(--text)", fontFamily: "monospace", whiteSpace: "nowrap" }}>
                                             {s.esas_no}
                                         </td>
                                         <td style={{ padding: "0.5rem 0.75rem", color: "var(--text)", whiteSpace: "nowrap" }}>
-                                            {s.hata ? <span style={{ color: "#f87171", fontSize: "0.72rem" }}>— Bulunamadı</span> : s.daire}
+                                            {s.hata ? <span style={{ color: "var(--error-text)", fontSize: "0.72rem" }}>— Bulunamadı</span> : s.daire}
                                         </td>
                                         <td style={{ padding: "0.5rem 0.75rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
                                             {s.karar_tarihi || "—"}
                                         </td>
                                         <td style={{ padding: "0.5rem 0.75rem", color: "var(--text)", maxWidth: "320px" }}>
                                             {s.hata
-                                                ? <span style={{ color: "#f87171", fontSize: "0.72rem" }}>{s.hata}</span>
+                                                ? <span style={{ color: "var(--error-text)", fontSize: "0.72rem" }}>{s.hata}</span>
                                                 : <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{s.ozet}</span>
                                             }
                                         </td>

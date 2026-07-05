@@ -91,16 +91,16 @@ function SoruNode({ data }: { data: { soru: string; kaynak?: string } }) {
                 </div>
             )}
             <Handle type="source" position={Position.Bottom} id="evet"
-                style={{ background: "#4ade80", left: "30%" }} />
+                style={{ background: "var(--success)", left: "30%" }} />
             <Handle type="source" position={Position.Bottom} id="hayir"
-                style={{ background: "#f87171", left: "70%" }} />
+                style={{ background: "var(--error-text)", left: "70%" }} />
         </div>
     );
 }
 
 function SonucNode({ data }: { data: { karar: string; dayanak?: string; tip?: string } }) {
-    const renk = data.tip === "gecersizlik" ? "#f87171"
-               : data.tip === "hak"         ? "#4ade80"
+    const renk = data.tip === "gecersizlik" ? "var(--error-text)"
+               : data.tip === "hak"         ? "var(--success)"
                : "var(--gold)";
     return (
         <div style={{
@@ -209,8 +209,8 @@ function agacToFlow(agac: KararAgaci): { nodes: Node[]; edges: Edge[] } {
             sourceHandle: "evet",
             target: d.evet,
             label: "Evet",
-            style: { stroke: "#4ade80" },
-            labelStyle: { fill: "#4ade80", fontWeight: 600, fontSize: 11 },
+            style: { stroke: "var(--success)" },
+            labelStyle: { fill: "var(--success)", fontWeight: 600, fontSize: 11 },
         });
         if (d.hayir) edges.push({
             id: `${d.id}-hayir-${d.hayir}`,
@@ -218,8 +218,8 @@ function agacToFlow(agac: KararAgaci): { nodes: Node[]; edges: Edge[] } {
             sourceHandle: "hayir",
             target: d.hayir,
             label: "Hayır",
-            style: { stroke: "#f87171" },
-            labelStyle: { fill: "#f87171", fontWeight: 600, fontSize: 11 },
+            style: { stroke: "var(--error-text)" },
+            labelStyle: { fill: "var(--error-text)", fontWeight: 600, fontSize: 11 },
         });
     });
 
@@ -469,8 +469,8 @@ export default function ComputableLawSekmesi() {
                     </div>
 
                     {hata && (
-                        <div style={{ background: "rgba(248,113,113,0.1)", border: "1px solid #f87171",
-                                      borderRadius: 8, padding: "0.7rem 1rem", color: "#f87171", fontSize: "0.83rem" }}>
+                        <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-text)",
+                                      borderRadius: 8, padding: "0.7rem 1rem", color: "var(--error-text)", fontSize: "0.83rem" }}>
                             {hata}
                         </div>
                     )}
@@ -576,8 +576,8 @@ export default function ComputableLawSekmesi() {
                                     </button>
                                     <button
                                         onClick={e => { e.stopPropagation(); if (confirm("Ağacı sil?")) agacSil(a.id); }}
-                                        style={{ fontSize: "0.72rem", background: "transparent", border: "1px solid #f87171",
-                                                 borderRadius: 5, color: "#f87171", padding: "2px 6px", cursor: "pointer" }}
+                                        style={{ fontSize: "0.72rem", background: "transparent", border: "1px solid var(--error-text)",
+                                                 borderRadius: 5, color: "var(--error-text)", padding: "2px 6px", cursor: "pointer" }}
                                     >
                                         Sil
                                     </button>
@@ -684,14 +684,14 @@ export default function ComputableLawSekmesi() {
                                             display: "flex", alignItems: "center", gap: "0.75rem",
                                             padding: "0.5rem 0.8rem",
                                             background: "var(--surface)", borderRadius: 8,
-                                            borderLeft: `3px solid ${adim.cevap === "evet" ? "#4ade80" : "#f87171"}`,
+                                            borderLeft: `3px solid ${adim.cevap === "evet" ? "var(--success)" : "var(--error-text)"}`,
                                             fontSize: "0.82rem",
                                         }}>
                                             <span style={{ color: "var(--muted)", minWidth: 24 }}>{adim.dugum_id}</span>
                                             <span style={{ flex: 1 }}>{adim.soru}</span>
                                             <span style={{
                                                 fontWeight: 700,
-                                                color: adim.cevap === "evet" ? "#4ade80" : "#f87171",
+                                                color: adim.cevap === "evet" ? "var(--success)" : "var(--error-text)",
                                                 minWidth: 48,
                                             }}>
                                                 {adim.cevap === "evet" ? "✓ Evet" : "✗ Hayır"}
@@ -722,17 +722,17 @@ export default function ComputableLawSekmesi() {
                                     <div style={{ display: "flex", gap: "0.75rem" }}>
                                         <button
                                             onClick={() => cevapVer(evalSonuc.mevcut_dugum!.id, "evet")}
-                                            style={{ padding: "0.6rem 1.4rem", background: "#166534",
-                                                     border: "1px solid #4ade80", borderRadius: 8,
-                                                     color: "#4ade80", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
+                                            style={{ padding: "0.6rem 1.4rem", background: "var(--success-border)",
+                                                     border: "1px solid var(--success)", borderRadius: 8,
+                                                     color: "var(--success)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
                                         >
                                             ✓ Evet
                                         </button>
                                         <button
                                             onClick={() => cevapVer(evalSonuc.mevcut_dugum!.id, "hayir")}
-                                            style={{ padding: "0.6rem 1.4rem", background: "#7f1d1d",
-                                                     border: "1px solid #f87171", borderRadius: 8,
-                                                     color: "#f87171", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
+                                            style={{ padding: "0.6rem 1.4rem", background: "var(--error-bg)",
+                                                     border: "1px solid var(--error-text)", borderRadius: 8,
+                                                     color: "var(--error-text)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
                                         >
                                             ✗ Hayır
                                         </button>
@@ -763,11 +763,11 @@ export default function ComputableLawSekmesi() {
                             {/* Sonuç */}
                             {evalSonuc?.tamamlandi && evalSonuc.sonuc && (
                                 <div style={{
-                                    background: "rgba(74,222,128,0.07)",
-                                    border: "2px solid #4ade80",
+                                    background: "var(--success-bg)",
+                                    border: "2px solid var(--success)",
                                     borderRadius: 12, padding: "1.2rem 1.4rem",
                                 }}>
-                                    <div style={{ fontSize: "0.72rem", color: "#4ade80", fontWeight: 700, marginBottom: 8, letterSpacing: 1 }}>
+                                    <div style={{ fontSize: "0.72rem", color: "var(--success)", fontWeight: 700, marginBottom: 8, letterSpacing: 1 }}>
                                         HUKUK SONUCU
                                     </div>
                                     <div style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>

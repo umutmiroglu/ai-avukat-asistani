@@ -11,16 +11,16 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [theme, setTheme] = useState<Theme>(() => {
-        return (localStorage.getItem("jussi_theme") as Theme) ?? "dark";
+        return (localStorage.getItem("jussi_theme_v2") as Theme) ?? "light";
     });
 
     useEffect(() => {
-        if (theme === "light") {
-            document.documentElement.dataset.theme = "light";
+        if (theme === "dark") {
+            document.documentElement.dataset.theme = "dark";
         } else {
             delete document.documentElement.dataset.theme;
         }
-        localStorage.setItem("jussi_theme", theme);
+        localStorage.setItem("jussi_theme_v2", theme);
     }, [theme]);
 
     function toggleTheme() {

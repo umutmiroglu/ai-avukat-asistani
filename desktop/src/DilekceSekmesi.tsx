@@ -14,7 +14,6 @@ import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
 import { useModulBanner } from "./BannerContext";
-import MascotSprite from "./components/MascotSprite";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -65,16 +64,16 @@ type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup";
 function RiskBadge({ risk }: { risk?: { tier: string; yuzde: number } | null }) {
     if (!risk?.tier) return null;
     const renk: Record<string, string> = {
-        GREEN:  "bg-green-100 text-green-800 border border-green-300",
-        YELLOW: "bg-yellow-100 text-yellow-800 border border-yellow-300",
-        RED:    "bg-red-100 text-red-800 border border-red-300",
+        GREEN:  "bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)]",
+        YELLOW: "bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-border)]",
+        RED:    "bg-[var(--error-bg)] text-[var(--error-text)] border border-[var(--error-border)]",
     };
     const etiket: Record<string, string> = {
         GREEN:  "Güçlü Dava",
         YELLOW: "Orta Riskli",
         RED:    "Zayıf Dava",
     };
-    const stil = renk[risk.tier] ?? "bg-gray-100 text-gray-700 border border-gray-300";
+    const stil = renk[risk.tier] ?? "bg-[var(--surface-2)] text-[var(--text-2)] border border-[var(--border)]";
     return (
         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${stil}`}>
             {etiket[risk.tier] ?? risk.tier} — %{risk.yuzde} kazanma ihtimali
@@ -87,7 +86,7 @@ function RiskBadge({ risk }: { risk?: { tier: string; yuzde: number } | null }) 
 const inputStyle: React.CSSProperties = {
     width:        "100%",
     padding:      "0.65rem 0.875rem",
-    background:   "#0f1117",
+    background:   "var(--surface)",
     border:       "1px solid var(--border)",
     borderRadius: "6px",
     color:        "var(--text)",
@@ -460,10 +459,10 @@ export default function DilekceSekmesi() {
                 {hata && (
                     <div style={{
                         padding:      "0.65rem 0.875rem",
-                        background:   "#3a1515",
-                        border:       "1px solid #6b2020",
+                        background:   "var(--error-bg)",
+                        border:       "1px solid var(--error-border)",
                         borderRadius: "6px",
-                        color:        "#f08080",
+                        color:        "var(--error-text)",
                         fontSize:     "0.85rem",
                         marginBottom: "1rem",
                     }}>
@@ -477,8 +476,8 @@ export default function DilekceSekmesi() {
                     disabled={!form.davaci.trim() || !form.olay_ozeti.trim()}
                     style={{
                         padding:      "0.75rem 2rem",
-                        background:   "var(--gold)",
-                        color:        "#0f1117",
+                        background:   "var(--blue)",
+                        color:        "#fff",
                         border:       "none",
                         borderRadius: "6px",
                         fontSize:     "0.95rem",
@@ -507,8 +506,7 @@ export default function DilekceSekmesi() {
                 height:         "60vh",
                 gap:            "1.5rem",
             }}>
-                <MascotSprite anim="run" size={80} />
-
+                
                 <p style={{ color: "var(--gold)", fontSize: "0.95rem", fontWeight: 500 }}>
                     {ilerleme}
                 </p>
@@ -527,8 +525,7 @@ export default function DilekceSekmesi() {
             alignItems: "center", justifyContent: "center",
             height: "60vh", gap: "1rem",
         }}>
-            <MascotSprite anim="celebrate" size={96} />
-            <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
+                        <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
                 Dossier hazır!
             </p>
         </div>
@@ -564,7 +561,7 @@ export default function DilekceSekmesi() {
                     >
                         {label}
                         {duzenlemeler[key] && (
-                            <span style={{ marginLeft: "0.3rem", fontSize: "0.65rem", color: "#fb923c" }} title="Düzenlenmiş">●</span>
+                            <span style={{ marginLeft: "0.3rem", fontSize: "0.65rem", color: "var(--warn)" }} title="Düzenlenmiş">●</span>
                         )}
                     </button>
                 ))}
@@ -577,7 +574,7 @@ export default function DilekceSekmesi() {
                         style={{
                             padding: "0.3rem 0.7rem", background: "transparent",
                             border: "1px solid var(--border)", borderRadius: "4px",
-                            color: kopyalandi ? "#4ade80" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer",
+                            color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer",
                         }}
                     >
                         {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
@@ -587,8 +584,8 @@ export default function DilekceSekmesi() {
                         title={editMod ? "Önizlemeye dön" : "Metni düzenle"}
                         style={{
                             padding: "0.3rem 0.7rem",
-                            background: editMod ? "rgba(201,168,76,0.15)" : "transparent",
-                            border: `1px solid ${editMod ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                            background: editMod ? "var(--gold-glow)" : "transparent",
+                            border: `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`,
                             borderRadius: "4px",
                             color: editMod ? "var(--gold)" : "var(--muted)",
                             fontSize: "0.75rem", cursor: "pointer",
@@ -604,10 +601,10 @@ export default function DilekceSekmesi() {
                         title="Aktif bölümü Anti-Hakim ile eleştir"
                         style={{
                             padding: "0.3rem 0.7rem",
-                            background: modularAktif === "anti-hakim" ? "rgba(248,113,113,0.15)" : "transparent",
-                            border: `1px solid ${modularAktif === "anti-hakim" ? "#f87171" : "var(--border)"}`,
+                            background: modularAktif === "anti-hakim" ? "var(--error-bg)" : "transparent",
+                            border: `1px solid ${modularAktif === "anti-hakim" ? "var(--error-text)" : "var(--border)"}`,
                             borderRadius: "4px",
-                            color: modularAktif === "anti-hakim" ? "#f87171" : "var(--muted)",
+                            color: modularAktif === "anti-hakim" ? "var(--error-text)" : "var(--muted)",
                             fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
                             opacity: modularYukleniyor && modularAktif !== "anti-hakim" ? 0.45 : 1,
                         }}
@@ -620,10 +617,10 @@ export default function DilekceSekmesi() {
                         title="Dilekçeyi HMK md.119 prosedürel denetimden geçir"
                         style={{
                             padding: "0.3rem 0.7rem",
-                            background: modularAktif === "hmk" ? "rgba(96,165,250,0.15)" : "transparent",
-                            border: `1px solid ${modularAktif === "hmk" ? "#60a5fa" : "var(--border)"}`,
+                            background: modularAktif === "hmk" ? "var(--blue-glow)" : "transparent",
+                            border: `1px solid ${modularAktif === "hmk" ? "var(--blue)" : "var(--border)"}`,
                             borderRadius: "4px",
-                            color: modularAktif === "hmk" ? "#60a5fa" : "var(--muted)",
+                            color: modularAktif === "hmk" ? "var(--blue)" : "var(--muted)",
                             fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
                             opacity: modularYukleniyor && modularAktif !== "hmk" ? 0.45 : 1,
                         }}
@@ -636,8 +633,8 @@ export default function DilekceSekmesi() {
                         title="Büro politikalarına göre denetle"
                         style={{
                             padding: "0.3rem 0.7rem",
-                            background: modularAktif === "politika" ? "rgba(201,168,76,0.15)" : "transparent",
-                            border: `1px solid ${modularAktif === "politika" ? "rgba(201,168,76,0.6)" : "var(--border)"}`,
+                            background: modularAktif === "politika" ? "var(--gold-glow)" : "transparent",
+                            border: `1px solid ${modularAktif === "politika" ? "var(--border-gold)" : "var(--border)"}`,
                             borderRadius: "4px",
                             color: modularAktif === "politika" ? "var(--gold)" : "var(--muted)",
                             fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
@@ -675,7 +672,7 @@ export default function DilekceSekmesi() {
             {/* Sonuç içerik — önizleme veya editör */}
             <div style={{
                 background:   "var(--surface)",
-                border:       `1px solid ${editMod ? "rgba(201,168,76,0.4)" : "var(--border)"}`,
+                border:       `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`,
                 borderRadius: "8px",
                 padding:      editMod ? "0" : "1.5rem",
                 minHeight:    "320px",
@@ -717,17 +714,17 @@ export default function DilekceSekmesi() {
                 <div style={{
                     marginTop:    "0.75rem",
                     background:   "var(--surface)",
-                    border:       "1px solid rgba(248,113,113,0.35)",
+                    border:       "1px solid var(--error-border)",
                     borderRadius: "8px",
                     overflow:     "hidden",
                 }}>
                     <div style={{
                         display: "flex", justifyContent: "space-between", alignItems: "center",
                         padding: "0.55rem 0.875rem",
-                        background: "rgba(248,113,113,0.07)",
+                        background: "var(--error-bg)",
                         borderBottom: "1px solid var(--border)",
                     }}>
-                        <span style={{ fontSize: "0.78rem", color: "#f87171", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                        <span style={{ fontSize: "0.78rem", color: "var(--error-text)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
                             Anti-Hakim İncelemesi
                         </span>
                         <button onClick={() => setModularAktif(null)} style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1rem", cursor: "pointer" }}>×</button>
@@ -740,16 +737,16 @@ export default function DilekceSekmesi() {
                     <div style={{ padding: "0.5rem 0.875rem 0.875rem", display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                         {antiHakimSonuc.itirazlar.map((item, idx) => (
                             <div key={idx} style={{
-                                background: "rgba(248,113,113,0.06)", border: "1px solid rgba(248,113,113,0.2)",
+                                background: "var(--error-bg)", border: "1px solid var(--error-border)",
                                 borderRadius: "6px", padding: "0.6rem 0.75rem",
                             }}>
-                                <p style={{ fontSize: "0.82rem", color: "#f87171", fontWeight: 600, marginBottom: "0.3rem" }}>
+                                <p style={{ fontSize: "0.82rem", color: "var(--error-text)", fontWeight: 600, marginBottom: "0.3rem" }}>
                                     {idx + 1}. {item.nokta}
                                 </p>
                                 <p style={{ fontSize: "0.79rem", color: "var(--text)", lineHeight: 1.5, marginBottom: "0.3rem" }}>
                                     {item.aciklama}
                                 </p>
-                                <p style={{ fontSize: "0.77rem", color: "#4ade80", lineHeight: 1.45 }}>
+                                <p style={{ fontSize: "0.77rem", color: "var(--success)", lineHeight: 1.45 }}>
                                     Öneri: {item.oneri}
                                 </p>
                             </div>
@@ -763,26 +760,26 @@ export default function DilekceSekmesi() {
                 <div style={{
                     marginTop:    "0.75rem",
                     background:   "var(--surface)",
-                    border:       "1px solid rgba(96,165,250,0.35)",
+                    border:       "1px solid var(--border-blue)",
                     borderRadius: "8px",
                     overflow:     "hidden",
                 }}>
                     <div style={{
                         display: "flex", justifyContent: "space-between", alignItems: "center",
                         padding: "0.55rem 0.875rem",
-                        background: "rgba(96,165,250,0.07)",
+                        background: "var(--blue-surface)",
                         borderBottom: "1px solid var(--border)",
                     }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                            <span style={{ fontSize: "0.78rem", color: "#60a5fa", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                            <span style={{ fontSize: "0.78rem", color: "var(--blue)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
                                 HMK md.119 Prosedür Kontrolü
                             </span>
                             {[
-                                { label: `${hmkSonuc.ozet.yesil} yeterli`,  color: "#4ade80" },
-                                { label: `${hmkSonuc.ozet.sari} eksik`,      color: "#fb923c" },
-                                { label: `${hmkSonuc.ozet.kirmizi} hatalı`,  color: "#f87171" },
+                                { label: `${hmkSonuc.ozet.yesil} yeterli`,  color: "var(--success)" },
+                                { label: `${hmkSonuc.ozet.sari} eksik`,      color: "var(--warn)" },
+                                { label: `${hmkSonuc.ozet.kirmizi} hatalı`,  color: "var(--error-text)" },
                             ].map(({ label, color }) => (
-                                <span key={label} style={{ fontSize: "0.7rem", color, padding: "0.1rem 0.4rem", border: `1px solid ${color}66`, borderRadius: "4px" }}>
+                                <span key={label} style={{ fontSize: "0.7rem", color, padding: "0.1rem 0.4rem", border: `1px solid color-mix(in srgb, ${color} 40%, transparent)`, borderRadius: "4px" }}>
                                     {label}
                                 </span>
                             ))}
@@ -791,19 +788,19 @@ export default function DilekceSekmesi() {
                     </div>
                     <div style={{ padding: "0.5rem 0" }}>
                         {hmkSonuc.unsurlar.map((u, idx) => {
-                            const renk = u.durum === "YEŞİL" ? "#4ade80" : u.durum === "SARI" ? "#fb923c" : "#f87171";
+                            const renk = u.durum === "YEŞİL" ? "var(--success)" : u.durum === "SARI" ? "var(--warn)" : "var(--error-text)";
                             const sembol = u.durum === "YEŞİL" ? "✓" : u.durum === "SARI" ? "⚠" : "✕";
                             return (
                                 <div key={idx} style={{
                                     display: "flex", alignItems: "flex-start", gap: "0.6rem",
                                     padding: "0.45rem 0.875rem",
-                                    borderBottom: idx < hmkSonuc.unsurlar.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                                    borderBottom: idx < hmkSonuc.unsurlar.length - 1 ? "1px solid var(--border-subtle)" : "none",
                                 }}>
                                     <span style={{ width: "1.2rem", color: renk, fontWeight: 700, fontSize: "0.85rem", flexShrink: 0 }}>{sembol}</span>
                                     <div style={{ flex: 1 }}>
                                         <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>{u.unsur}</p>
                                         <p style={{ fontSize: "0.73rem", color: "var(--muted)", lineHeight: 1.4 }}>
-                                            {u.aciklama} <span style={{ color: "#60a5fa", marginLeft: "0.3rem" }}>[{u.hmk_maddesi}]</span>
+                                            {u.aciklama} <span style={{ color: "var(--blue)", marginLeft: "0.3rem" }}>[{u.hmk_maddesi}]</span>
                                         </p>
                                     </div>
                                 </div>
@@ -817,12 +814,12 @@ export default function DilekceSekmesi() {
             {modularAktif === "politika" && politikaSonuc && !modularYukleniyor && (
                 <div style={{
                     marginTop: "0.75rem", background: "var(--surface)",
-                    border: "1px solid rgba(201,168,76,0.35)", borderRadius: "8px", overflow: "hidden",
+                    border: "1px solid var(--border-gold)", borderRadius: "8px", overflow: "hidden",
                 }}>
                     <div style={{
                         display: "flex", justifyContent: "space-between", alignItems: "center",
                         padding: "0.55rem 0.875rem",
-                        background: "rgba(201,168,76,0.07)", borderBottom: "1px solid var(--border)",
+                        background: "var(--gold-glow)", borderBottom: "1px solid var(--border)",
                     }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                             <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
@@ -833,9 +830,9 @@ export default function DilekceSekmesi() {
                             ) : (
                                 <span style={{
                                     fontSize: "0.7rem", padding: "0.1rem 0.45rem",
-                                    border: `1px solid ${politikaSonuc.ihlal_sayisi > 0 ? "#f87171" : "#4ade80"}66`,
+                                    border: `1px solid color-mix(in srgb, ${politikaSonuc.ihlal_sayisi > 0 ? "var(--error-text)" : "var(--success)"} 40%, transparent)`,
                                     borderRadius: "4px",
-                                    color: politikaSonuc.ihlal_sayisi > 0 ? "#f87171" : "#4ade80",
+                                    color: politikaSonuc.ihlal_sayisi > 0 ? "var(--error-text)" : "var(--success)",
                                 }}>
                                     {politikaSonuc.ihlal_sayisi > 0
                                         ? `${politikaSonuc.ihlal_sayisi} ihlal`
@@ -855,10 +852,10 @@ export default function DilekceSekmesi() {
                                 <div key={idx} style={{
                                     display: "flex", alignItems: "flex-start", gap: "0.6rem",
                                     padding: "0.45rem 0.875rem",
-                                    borderBottom: idx < politikaSonuc.sonuclar.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
-                                    background: !s.uyum ? (s.onem === "kritik" ? "rgba(248,113,113,0.06)" : "rgba(251,146,60,0.04)") : "transparent",
+                                    borderBottom: idx < politikaSonuc.sonuclar.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                                    background: !s.uyum ? (s.onem === "kritik" ? "var(--error-bg)" : "var(--warn-bg)") : "transparent",
                                 }}>
-                                    <span style={{ fontSize: "0.85rem", flexShrink: 0, color: s.uyum ? "#4ade80" : (s.onem === "kritik" ? "#f87171" : "#fb923c") }}>
+                                    <span style={{ fontSize: "0.85rem", flexShrink: 0, color: s.uyum ? "var(--success)" : (s.onem === "kritik" ? "var(--error-text)" : "var(--warn)") }}>
                                         {s.uyum ? "✓" : "✕"}
                                     </span>
                                     <div style={{ flex: 1 }}>
@@ -882,7 +879,7 @@ export default function DilekceSekmesi() {
                     <div style={{
                         width: "20px", height: "20px", flexShrink: 0,
                         border: "2px solid var(--border)",
-                        borderTop: `2px solid ${modularAktif === "anti-hakim" ? "#f87171" : modularAktif === "hmk" ? "#60a5fa" : "var(--gold)"}`,
+                        borderTop: `2px solid ${modularAktif === "anti-hakim" ? "var(--error-text)" : modularAktif === "hmk" ? "var(--blue)" : "var(--gold)"}`,
                         borderRadius: "50%", animation: "jussi-spin 0.9s linear infinite",
                     }} />
                     <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
@@ -915,9 +912,9 @@ export default function DilekceSekmesi() {
                     disabled={!!indiriliyor}
                     style={{
                         padding:      "0.6rem 1.25rem",
-                        background:   "#7f1d1d",
-                        color:        "#fca5a5",
-                        border:       "1px solid #991b1b",
+                        background:   "var(--error-bg)",
+                        color:        "var(--error-text)",
+                        border:       "1px solid var(--error-border)",
                         borderRadius: "6px",
                         fontSize:     "0.85rem",
                         fontWeight:   500,
@@ -932,9 +929,9 @@ export default function DilekceSekmesi() {
                     disabled={!!indiriliyor}
                     style={{
                         padding:      "0.6rem 1.25rem",
-                        background:   "#1e3a5f",
-                        color:        "#93c5fd",
-                        border:       "1px solid #1e40af",
+                        background:   "var(--blue-surface)",
+                        color:        "var(--blue)",
+                        border:       "1px solid var(--border-blue)",
                         borderRadius: "6px",
                         fontSize:     "0.85rem",
                         fontWeight:   500,
@@ -950,9 +947,9 @@ export default function DilekceSekmesi() {
                     title="UYAP UDF (XML) formatında indir"
                     style={{
                         padding:      "0.6rem 1.25rem",
-                        background:   "#1a3320",
-                        color:        "#86efac",
-                        border:       "1px solid #166534",
+                        background:   "var(--success-bg)",
+                        color:        "var(--success)",
+                        border:       "1px solid var(--success-border)",
                         borderRadius: "6px",
                         fontSize:     "0.85rem",
                         fontWeight:   500,
