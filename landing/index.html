@@ -667,6 +667,51 @@ body{
   body.kitap-aktif .cta-inner { padding: 0 26px; }
   body.kitap-aktif .cta-h2 { font-size: 34px; margin-bottom: 16px; }
   body.kitap-aktif .cta-sub { font-size: 12.5px; margin-bottom: 26px; }
+
+  /* ── Kitap ruhu ── */
+  /* koşu başlığı: her sayfanın tepesinde italik bölüm adı (gerçek kitap gibi) */
+  body.kitap-aktif .sayfa[data-baslik]::before {
+    content: attr(data-baslik);
+    position: absolute; top: 15px; left: 0; right: 0; z-index: 60;
+    text-align: center; pointer-events: none;
+    font-family: var(--serif); font-style: italic;
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--muted);
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  /* sorun: ikon yerine Spectral italik altın numara */
+  body.kitap-aktif .pain-svg { display: none; }
+  body.kitap-aktif .pain-num {
+    font-size: 17px; font-style: italic; color: var(--gold);
+    min-width: 30px; padding-top: 0;
+  }
+  /* nasıl çalışır: daireleri bağlayan dikey altın çizgi */
+  body.kitap-aktif .how-steps::before {
+    content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px;
+    width: 1px; background: linear-gradient(var(--gold-dim), rgba(69,86,107,0.15));
+  }
+  body.kitap-aktif .step-circle { background: var(--navy-1); }
+  /* fiyat: öne çıkan satıra altın omurga + hover nefesi */
+  body.kitap-aktif .price-card.featured { border-left: 3px solid var(--gold); }
+  body.kitap-aktif .price-card.featured .card-tier { color: var(--gold); }
+  body.kitap-aktif .price-card { transition: background 0.25s, transform 0.25s; }
+  body.kitap-aktif .price-card:hover { background: var(--navy-2); transform: translateX(3px); }
+  /* sss: numaralı sorular */
+  body.kitap-aktif .faq-content { counter-reset: soru; }
+  body.kitap-aktif .faq-q::before {
+    counter-increment: soru;
+    content: counter(soru, decimal-leading-zero);
+    font-family: var(--serif); font-style: italic; font-size: 12px;
+    color: var(--gold); flex-shrink: 0;
+  }
+  /* arka kapak: kolofon */
+  body.kitap-aktif .cta-inner::after {
+    content: "— JUSSI · MMXXVI —";
+    position: absolute; bottom: 64px; left: 0; right: 0;
+    text-align: center; pointer-events: none;
+    font-family: var(--serif); font-style: italic;
+    font-size: 10px; letter-spacing: 0.3em; color: var(--muted);
+  }
 }
 .sayfa-on, .sayfa-arka {
   position: absolute; inset: 0;
@@ -939,7 +984,7 @@ body{
     </section>
 
     <!-- SAYFA: SORUN -->
-    <section class="sayfa" id="pg-sorun" data-no="2">
+    <section class="sayfa" id="pg-sorun" data-no="2" data-baslik="Sorun">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="pain-inner">
@@ -992,7 +1037,7 @@ body{
     </section>
 
     <!-- SAYFA: İÇİNDEKİLER -->
-    <section class="sayfa" id="pg-icindekiler" data-no="3">
+    <section class="sayfa" id="pg-icindekiler" data-no="3" data-baslik="İçindekiler">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="ic-label">— İÇİNDEKİLER —</div>
@@ -1014,7 +1059,7 @@ body{
     </section>
 
     <!-- SAYFA: BÖLÜM I -->
-    <section class="sayfa" id="pg-bolum1" data-no="4">
+    <section class="sayfa" id="pg-bolum1" data-no="4" data-baslik="Bölüm I · Dava Hazırlığı">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="bolum-ic">
@@ -1044,7 +1089,7 @@ body{
     </section>
 
     <!-- SAYFA: BÖLÜM II -->
-    <section class="sayfa" id="pg-bolum2" data-no="5">
+    <section class="sayfa" id="pg-bolum2" data-no="5" data-baslik="Bölüm II · İçtihat &amp; Araştırma">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="bolum-ic">
@@ -1073,7 +1118,7 @@ body{
     </section>
 
     <!-- SAYFA: BÖLÜM III -->
-    <section class="sayfa" id="pg-bolum3" data-no="6">
+    <section class="sayfa" id="pg-bolum3" data-no="6" data-baslik="Bölüm III · Dava Yönetimi">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="bolum-ic">
@@ -1103,7 +1148,7 @@ body{
     </section>
 
     <!-- SAYFA: BÖLÜM IV -->
-    <section class="sayfa" id="pg-bolum4" data-no="7">
+    <section class="sayfa" id="pg-bolum4" data-no="7" data-baslik="Bölüm IV · Büro &amp; Müvekkil">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="bolum-ic">
@@ -1130,7 +1175,7 @@ body{
     </section>
 
     <!-- SAYFA: BÖLÜM V -->
-    <section class="sayfa" id="pg-bolum5" data-no="8">
+    <section class="sayfa" id="pg-bolum5" data-no="8" data-baslik="Bölüm V · Takip &amp; Tahsilat">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
         <div class="bolum-ic">
@@ -1156,7 +1201,7 @@ body{
     </section>
 
     <!-- SAYFA: NASIL ÇALIŞIR -->
-    <section class="sayfa" id="pg-nasil" data-no="9">
+    <section class="sayfa" id="pg-nasil" data-no="9" data-baslik="Nasıl Çalışır">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="how-inner">
@@ -1195,7 +1240,7 @@ body{
     </section>
 
     <!-- SAYFA: FİYAT -->
-    <section class="sayfa" id="pg-fiyat" data-no="10">
+    <section class="sayfa" id="pg-fiyat" data-no="10" data-baslik="Fiyat">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="pricing-inner">
@@ -1255,7 +1300,7 @@ body{
     </section>
 
     <!-- SAYFA: SSS -->
-    <section class="sayfa" id="pg-sss" data-no="11">
+    <section class="sayfa" id="pg-sss" data-no="11" data-baslik="Sıkça Sorulanlar">
       <div class="sayfa-arka" aria-hidden="true"></div>
       <div class="sayfa-on">
       <div class="faq-inner">
