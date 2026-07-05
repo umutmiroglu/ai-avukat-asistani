@@ -541,6 +541,22 @@ label { font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
   transition: width 0.4s ease;
 }
 
+/* Kontrol hub alt sekmeleri (Dashboard KontrolHub) */
+.kontrol-tab-bar { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+.kontrol-tab {
+  padding: 0.52rem 1.1rem;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.kontrol-tab:hover:not(.active) { color: var(--text-2); }
+.kontrol-tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+
 .modul-bilgi { font-size: var(--fs-sm); color: var(--text-muted); }
 .blue-line { height: 1px; background: linear-gradient(90deg, transparent, var(--blue), transparent); }
 .gold-line { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
