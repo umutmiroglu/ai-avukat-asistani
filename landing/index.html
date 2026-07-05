@@ -7,18 +7,20 @@
 <meta name="description" content="19+ modül, 8 hukuk dalı, 10.463 içtihat. Dakikalar içinde kapsamlı Dava Analiz Raporu. Solo Pro 1.500 TRY/ay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,300;1,8..60,400;1,8..60,600;1,8..60,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,700;0,800;1,300;1,400;1,600&family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 /* ===== RESET & TOKENS ===== */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --navy:#0D1B2A;--navy-1:#07111A;--navy-2:#111E30;
-  --gold:#D4AF5A;--gold-dim:#B8973A;--gold-pale:#E8C97A;
-  --silver:#8BAABB;--silver-2:#6A8FA8;--silver-3:#A8C4D4;
-  --cream:#EDE8DF;--muted:#4A6A80;
-  --serif:'Source Serif 4',Georgia,serif;
-  --sans:'Plus Jakarta Sans',system-ui,sans-serif;
+  color-scheme:light;
+  /* Daylight Counsel — warm paper canvas, steel accent (rol adları eski: navy=zemin, gold=aksan, cream=metin) */
+  --navy:#F1F1EB;--navy-1:#F6F6F2;--navy-2:#FFFFFF;
+  --gold:#566B82;--gold-dim:#45566B;--gold-pale:#8FA6BE;
+  --silver:#64748B;--silver-2:#475569;--silver-3:#8A97A8;
+  --cream:#21272E;--muted:#8A929B;
+  --serif:'Spectral',Georgia,serif;
+  --sans:'Hanken Grotesk',system-ui,sans-serif;
   --expo:cubic-bezier(0.16,1,0.3,1);
 }
 html{scroll-behavior:auto}
@@ -57,7 +59,7 @@ body{
   font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:0.2em;
   color:var(--silver-2);text-transform:uppercase;
 }
-#pre-track{width:120px;height:1px;background:rgba(212,175,90,0.2);overflow:hidden}
+#pre-track{width:120px;height:1px;background:rgba(86,107,130,0.2);overflow:hidden}
 #pre-fill{height:100%;width:0%;background:var(--gold);transition:width .05s linear}
 
 /* ===== CUSTOM CURSOR ===== */
@@ -68,10 +70,10 @@ body{
 }
 #cur-ring{
   position:fixed;width:32px;height:32px;border-radius:50%;
-  border:1px solid rgba(212,175,90,0.55);pointer-events:none;z-index:9998;
+  border:1px solid rgba(86,107,130,0.55);pointer-events:none;z-index:9998;
   transform:translate(-50%,-50%);transition:width .3s,height .3s,border-color .3s;
 }
-#cur-dot.big,#cur-ring.big{width:48px;height:48px;border-color:rgba(212,175,90,0.9)}
+#cur-dot.big,#cur-ring.big{width:48px;height:48px;border-color:rgba(86,107,130,0.9)}
 #cur-dot.big{background:transparent}
 @media(hover:none),(pointer:coarse){#cur-dot,#cur-ring{display:none}}
 
@@ -154,13 +156,13 @@ body{
 #hero-canvas{position:absolute;inset:0;z-index:0}
 #hero-glow{
   position:absolute;inset:0;z-index:1;
-  background:radial-gradient(ellipse 70% 55% at 50% 45%, rgba(184,151,58,0.11) 0%, transparent 70%);
+  background:radial-gradient(ellipse 70% 55% at 50% 45%, rgba(69,86,107,0.11) 0%, transparent 70%);
 }
 #hero-grid{
   position:absolute;inset:0;z-index:1;
   background-image:
-    linear-gradient(rgba(212,175,90,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(212,175,90,0.035) 1px, transparent 1px);
+    linear-gradient(rgba(86,107,130,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(86,107,130,0.035) 1px, transparent 1px);
   background-size:80px 80px;
   transform:skewY(-6deg) translateY(-20%);
   transform-origin:50% 0;
@@ -224,15 +226,15 @@ body{
 }
 .btn-gold::after{
   content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent);
+  background:linear-gradient(90deg,transparent,rgba(33,39,46,0.22),transparent);
   transition:left .55s ease;
 }
 .btn-gold:hover::after{left:100%}
-.btn-gold:hover{transform:translateY(-1px);box-shadow:0 10px 40px rgba(212,175,90,0.35)}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 10px 40px rgba(86,107,130,0.35)}
 .btn-ghost{
   font-size:11px;font-weight:500;letter-spacing:0.12em;
   color:var(--silver-2);text-decoration:none;
-  border-bottom:1px solid rgba(107,143,168,0.4);padding-bottom:2px;
+  border-bottom:1px solid rgba(100,116,139,0.4);padding-bottom:2px;
   transition:color .3s,border-color .3s;
 }
 .btn-ghost:hover{color:var(--gold);border-color:var(--gold)}
@@ -269,17 +271,17 @@ body{
 .pain-right{display:flex;flex-direction:column;gap:0}
 .pain-item{
   display:flex;align-items:flex-start;gap:20px;
-  padding:22px 0;border-bottom:1px solid rgba(139,170,187,0.1);
+  padding:22px 0;border-bottom:1px solid rgba(71,85,105,0.1);
   clip-path:inset(0 100% 0 0);
   transition:clip-path .6s var(--expo);
 }
-.pain-item:first-child{border-top:1px solid rgba(139,170,187,0.1)}
+.pain-item:first-child{border-top:1px solid rgba(71,85,105,0.1)}
 .pain-item.in{clip-path:inset(0 0% 0 0)}
 .pain-num{
   font-family:var(--serif);font-size:11px;letter-spacing:0.2em;
   color:var(--gold-dim);padding-top:4px;min-width:28px;font-weight:600;
 }
-.pain-svg{width:22px;height:22px;flex-shrink:0;margin-top:2px;color:rgba(212,175,90,.55)}
+.pain-svg{width:22px;height:22px;flex-shrink:0;margin-top:2px;color:rgba(86,107,130,.55)}
 .pain-text h3{font-size:14px;font-weight:600;color:var(--cream);margin-bottom:4px}
 .pain-text p{font-size:13px;color:var(--silver-2);line-height:1.6}
 .pain-solution{
@@ -326,11 +328,11 @@ body{
 .feat-dots{display:flex;gap:8px;margin-bottom:20px}
 .feat-dot{
   height:3px;width:16px;border-radius:2px;
-  background:rgba(212,175,90,0.2);transition:width .4s var(--expo),background .4s;
+  background:rgba(86,107,130,0.2);transition:width .4s var(--expo),background .4s;
 }
 .feat-dot.active{width:32px;background:var(--gold)}
 .feat-progress{
-  width:100%;height:1px;background:rgba(212,175,90,0.12);
+  width:100%;height:1px;background:rgba(86,107,130,0.12);
   overflow:hidden;margin-top:24px;
 }
 .feat-progress-fill{height:100%;background:var(--gold);transition:width .4s ease}
@@ -362,7 +364,7 @@ body{
 .feat-tag{
   display:inline-flex;gap:8px;
   font-size:10px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase;
-  color:var(--gold-dim);border:1px solid rgba(184,151,58,0.3);
+  color:var(--gold-dim);border:1px solid rgba(69,86,107,0.3);
   padding:5px 12px;
 }
 @media(max-width:800px){
@@ -403,7 +405,7 @@ body{
   border:1px solid var(--gold-dim);
   display:flex;align-items:center;justify-content:center;
   font-family:var(--serif);font-size:20px;color:var(--gold);
-  background:rgba(184,151,58,0.07);
+  background:rgba(69,86,107,0.07);
   position:relative;z-index:1;
 }
 .how-svg{
@@ -437,14 +439,14 @@ body{
 .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:960px;width:100%}
 .price-card{
   background:var(--navy);padding:40px 34px;
-  border:1px solid rgba(139,170,187,0.1);
+  border:1px solid rgba(71,85,105,0.1);
   opacity:0;transform:translateY(50px);
   transition:opacity .65s var(--expo),transform .65s var(--expo);
   position:relative;display:flex;flex-direction:column;gap:0;
 }
 .price-card.in{opacity:1;transform:translateY(0)}
 .price-card.featured{
-  background:var(--navy-2);border-color:rgba(212,175,90,0.25);
+  background:var(--navy-2);border-color:rgba(86,107,130,0.25);
   border-top:2px solid var(--gold);
 }
 .feat-badge{
@@ -462,7 +464,7 @@ body{
 }
 .card-price span{font-size:14px;font-weight:400;color:var(--silver-2);font-family:var(--sans)}
 .card-volume{font-size:12px;color:var(--silver-2);margin-bottom:28px}
-.card-divider{height:1px;background:rgba(139,170,187,0.1);margin-bottom:24px}
+.card-divider{height:1px;background:rgba(71,85,105,0.1);margin-bottom:24px}
 .card-features{list-style:none;margin-bottom:36px;flex:1}
 .card-features li{
   font-size:13px;color:var(--silver);padding:7px 0;display:flex;gap:10px;align-items:flex-start;
@@ -471,7 +473,7 @@ body{
 .card-btn-outline{
   display:block;text-align:center;
   font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;
-  color:var(--cream);border:1px solid rgba(139,170,187,0.3);
+  color:var(--cream);border:1px solid rgba(71,85,105,0.3);
   padding:13px;text-decoration:none;transition:border-color .3s,color .3s;
 }
 .card-btn-outline:hover{border-color:var(--gold);color:var(--gold)}
@@ -483,7 +485,7 @@ body{
 }
 .card-btn-gold::after{
   content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent);
+  background:linear-gradient(90deg,transparent,rgba(33,39,46,0.22),transparent);
   transition:left .55s ease;
 }
 .card-btn-gold:hover::after{left:100%}
@@ -504,7 +506,7 @@ body{
   font-family:var(--serif);font-size:clamp(28px,3.5vw,46px);
   font-weight:400;color:var(--cream);text-align:center;margin-bottom:48px;
 }
-.faq-item{border-bottom:1px solid rgba(139,170,187,0.12)}
+.faq-item{border-bottom:1px solid rgba(71,85,105,0.12)}
 .faq-q{
   width:100%;display:flex;align-items:center;justify-content:space-between;
   padding:20px 0;font-size:14px;font-weight:500;color:var(--cream);
@@ -528,10 +530,10 @@ body{
 #cta{background:var(--navy-1)}
 #cta-glow{
   position:absolute;inset:0;z-index:0;
-  background:radial-gradient(ellipse 0% 0% at 50% 50%, rgba(184,151,58,0.18) 0%, transparent 60%);
+  background:radial-gradient(ellipse 0% 0% at 50% 50%, rgba(69,86,107,0.18) 0%, transparent 60%);
   transition:background .8s ease;
 }
-#cta-glow.active{background:radial-gradient(ellipse 80% 70% at 50% 50%, rgba(184,151,58,0.14) 0%, transparent 70%)}
+#cta-glow.active{background:radial-gradient(ellipse 80% 70% at 50% 50%, rgba(69,86,107,0.14) 0%, transparent 70%)}
 .cta-inner{
   position:absolute;inset:0;z-index:2;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -547,8 +549,8 @@ body{
 
 /* ===== TICKER ===== */
 #ticker{
-  background:var(--navy-1);border-top:1px solid rgba(212,175,90,0.18);
-  border-bottom:1px solid rgba(212,175,90,0.18);
+  background:var(--navy-1);border-top:1px solid rgba(86,107,130,0.18);
+  border-bottom:1px solid rgba(86,107,130,0.18);
   overflow:hidden;padding:14px 0;
 }
 .ticker-track{
@@ -568,7 +570,7 @@ body{
 .footer-grid{
   display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr;
   gap:48px;padding-bottom:48px;
-  border-bottom:1px solid rgba(139,170,187,0.1);
+  border-bottom:1px solid rgba(71,85,105,0.1);
 }
 .footer-brand .logo{
   display:flex;align-items:center;gap:11px;
@@ -664,9 +666,9 @@ body{
     <nav id="nav">
       <a href="javascript:void(0)" class="nav-logo" id="nav-logo" data-nav-to="0">
         <svg class="nav-mark" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="nav-g" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#B8973A"/><stop offset="1" stop-color="#E8C97A"/></linearGradient></defs>
+          <defs><linearGradient id="nav-g" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#45566B"/><stop offset="1" stop-color="#8FA6BE"/></linearGradient></defs>
           <circle cx="15" cy="15" r="13" stroke="url(#nav-g)" stroke-width="1.1"/>
-          <text x="15" y="20.5" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="17" font-weight="600" font-style="italic" fill="url(#nav-g)">§</text>
+          <text x="15" y="20.5" text-anchor="middle" font-family="Spectral,Georgia,serif" font-size="17" font-weight="600" font-style="italic" fill="url(#nav-g)">§</text>
         </svg>
         <span class="nav-wordmark">JUSSI</span>
       </a>
@@ -995,9 +997,9 @@ body{
     <div class="footer-brand">
       <a href="#" class="logo">
         <svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="foot-g" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#B8973A"/><stop offset="1" stop-color="#E8C97A"/></linearGradient></defs>
+          <defs><linearGradient id="foot-g" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse"><stop stop-color="#45566B"/><stop offset="1" stop-color="#8FA6BE"/></linearGradient></defs>
           <circle cx="17" cy="17" r="15" stroke="url(#foot-g)" stroke-width="1.2"/>
-          <text x="17" y="23.5" text-anchor="middle" font-family="Source Serif 4,Georgia,serif" font-size="20" font-weight="600" font-style="italic" fill="url(#foot-g)">§</text>
+          <text x="17" y="23.5" text-anchor="middle" font-family="Spectral,Georgia,serif" font-size="20" font-weight="600" font-style="italic" fill="url(#foot-g)">§</text>
         </svg>
         <span class="foot-wordmark">JUSSI</span>
       </a>
@@ -1136,7 +1138,7 @@ function revealOnce(ids) {
   resize();
   window.addEventListener('resize', resize);
 
-  const goldColors = ['rgba(212,175,90,', 'rgba(184,151,58,', 'rgba(139,170,187,', 'rgba(106,143,168,'];
+  const goldColors = ['rgba(86,107,130,', 'rgba(69,86,107,', 'rgba(71,85,105,', 'rgba(100,116,139,'];
 
   for (let i = 0; i < COUNT; i++) {
     PARTICLES.push({
