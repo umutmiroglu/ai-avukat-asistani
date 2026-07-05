@@ -46,7 +46,7 @@ body{
 }
 #preloader.exit{transform:translateY(-100%)}
 #pre-symbol{
-  font-family:var(--serif);font-size:110px;color:var(--gold);line-height:1;
+  font-family:var(--serif);font-size:64px;font-weight:700;color:var(--cream);line-height:1;letter-spacing:0.01em;
   opacity:0;transform:translateY(60px);
   transition:opacity .6s var(--expo), transform .6s var(--expo);
 }
@@ -100,8 +100,15 @@ body{
 }
 .nav-mark{display:block;flex-shrink:0}
 .nav-wordmark{
-  font-family:var(--serif);font-size:16px;font-weight:700;
-  color:var(--cream);letter-spacing:5px;
+  font-family:var(--serif);font-size:19px;font-weight:700;
+  color:var(--cream);letter-spacing:0.01em;
+}
+/* uygulamadaki knockout wordmark: SS çelik, ortadan zemin-renkli kesik */
+.wm-ss{position:relative;color:var(--gold)}
+.wm-ss::after{
+  content:"";position:absolute;left:-0.01em;right:-0.01em;top:50%;
+  height:0.065em;transform:translateY(-50%);
+  background:var(--wm-cut,var(--navy-1));pointer-events:none;
 }
 .nav-links{display:flex;align-items:center;gap:36px;list-style:none}
 .nav-links a{
@@ -481,7 +488,7 @@ body{
 }
 .footer-brand .logo .foot-wordmark{
   font-family:var(--serif);font-size:17px;font-weight:700;
-  color:var(--cream);letter-spacing:5px;
+  color:var(--cream);letter-spacing:0.01em;
 }
 .footer-brand p{font-size:12.5px;color:var(--muted);line-height:1.7;max-width:240px}
 .footer-col h4{
@@ -900,7 +907,7 @@ body{
 
 <!-- PRELOADER -->
 <div id="preloader">
-  <div id="pre-symbol">§</div>
+  <div id="pre-symbol">JU<span class="wm-ss">SS</span>I</div>
   <div id="pre-bottom">
     <div id="pre-count">0</div>
     <div id="pre-track"><div id="pre-fill"></div></div>
@@ -931,12 +938,7 @@ body{
     <!-- NAV -->
     <nav id="nav">
       <a href="javascript:void(0)" class="nav-logo" id="nav-logo" data-sayfa-hedef="0">
-        <svg class="nav-mark" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="nav-g" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#45566B"/><stop offset="1" stop-color="#8FA6BE"/></linearGradient></defs>
-          <circle cx="15" cy="15" r="13" stroke="url(#nav-g)" stroke-width="1.1"/>
-          <text x="15" y="20.5" text-anchor="middle" font-family="Spectral,Georgia,serif" font-size="17" font-weight="600" font-style="italic" fill="url(#nav-g)">§</text>
-        </svg>
-        <span class="nav-wordmark">JUSSI</span>
+        <span class="nav-wordmark">JU<span class="wm-ss">SS</span>I</span>
       </a>
       <ul class="nav-links">
         <li><a href="#" data-sayfa-hedef="1">Sorun</a></li>
@@ -1396,7 +1398,7 @@ body{
           <circle cx="17" cy="17" r="15" stroke="url(#foot-g)" stroke-width="1.2"/>
           <text x="17" y="23.5" text-anchor="middle" font-family="Spectral,Georgia,serif" font-size="20" font-weight="600" font-style="italic" fill="url(#foot-g)">§</text>
         </svg>
-        <span class="foot-wordmark">JUSSI</span>
+        <span class="foot-wordmark">JU<span class="wm-ss">SS</span>I</span>
       </a>
       <p>Türk hukuku için yapay zeka danışmanı. 27 modül, 8 hukuk dalı, dakikalar içinde Dava Analiz Raporu.</p>
     </div>
