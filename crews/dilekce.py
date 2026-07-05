@@ -405,7 +405,6 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 kanun madde numaraları mevcut.
             """),
             agent=uzman,
-            context=[analiz_gorevi],
             callback=_bekle,
         )
 
@@ -450,36 +449,49 @@ def calistir(dava_metni: str, nihai_karar: str, yargi_araclar: list | None = Non
                 A/B/C bölümleri mevcut, tekrar yok, her argüman özgün.
             """),
             agent=uzman,
-            context=[analiz_gorevi],
             callback=_bekle,
         )
 
-        crew = Crew(
-            agents=[uzman],
-            tasks=[analiz_gorevi, dilekce_gorevi, strateji_gorevi],
-            process=Process.sequential,
-            verbose=True,
-        )
-        try:
-            crew.kickoff(inputs={})
-        except Exception as _crew_hata:
-            # CrewAI'nin StackDepthExceededError'u veya benzer dahili hataları;
-            # tamamlanan task çıktılarını yine de topla.
-            _hata_adi = type(_crew_hata).__name__
-            if "StackDepth" in _hata_adi or "stack depth" in str(_crew_hata).lower():
-                print(f"[Dilekce] CrewAI event stack tastu ({_hata_adi}), kismi cikti toplanıyor.")
-            else:
-                raise
-
+        # Her bölüm KENDİ crew'unda koşar — CrewAI event-stack birikimine
+        # yapısal bağışıklık: bir bölüm çökse bile diğerleri üretilir.
         parcalar = []
-        for task in [analiz_gorevi, dilekce_gorevi, strateji_gorevi]:
-            if task.output and task.output.raw:
-                parcalar.append(task.output.raw)
+
+        def _bolum_kos(gorev, ad: str) -> str:
+            tek = Crew(agents=[uzman], tasks=[gorev],
+                       process=Process.sequential, verbose=True)
+            try:
+                sonuc = tek.kickoff(inputs={})
+                # kickoff dönüşü (CrewOutput) önceliklidir; yoksa task.output'a düş.
+                if sonuc is not None and getattr(sonuc, "raw", None):
+                    return sonuc.raw
+                if gorev.output and gorev.output.raw:
+                    return gorev.output.raw
+                return str(sonuc) if sonuc else ""
+            except Exception as hata:
+                print(f"[Dilekce] {ad} bolumu uretilemedi ({type(hata).__name__}): {hata}")
+                return ""
+
+        analiz_metni = _bolum_kos(analiz_gorevi, "ANALIZ")
+        if analiz_metni:
+            parcalar.append(analiz_metni)
+
+        # analiz çıktısını sonraki görevlerin description'ına enjekte et
+        _analiz_ozet = analiz_metni[:3000] if analiz_metni else "(analiz üretilemedi)"
+        dilekce_gorevi.description += f"\n\n## ANALİZ RAPORU (referans)\n{_analiz_ozet}"
+        strateji_gorevi.description += f"\n\n## ANALİZ RAPORU (referans)\n{_analiz_ozet}"
+
+        dilekce_metni = _bolum_kos(dilekce_gorevi, "DILEKCE")
+        if dilekce_metni:
+            parcalar.append(dilekce_metni)
+
+        strateji_metni = _bolum_kos(strateji_gorevi, "STRATEJI")
+        if strateji_metni:
+            parcalar.append(strateji_metni)
 
         # BÖLÜM 4 dogrudan eklenir — LLM dokunmamis, gercek Bedesten verisi
         parcalar.append(emsal_bolumu)
 
-        return "\n\n".join(parcalar) if parcalar else ""
+        return "\n\n".join(parcalar)
     finally:
         if _mcp_sahip and _mcp is not None:
             _mcp.stop()
