@@ -1,9 +1,8 @@
 /**
- * OnboardingModal.tsx — İlk girişte gösterilen 4 adımlı wizard.
+ * OnboardingModal.tsx — İlk girişte gösterilen 3 adımlı wizard.
  * localStorage "jussi_onboarding_done" flag'i ile kontrol edilir.
  */
 import { useState } from "react";
-import { useMascot, MaskotTur } from "./MascotContext";
 
 const STORAGE_KEY = "jussi_onboarding_done";
 
@@ -13,13 +12,12 @@ export function onboardingDone(): boolean {
 
 interface Props {
     onClose:      () => void;
-    initialStep?: 1 | 2 | 3 | 4;
+    initialStep?: 1 | 2 | 3;
 }
 
 export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
-    const [adim, setAdim]         = useState<1 | 2 | 3 | 4>(initialStep);
+    const [adim, setAdim]         = useState<1 | 2 | 3>(initialStep);
     const [kvkkOnay, setKvkkOnay] = useState(false);
-    const { maskot, setMaskot }   = useMascot();
 
     function tamamla() {
         localStorage.setItem(STORAGE_KEY, "1");
@@ -47,7 +45,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
             }}>
                 {/* İlerleme çubuğu */}
                 <div style={{ display: "flex", height: "3px" }}>
-                    {[1, 2, 3, 4].map(n => (
+                    {[1, 2, 3].map(n => (
                         <div key={n} style={{
                             flex:       1,
                             background: adim >= n ? "var(--blue)" : "var(--border)",
@@ -229,67 +227,6 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 <button style={btnSecondaryStyle} onClick={() => setAdim(2)}>
                                     ← Geri
                                 </button>
-                                <button style={btnStyle} onClick={() => setAdim(4)}>
-                                    Devam et →
-                                </button>
-                            </div>
-                        </>
-                    )}
-
-                    {/* ─── ADIM 4 — Asistan Seç ─── */}
-                    {adim === 4 && (
-                        <>
-                            <h2 style={h2Style}>Asistanını seç</h2>
-                            <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: "1.5rem", lineHeight: 1.5 }}>
-                                Jussi'nin maskotu olarak seninle çalışacak. İstediğin zaman ayarlardan değiştirebilirsin.
-                            </p>
-
-                            <div style={{ display: "flex", gap: "1rem", marginBottom: "1.75rem" }}>
-                                {(["bear", "koala"] as MaskotTur[]).map(tur => {
-                                    const secili = maskot === tur;
-                                    return (
-                                        <button
-                                            key={tur}
-                                            onClick={() => setMaskot(tur)}
-                                            style={{
-                                                flex:          1,
-                                                padding:       "1.25rem 0.75rem",
-                                                background:    secili ? "var(--blue-surface)" : "var(--surface)",
-                                                border:        `2px solid ${secili ? "var(--gold)" : "var(--border)"}`,
-                                                borderRadius:  "10px",
-                                                cursor:        "pointer",
-                                                display:       "flex",
-                                                flexDirection: "column",
-                                                alignItems:    "center",
-                                                gap:           "0.75rem",
-                                                transition:    "border-color 0.2s, background 0.2s",
-                                            }}
-                                        >
-                                            <div style={{
-                                                width:               "64px",
-                                                height:              "64px",
-                                                backgroundImage:     `url(/mascot/${tur}-wave.png)`,
-                                                backgroundRepeat:    "no-repeat",
-                                                backgroundSize:      "256px 64px",
-                                                backgroundPosition:  "0 0",
-                                                imageRendering:      "pixelated",
-                                                flexShrink:          0,
-                                            }} aria-hidden="true" />
-                                            <div style={{ fontSize: "0.88rem", fontWeight: 600, color: secili ? "var(--gold)" : "var(--text)", fontFamily: "Georgia, serif" }}>
-                                                {tur === "bear" ? "Kutup Ayısı" : "Koala"}
-                                            </div>
-                                            <div style={{ fontSize: "0.75rem", color: "var(--muted)", textAlign: "center", lineHeight: 1.4 }}>
-                                                {tur === "bear" ? "Otoriter · Kıdemli" : "Neşeli · Sıcak"}
-                                            </div>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            <div style={{ display: "flex", gap: "0.75rem" }}>
-                                <button style={btnSecondaryStyle} onClick={() => setAdim(3)}>
-                                    ← Geri
-                                </button>
                                 <button style={btnStyle} onClick={tamamla}>
                                     Başlamaya Hazırım
                                 </button>
@@ -306,7 +243,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                     fontSize:    "0.75rem",
                     color:       "var(--muted)",
                 }}>
-                    {adim} / 4
+                    {adim} / 3
                 </div>
             </div>
         </div>

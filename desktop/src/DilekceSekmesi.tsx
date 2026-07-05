@@ -14,7 +14,6 @@ import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
 import { useModulBanner } from "./BannerContext";
-import MascotSprite from "./components/MascotSprite";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -507,8 +506,7 @@ export default function DilekceSekmesi() {
                 height:         "60vh",
                 gap:            "1.5rem",
             }}>
-                <MascotSprite anim="run" size={80} />
-
+                
                 <p style={{ color: "var(--gold)", fontSize: "0.95rem", fontWeight: 500 }}>
                     {ilerleme}
                 </p>
@@ -527,8 +525,7 @@ export default function DilekceSekmesi() {
             alignItems: "center", justifyContent: "center",
             height: "60vh", gap: "1rem",
         }}>
-            <MascotSprite anim="celebrate" size={96} />
-            <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
+                        <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
                 Dossier hazır!
             </p>
         </div>

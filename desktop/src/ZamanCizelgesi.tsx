@@ -6,7 +6,6 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
-import MascotSprite from "./components/MascotSprite";
 
 interface KronolojOlay {
     tarih: string;
@@ -144,9 +143,6 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
             <div style={{ padding: "1.25rem 1rem" }}>
                 {yukleniyor && (
                     <div style={{ textAlign: "center", padding: "2.5rem 0" }}>
-                        <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
-                            <MascotSprite anim="run" size={64} />
-                        </div>
                         <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                             Belgeler taranıyor, kronoloji oluşturuluyor… (30–90 sn)
                         </p>

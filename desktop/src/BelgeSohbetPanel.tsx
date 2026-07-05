@@ -7,7 +7,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
-import MascotSprite from "./components/MascotSprite";
 
 interface Mesaj { rol: "user" | "assistant"; icerik: string }
 
@@ -166,8 +165,7 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
 
                 {yukleniyor && (
                     <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                        <MascotSprite anim="run" size={64} />
-                        <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Belgeden yanıt aranıyor…</span>
+                                                <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Belgeden yanıt aranıyor…</span>
                     </div>
                 )}
 

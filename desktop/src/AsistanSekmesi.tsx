@@ -8,8 +8,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
-import MascotSprite from "./components/MascotSprite";
-import { useMascot } from "./MascotContext";
 
 interface Mesaj {
     rol: "user" | "assistant";
@@ -172,8 +170,7 @@ export default function AsistanSekmesi() {
                         gap:        "0.75rem",
                         padding:    "0.5rem 0",
                     }}>
-                        <MascotSprite anim="think" size={48} />
-                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Düşünüyor...</span>
+                                                <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Düşünüyor...</span>
                     </div>
                 )}
 
@@ -245,7 +242,6 @@ interface InputAlanProps {
 }
 
 function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef, showYeniSohbet, onYeniSohbet }: InputAlanProps) {
-    const { maskot } = useMascot();
     return (
         <div style={{
             borderTop:  "1px solid var(--border)",
@@ -280,14 +276,7 @@ function InputAlan({ value, onChange, onGonder, onKeyDown, yukleniyor, inputRef,
                     }}
                 />
                 <div style={{ position: "relative", alignSelf: "flex-end" }}>
-                    <MascotSprite anim="sit" size={64} style={{
-                        position:  "absolute",
-                        bottom:    "100%",
-                        left:      "50%",
-                        transform: "translateX(-50%)",
-                        marginBottom: maskot === "bear" ? "-12px" : "-4px",
-                    }} />
-                    <button
+                                        <button
                         onClick={onGonder}
                         disabled={!value.trim() || yukleniyor}
                         style={{

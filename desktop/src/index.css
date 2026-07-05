@@ -544,7 +544,6 @@ label { font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
 .modul-bilgi { font-size: var(--fs-sm); color: var(--text-muted); }
 .blue-line { height: 1px; background: linear-gradient(90deg, transparent, var(--blue), transparent); }
 .gold-line { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
-.maskot-sprite { image-rendering: -webkit-optimize-contrast; }
 
 /* ════════════════════════════════════════════════════════════════════
    LOGIN
