@@ -205,6 +205,130 @@ class TestProcessJobKonseyKalibrasyon:
         assert not mock_tahmin_kaydet.called
 
 
+class TestProcessJobUretimYoluEntegrasyonu:
+    """
+    process_job — üretim yolu (ARQ worker), Router.kickoff'un CLI/E2E ile
+    doğrulanan iki düzeltmesini de taşımalı:
+
+      1. Görev 0b (emsal dal-farkındalığı) — _dilekce çağrısı dal=bas.dal
+         kwarg'ı ile yapılmalı (router.py:~163 ile aynı davranış).
+      2. f37268d (event-stack reset) — 6 crew aşaması arasında her seferinde
+         router._event_stack_temizle() çağrılmalı (StackDepthExceededError
+         koruması, executor thread'i içinde).
+
+    Bu testler eklenmeden önce process_job hiçbirini yapmıyordu — dal kwarg'ı
+    hiç geçilmiyordu ve reset hiç çağrılmıyordu (final incelemede bulunan
+    entegrasyon boşluğu).
+    """
+
+    @pytest.fixture
+    def anyio_backend(self):
+        return "asyncio"
+
+    @pytest.mark.anyio
+    async def test_dilekce_dal_kwarg_ile_cagrilir(self):
+        """_dilekce çağrısı dal=bas.dal ile yapılmalı (emsal dal-özel filtresi)."""
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        fake_router_instance = MagicMock()
+        fake_router_instance.hiyerarsi = {
+            "dallar": {"is_hukuku": {"alt_hakim": "Kıdemli İş Hukuku Hakimi"}}
+        }
+        fake_router_instance._sinif_bilgisi.return_value = {
+            "ilk_derece_hakim": "İşe İade İlk Derece Hakimi",
+            "ilgili_kanunlar": ["4857 sayılı İş Kanunu"],
+        }
+
+        mock_dilekce = MagicMock(return_value="## BÖLÜM 1 — ANALİZ RAPORU\n...")
+
+        with patch("router.Router", return_value=fake_router_instance), \
+             patch("crews.rotalama_bas.calistir",
+                   return_value=SimpleNamespace(dal="is_hukuku", gerekce="")), \
+             patch("crews.rotalama_alt.calistir",
+                   return_value=SimpleNamespace(alt_dal="isse_iade", gerekce="")), \
+             patch("crews.yargilama.calistir", return_value="İlk derece kararı metni"), \
+             patch("crews.inceleme.calistir",
+                   return_value=SimpleNamespace(
+                       karar="ONAYLA", gerekce="",
+                       yapisal_sorunlar=[], analiz_eksiklikleri=[], usul_ihlalleri=[],
+                   )), \
+             patch("crews.nihai.calistir", return_value="KILITLENMIS NIHAI HUKUM: Davanın kabulüne."), \
+             patch("crews.dilekce.calistir", mock_dilekce), \
+             patch("moduller.kazanma.kazanma_db.init_db"), \
+             patch("moduller.kazanma.kazanma_db.tahmin_kaydet"):
+
+            from jobs import process_job
+            await process_job(
+                ctx,
+                job_id="dal-gecisi-001",
+                dava_metni="DAVACI: ... OLAY ÖZETİ: ... TALEP: ...",
+                kullanici="test_avukat",
+            )
+
+        assert mock_dilekce.called, "dilekce crew'u çağrılmadı"
+        _, kwargs = mock_dilekce.call_args
+        assert kwargs.get("dal") == "is_hukuku", (
+            "_dilekce, router.kickoff ile aynı şekilde dal=bas.dal kwarg'ı ile "
+            f"çağrılmalı (emsal dal-farkındalığı); görülen kwargs: {kwargs}"
+        )
+
+    @pytest.mark.anyio
+    async def test_crewlar_arasi_event_stack_resetlenir(self):
+        """6 crew aşamasının her birinden önce router._event_stack_temizle
+        çağrılmalı (executor thread'i içinde, aynı ContextVar bağlamında)."""
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        fake_router_instance = MagicMock()
+        fake_router_instance.hiyerarsi = {
+            "dallar": {"is_hukuku": {"alt_hakim": "Kıdemli İş Hukuku Hakimi"}}
+        }
+        fake_router_instance._sinif_bilgisi.return_value = {
+            "ilk_derece_hakim": "İşe İade İlk Derece Hakimi",
+            "ilgili_kanunlar": ["4857 sayılı İş Kanunu"],
+        }
+
+        mock_reset = MagicMock()
+
+        with patch("router.Router", return_value=fake_router_instance), \
+             patch("router._event_stack_temizle", mock_reset), \
+             patch("crews.rotalama_bas.calistir",
+                   return_value=SimpleNamespace(dal="is_hukuku", gerekce="")), \
+             patch("crews.rotalama_alt.calistir",
+                   return_value=SimpleNamespace(alt_dal="isse_iade", gerekce="")), \
+             patch("crews.yargilama.calistir", return_value="İlk derece kararı metni"), \
+             patch("crews.inceleme.calistir",
+                   return_value=SimpleNamespace(
+                       karar="ONAYLA", gerekce="",
+                       yapisal_sorunlar=[], analiz_eksiklikleri=[], usul_ihlalleri=[],
+                   )), \
+             patch("crews.nihai.calistir", return_value="KILITLENMIS NIHAI HUKUM: Davanın kabulüne."), \
+             patch("crews.dilekce.calistir", return_value="## BÖLÜM 1 — ANALİZ RAPORU\n..."), \
+             patch("moduller.kazanma.kazanma_db.init_db"), \
+             patch("moduller.kazanma.kazanma_db.tahmin_kaydet"):
+
+            from jobs import process_job
+            await process_job(
+                ctx,
+                job_id="event-stack-001",
+                dava_metni="DAVACI: ... OLAY ÖZETİ: ... TALEP: ...",
+                kullanici="test_avukat",
+            )
+
+        assert mock_reset.call_count >= 6, (
+            "6 crew aşamasının (rotalama_bas, rotalama_alt, yargilama, inceleme, "
+            "nihai, dilekce) her birinden önce reset çağrılmalı (ONAYLA ile BOZ "
+            f"döngüsü tek denemede biter); görülen çağrı sayısı: {mock_reset.call_count}"
+        )
+
+
 # ---------------------------------------------------------------------------
 # process_toplu_sorgu
 # ---------------------------------------------------------------------------

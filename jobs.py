@@ -63,7 +63,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         await r.rpush(f"job:{job_id}:adimlar", mesaj)
 
     try:
-        from router import Router, MAX_RETRY
+        from router import Router, MAX_RETRY, _event_stack_temizle
         from crews.rotalama_bas import calistir as _rotalama_bas
         from crews.rotalama_alt import calistir as _rotalama_alt
         from crews.yargilama import calistir as _yargilama
@@ -81,12 +81,21 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         router = Router()
 
         await adim_ekle("Baş Hakim davayı sınıflandırıyor...")
-        bas = await loop.run_in_executor(None, _rotalama_bas, dava_metni)
+
+        def _kos_rotalama_bas():
+            _event_stack_temizle()
+            return _rotalama_bas(dava_metni)
+
+        bas = await loop.run_in_executor(None, _kos_rotalama_bas)
 
         await adim_ekle(f"Hukuk dalı belirlendi: {bas.dal}. Alt hakim göreve çağrılıyor...")
-        alt = await loop.run_in_executor(
-            None, lambda: _rotalama_alt(dava_metni, dal=bas.dal)
-        )
+        _dal_bas = bas.dal
+
+        def _kos_rotalama_alt():
+            _event_stack_temizle()
+            return _rotalama_alt(dava_metni, dal=_dal_bas)
+
+        alt = await loop.run_in_executor(None, _kos_rotalama_alt)
 
         try:
             alt_dal_config = router._sinif_bilgisi(bas.dal, alt.alt_dal)
@@ -103,16 +112,21 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         for deneme in range(MAX_RETRY):
             await adim_ekle(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
             _dal = bas.dal
-            ilk_karar = await loop.run_in_executor(
-                None,
-                lambda: _yargilama(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=_dal),
-            )
+
+            def _kos_yargilama():
+                _event_stack_temizle()
+                return _yargilama(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=_dal)
+
+            ilk_karar = await loop.run_in_executor(None, _kos_yargilama)
+
             await adim_ekle("İnceleme hakimi kararı inceliyor...")
             _karar = ilk_karar
-            inceleme = await loop.run_in_executor(
-                None,
-                lambda: _inceleme(_karar, kanunlar, alt_hakim_isim),
-            )
+
+            def _kos_inceleme():
+                _event_stack_temizle()
+                return _inceleme(_karar, kanunlar, alt_hakim_isim)
+
+            inceleme = await loop.run_in_executor(None, _kos_inceleme)
             if inceleme.karar == "ONAYLA":
                 break
             if deneme < MAX_RETRY - 1:
@@ -120,13 +134,22 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
 
         await adim_ekle("Baş Hakim nihai kararı hazırlıyor...")
         _karar_final = ilk_karar
-        nihai = await loop.run_in_executor(None, lambda: _nihai(_karar_final))
+
+        def _kos_nihai():
+            _event_stack_temizle()
+            return _nihai(_karar_final)
+
+        nihai = await loop.run_in_executor(None, _kos_nihai)
 
         await adim_ekle("Hukuki dossier oluşturuluyor...")
         _nihai_val = nihai
-        dossier = await loop.run_in_executor(
-            None, lambda: _dilekce(dava_metni, _nihai_val)
-        )
+        _dal_dilekce = bas.dal
+
+        def _kos_dilekce():
+            _event_stack_temizle()
+            return _dilekce(dava_metni, _nihai_val, dal=_dal_dilekce)
+
+        dossier = await loop.run_in_executor(None, _kos_dilekce)
 
         sonuc_str = str(dossier)
         bolumler = _bolumler_ayir(sonuc_str)
