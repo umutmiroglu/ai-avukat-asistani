@@ -5,11 +5,12 @@
  * 2. "Profil Oluştur" → LLM üslup profili çıkarır
  * 3. "Derin DNA Çıkar" → argüman sırası, atıf tercihi, ton vb.
  * 4. "Uyum Kontrolü" → yeni metin profile karşı 0-100 puanlanır
- * 5. Profil DilekceSekmesi'nde "🎭 Üslup" butonu ile uygulanır
+ * 5. Profil DilekceSekmesi'nde "Üslup" butonu ile uygulanır
  */
 import { useEffect, useRef, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useToast } from "./Toast";
+import { Ikon } from "./icons";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -279,7 +280,11 @@ export default function UslupSekmesi() {
             {/* Alt sekme navigasyonu */}
             <div style={{ display: "flex", gap: "0.25rem", borderBottom: "1px solid var(--border)", paddingBottom: "0" }}>
                 {(["ornekler", "dna", "uyum"] as const).map(s => {
-                    const labels = { ornekler: "📂 Örnekler", dna: "🧬 Derin DNA", uyum: "📊 Uyum Kontrolü" };
+                    const labels = {
+                        ornekler: <><Ikon name="klasor" size={14} /> Örnekler</>,
+                        dna:      <><Ikon name="dna" size={14} /> Derin DNA</>,
+                        uyum:     <><Ikon name="grafik" size={14} /> Uyum Kontrolü</>,
+                    };
                     return (
                         <button
                             key={s}
@@ -319,7 +324,7 @@ export default function UslupSekmesi() {
                                         color: "var(--muted)", opacity: dosyaYukleniyor ? 0.5 : 1,
                                     }}
                                 >
-                                    {dosyaYukleniyor ? "Yükleniyor…" : "📄 PDF Yükle"}
+                                    {dosyaYukleniyor ? "Yükleniyor…" : <><Ikon name="belge" size={13} /> PDF Yükle</>}
                                 </button>
                                 <input ref={dosyaRef} type="file" accept=".pdf,.txt" style={{ display: "none" }} onChange={pdfYukle} />
                                 <button
@@ -332,7 +337,9 @@ export default function UslupSekmesi() {
                                         color: yapistirAcik ? "var(--gold)" : "var(--muted)",
                                     }}
                                 >
-                                    {yapistirAcik ? "✕ İptal" : "✏ Metin Yapıştır"}
+                                    {yapistirAcik
+                                        ? <><Ikon name="x" size={13} /> İptal</>
+                                        : <><Ikon name="kalem" size={13} /> Metin Yapıştır</>}
                                 </button>
                             </div>
                         </div>
@@ -371,7 +378,7 @@ export default function UslupSekmesi() {
 
                         {ornekler.length === 0 ? (
                             <div style={{ padding: "2rem", textAlign: "center" }}>
-                                <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🎭</p>
+                                <div style={{ fontSize: "1.5rem", marginBottom: "0.5rem", display: "flex", justifyContent: "center" }}><Ikon name="ai" size={24} /></div>
                                 <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Henüz örnek dilekçe yüklenmedi.</p>
                                 <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.2rem" }}>
                                     En az 2 örnek yükleyerek büronuzun üslup profilini oluşturun.
@@ -414,7 +421,9 @@ export default function UslupSekmesi() {
                                 opacity: profilYukleniyor || ornekler.length < 2 ? 0.5 : 1,
                             }}
                         >
-                            {profilYukleniyor ? "⏳ Profil çıkarılıyor… (30–60 sn)" : "🎭 Üslup Profili Oluştur"}
+                            {profilYukleniyor
+                                ? <><Ikon name="bekle" size={14} /> Profil çıkarılıyor… (30–60 sn)</>
+                                : <><Ikon name="ai" size={14} /> Üslup Profili Oluştur</>}
                         </button>
                         {ornekler.length < 2 && (
                             <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
@@ -452,7 +461,9 @@ export default function UslupSekmesi() {
                                         opacity: derinYukleniyor || ornekler.length < 2 ? 0.5 : 1,
                                     }}
                                 >
-                                    {derinYukleniyor ? "⏳ DNA çıkarılıyor…" : "🧬 Derin DNA Çıkar"}
+                                    {derinYukleniyor
+                                        ? <><Ikon name="bekle" size={14} /> DNA çıkarılıyor…</>
+                                        : <><Ikon name="dna" size={14} /> Derin DNA Çıkar</>}
                                 </button>
                                 <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
                                     {dm ? "Profil DNA'sı mevcut — yeniden çıkarmak için tıklayın" : "Henüz derin DNA çıkarılmadı"}
@@ -573,7 +584,9 @@ export default function UslupSekmesi() {
                                         opacity: uyumYukleniyor || uyumMetin.trim().length < 50 ? 0.5 : 1,
                                     }}
                                 >
-                                    {uyumYukleniyor ? "⏳ Analiz ediliyor…" : "📊 Uyum Skorunu Hesapla"}
+                                    {uyumYukleniyor
+                                        ? <><Ikon name="bekle" size={14} /> Analiz ediliyor…</>
+                                        : <><Ikon name="grafik" size={14} /> Uyum Skorunu Hesapla</>}
                                 </button>
                             </div>
 
@@ -608,8 +621,8 @@ export default function UslupSekmesi() {
                                     {/* Uyumlu özellikler */}
                                     {uyumSonucu.uyumlu_ozellikler.length > 0 && (
                                         <div style={{ background: "var(--success-bg)", border: "1px solid var(--success-border)", borderRadius: "8px", padding: "0.75rem" }}>
-                                            <p style={{ fontSize: "0.7rem", color: "var(--success)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
-                                                ✅ Uyumlu Özellikler
+                                            <p style={{ fontSize: "0.7rem", color: "var(--success)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                                <Ikon name="check" size={13} /> Uyumlu Özellikler
                                             </p>
                                             <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
                                                 {uyumSonucu.uyumlu_ozellikler.map((oz, i) => (
@@ -622,8 +635,8 @@ export default function UslupSekmesi() {
                                     {/* Uyumsuz özellikler */}
                                     {uyumSonucu.uyumsuz_ozellikler.length > 0 && (
                                         <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "8px", padding: "0.75rem" }}>
-                                            <p style={{ fontSize: "0.7rem", color: "var(--error-text)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
-                                                ⚠️ Uyumsuz Özellikler
+                                            <p style={{ fontSize: "0.7rem", color: "var(--error-text)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                                <Ikon name="warn" size={13} /> Uyumsuz Özellikler
                                             </p>
                                             <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
                                                 {uyumSonucu.uyumsuz_ozellikler.map((oz, i) => (

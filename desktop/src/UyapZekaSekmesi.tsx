@@ -7,6 +7,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -37,10 +38,10 @@ const OLAY_ETIKET: Record<string, string> = {
 };
 
 const OLAY_IKON: Record<string, string> = {
-    yeni_dava:      "📁",
-    durusma_tarihi: "⚖️",
-    karar:          "🏛",
-    belge:          "📄",
+    yeni_dava:      "klasor",
+    durusma_tarihi: "terazi",
+    karar:          "tokmak",
+    belge:          "belge",
 };
 
 const DURUM_RENK: Record<string, string> = {
@@ -171,8 +172,8 @@ export default function UyapZekaSekmesi() {
                     justifyContent: "space-between",
                 }}>
                     <div>
-                        <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)" }}>
-                            🔗 UYAP Zeka
+                        <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", display: "flex", alignItems: "center", gap: 6 }}>
+                            <Ikon name="baglanti" size={15} /> UYAP Zeka
                         </div>
                         <div style={{ fontSize: 11, color: "var(--silver)", marginTop: 2 }}>
                             Chrome extension otomatik tespiti
@@ -191,7 +192,7 @@ export default function UyapZekaSekmesi() {
                             fontSize: 12,
                         }}
                     >
-                        {yukleniyor ? "⏳" : "↻ Yenile"}
+                        {yukleniyor ? <Ikon name="bekle" size={12} /> : "↻ Yenile"}
                     </button>
                 </div>
 
@@ -204,7 +205,7 @@ export default function UyapZekaSekmesi() {
                     )}
                     {!hata && aktiviteler.length === 0 && !yukleniyor && (
                         <div style={{ padding: 24, textAlign: "center", color: "var(--silver)", fontSize: 13 }}>
-                            <div style={{ fontSize: 28, marginBottom: 8 }}>🔌</div>
+                            <div style={{ marginBottom: 8 }}><Ikon name="baglanti" size={28} /></div>
                             <div>Henüz UYAP aktivitesi yok.</div>
                             <div style={{ marginTop: 6, fontSize: 12 }}>
                                 Chrome extension'ı yükleyin ve UYAP'ta gezinin.
@@ -225,7 +226,7 @@ export default function UyapZekaSekmesi() {
                         >
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                                 <span style={{ fontSize: 16 }}>
-                                    {OLAY_IKON[a.olay_tipi] || "📋"}
+                                    <Ikon name={OLAY_IKON[a.olay_tipi] ?? "liste"} size={16} />
                                 </span>
                                 <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>
                                     {OLAY_ETIKET[a.olay_tipi] || a.olay_tipi}
@@ -271,7 +272,7 @@ export default function UyapZekaSekmesi() {
                         color: "var(--silver)",
                         gap: 12,
                     }}>
-                        <div style={{ fontSize: 48 }}>⚖️</div>
+                        <Ikon name="terazi" size={48} />
                         <div style={{ fontSize: 15 }}>Bir aktivite seçin</div>
                         <div style={{ fontSize: 12, maxWidth: 300, textAlign: "center", lineHeight: 1.6 }}>
                             UYAP'ta duruşma tarihi belirleme veya karar sayfalarına gittiğinizde
@@ -284,7 +285,7 @@ export default function UyapZekaSekmesi() {
                         <div style={{ marginBottom: 20 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
                                 <span style={{ fontSize: 24 }}>
-                                    {OLAY_IKON[secili.olay_tipi] || "📋"}
+                                    <Ikon name={OLAY_IKON[secili.olay_tipi] ?? "liste"} size={24} />
                                 </span>
                                 <h2 style={{ margin: 0, fontSize: 18, color: "var(--text)" }}>
                                     {OLAY_ETIKET[secili.olay_tipi] || secili.olay_tipi}
@@ -321,7 +322,7 @@ export default function UyapZekaSekmesi() {
                                     textAlign: "center",
                                     color: "var(--silver)",
                                 }}>
-                                    <div style={{ fontSize: 24, marginBottom: 8 }}>⏳</div>
+                                    <div style={{ marginBottom: 8 }}><Ikon name="bekle" size={24} /></div>
                                     <div style={{ fontSize: 14 }}>
                                         {secili.olay_tipi === "durusma_tarihi"
                                             ? "Duruşma hazırlık raporu hazırlanıyor..."
@@ -333,10 +334,10 @@ export default function UyapZekaSekmesi() {
                                 </div>
                             ) : rapor ? (
                                 <div>
-                                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: "var(--gold)" }}>
+                                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: "var(--gold)", display: "flex", alignItems: "center", gap: 6 }}>
                                         {secili.olay_tipi === "durusma_tarihi"
-                                            ? "⚖️ Duruşma Hazırlık Raporu"
-                                            : "🏛 Karar Analizi"}
+                                            ? <><Ikon name="terazi" size={13} /> Duruşma Hazırlık Raporu</>
+                                            : <><Ikon name="tokmak" size={13} /> Karar Analizi</>}
                                     </div>
                                     <div style={{
                                         padding: 16,
@@ -365,8 +366,8 @@ export default function UyapZekaSekmesi() {
                             }}>
                                 Bu aktivite türü için otomatik rapor oluşturulmaz.
                                 {secili.olay_tipi === "yeni_dava" && (
-                                    <div style={{ marginTop: 8, color: "var(--text)" }}>
-                                        💡 Dava dosyası Dava Kasası'na otomatik eklendi.
+                                    <div style={{ marginTop: 8, color: "var(--text)", display: "flex", alignItems: "center", gap: 6 }}>
+                                        <Ikon name="bilgi" size={13} /> Dava dosyası Dava Kasası'na otomatik eklendi.
                                     </div>
                                 )}
                             </div>

@@ -3,10 +3,11 @@
  *
  * A5: Kanun maddesi referansları (TMK m.2…) → altın inline köprü + modal.
  * A7: İçtihat referansları (Yargıtay X. HD, E: YYYY/NNN…) → turuncu chip
- *     + tek tık doğrulama (yargi-mcp) → ✓ yeşil / ⚠ kırmızı halüsinasyon uyarısı.
+ *     + tek tık doğrulama (yargi-mcp) → yeşil (dogrulandi) / kırmızı (halusinasyon) uyarısı.
  */
 import { useState } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 
 // ── Regex ───────────────────────────────────────────────────────────────────
 
@@ -200,8 +201,8 @@ export default function LegalTextRenderer({ text }: { text: string }) {
                                 onClick={() => !d || (!d.yukleniyor && d.bulundu === null) ? dogrula(s) : undefined}
                                 title={
                                     d?.yukleniyor ? "Doğrulanıyor…" :
-                                    d?.bulundu === true  ? `✓ Karar doğrulandı — ${d.aciklama}` :
-                                    d?.bulundu === false ? `⚠ ${d.aciklama}` :
+                                    d?.bulundu === true  ? `Karar doğrulandı — ${d.aciklama}` :
+                                    d?.bulundu === false ? `Uyarı: ${d.aciklama}` :
                                     "Tıkla → yargi-mcp ile doğrula"
                                 }
                                 style={{
@@ -217,8 +218,8 @@ export default function LegalTextRenderer({ text }: { text: string }) {
                             >
                                 {s.content}
                                 {d?.yukleniyor && " ⟳"}
-                                {verified && d.bulundu  && " ✓"}
-                                {verified && !d.bulundu && " ⚠"}
+                                {verified && d.bulundu  && <> <Ikon name="check" size={13} /></>}
+                                {verified && !d.bulundu && <> <Ikon name="warn" size={13} /></>}
                             </button>
                             {/* Doğrulandıysa ve link varsa küçük "→" bağlantısı */}
                             {verified && d.bulundu && d.karar_link && (
