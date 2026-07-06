@@ -1,9 +1,10 @@
 /**
  * IctihatSekmesi.tsx — Grup A (A1–A6) + B9 (Koleksiyonlar + Not)
  */
-import { useState, CSSProperties, useEffect, useRef } from "react";
+import { ReactNode, useState, CSSProperties, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -16,9 +17,9 @@ interface GecerlilikSonuc {
     kaynak:     { esas_no: string; karar_no: string; daire: string; karar_tarihi: string; ozet: string; orijinal_link: string } | null;
 }
 
-const GECERLILIK_BADGE: Record<GecerlilikDurum, { label: string; renk: string; bg: string }> = {
-    onandi:      { label: "✓ Onandı",           renk: "var(--success)", bg: "var(--success-bg)"  },
-    bozuldu:     { label: "✗ Bozuldu",           renk: "var(--error-text)", bg: "var(--error-bg)" },
+const GECERLILIK_BADGE: Record<GecerlilikDurum, { label: ReactNode; renk: string; bg: string }> = {
+    onandi:      { label: <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="check" size={13} /> Onandı</span>, renk: "var(--success)", bg: "var(--success-bg)"  },
+    bozuldu:     { label: <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="x" size={13} /> Bozuldu</span>, renk: "var(--error-text)", bg: "var(--error-bg)" },
     kismi_bozma: { label: "~ Kısmen Bozuldu",   renk: "var(--warn)", bg: "var(--warn-bg)"  },
     bilinmiyor:  { label: "— Kontrol Edilemedi", renk: "var(--muted)", bg: "transparent"      },
 };
@@ -386,7 +387,7 @@ export default function IctihatSekmesi() {
 
                     {!kolekYukl && koleksiyonlar.length === 0 && (
                         <div style={{ textAlign: "center", padding: "3rem 0", color: "var(--muted)" }}>
-                            <p style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}>📁</p>
+                            <p style={{ marginBottom: "0.75rem", color: "var(--muted)" }}><Ikon name="klasor" size={24} /></p>
                             <p style={{ fontSize: "0.875rem" }}>Henüz koleksiyon yok.</p>
                             <p style={{ fontSize: "0.8rem", marginTop: "0.4rem" }}>Arama sonuçlarından kararları koleksiyonlarınıza kaydedin.</p>
                         </div>
@@ -699,7 +700,7 @@ export default function IctihatSekmesi() {
                                                                     <p style={{ fontSize: "0.76rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fmt.format(k)}</p>
                                                                 </div>
                                                                 <button onClick={() => atifKopyala(k, fmt.id)} style={{ padding: "0.25rem 0.6rem", background: "transparent", border: `1px solid ${kopyalandi ? "var(--gold)" : "var(--border)"}`, borderRadius: "4px", color: kopyalandi ? "var(--gold)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
-                                                                    {kopyalandi ? "✓" : "Kopyala"}
+                                                                    {kopyalandi ? <Ikon name="check" size={13} /> : "Kopyala"}
                                                                 </button>
                                                             </div>
                                                         );

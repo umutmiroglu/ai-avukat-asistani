@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Ortak stiller ──────────────────────────────────────────────────────────────
 
@@ -314,8 +315,8 @@ function ZamanAsimiHesaplayici() {
                         </span>
                     </div>
                     <p style={{ fontSize: "0.72rem", color: sonuc.gecmis_mi ? "var(--error-text)" : "var(--muted)", lineHeight: 1.4, marginTop: "0.3rem" }}>{sonuc.uyari}</p>
-                    <button onClick={icsIndir} style={{ ...BTN, marginTop: "0.5rem", background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)" }}>
-                        📅 Takvime Ekle (.ics)
+                    <button onClick={icsIndir} style={{ ...BTN, marginTop: "0.5rem", background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                        <Ikon name="takvim" size={15} /> Takvime Ekle (.ics)
                     </button>
                 </div>
             )}
@@ -382,7 +383,7 @@ function TercumeArayi() {
             </div>
             {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button onClick={tercumeEt} disabled={yukleniyor || !metin.trim()} style={{ ...BTN, opacity: yukleniyor || !metin.trim() ? 0.5 : 1, cursor: yukleniyor || !metin.trim() ? "not-allowed" : "pointer", width: "fit-content" }}>
-                {yukleniyor ? "⏳ Çevriliyor… (30–60 sn)" : "Çevir"}
+                {yukleniyor ? <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="bekle" size={13} /> Çevriliyor… (30–60 sn)</span> : "Çevir"}
             </button>
             {ceviri && (
                 <div style={{ ...CARD, position: "relative" }}>
@@ -390,8 +391,8 @@ function TercumeArayi() {
                         <span style={{ fontSize: "0.72rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                             {hedefDil === "EN" ? "İngilizce Çeviri" : "Türkçe Çeviri"}
                         </span>
-                        <button onClick={kopyala} style={{ padding: "0.2rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer" }}>
-                            {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
+                        <button onClick={kopyala} style={{ padding: "0.2rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                            {kopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="kopyala" size={13} /> Kopyala</>}
                         </button>
                     </div>
                     <p style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{ceviri}</p>
@@ -570,8 +571,8 @@ function AdaletMaliyetiRaporu() {
                                 </div>
                                 <div style={{ display: "flex", gap: "0.5rem" }}>
                                     <button onClick={() => kopyala(paylasLink)}
-                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.78rem" }}>
-                                        {linkKopyalandi ? "✓ Kopyalandı" : "📋 Linki Kopyala"}
+                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.78rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                        {linkKopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="kopyala" size={13} /> Linki Kopyala</>}
                                     </button>
                                     <button onClick={() => window.open(paylasLink, "_blank")}
                                         style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: "var(--muted)", fontSize: "0.78rem" }}>
@@ -699,8 +700,8 @@ export default function EkonomiSekmesi() {
                         {hesaplamaSekme === "kidem" && <KidemHesaplayici />}
                         {hesaplamaSekme === "harc"  && <HarcVekaletHesaplayici />}
                     </div>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", lineHeight: 1.5 }}>
-                        ⚖ Tüm hesaplamalar yaklaşık değerler içermektedir. Resmi dava öncesi güncel tarife ve oranları doğrulayın.
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", lineHeight: 1.5, display: "flex", alignItems: "flex-start", gap: "0.35rem" }}>
+                        <Ikon name="terazi" size={13} /> Tüm hesaplamalar yaklaşık değerler içermektedir. Resmi dava öncesi güncel tarife ve oranları doğrulayın.
                     </p>
                 </div>
             )}

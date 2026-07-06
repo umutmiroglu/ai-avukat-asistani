@@ -11,6 +11,7 @@
 import React, { useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -257,7 +258,7 @@ export default function CeliskiSekmesi() {
                                         style={{ background: "none", border: "none", color: "var(--silver)", cursor: "pointer", fontSize: "1rem", padding: "0.25rem" }}
                                         title="Belgeyi kaldır"
                                     >
-                                        ✕
+                                        <Ikon name="cop" size={15} />
                                     </button>
                                 </div>
                             ))}
@@ -284,8 +285,8 @@ export default function CeliskiSekmesi() {
                             {yukleniyor
                                 ? "Yükleniyor..."
                                 : belgeler.length === 0
-                                    ? "📄 Belge ekle (PDF, DOCX, TXT)"
-                                    : `📄 Başka belge ekle (${belgeler.length}/10)`
+                                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="belge" size={15} /> Belge ekle (PDF, DOCX, TXT)</span>
+                                    : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="belge" size={15} /> Başka belge ekle ({belgeler.length}/10)</span>
                             }
                         </button>
                     )}
@@ -343,7 +344,7 @@ export default function CeliskiSekmesi() {
             {/* ---- Yükleniyor ---- */}
             {analizEdiliyor && (
                 <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
-                    <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>🔍</div>
+                    <div style={{ marginBottom: "0.5rem", color: "var(--silver)" }}><Ikon name="arama" size={32} /></div>
                     <div>{ilerleme || "Belgeler karşılaştırılıyor..."}</div>
                     <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>
                         DeepSeek R1 belgeleri karşılaştırıyor, Claude Sonnet raporu hazırlıyor...
@@ -437,7 +438,7 @@ export default function CeliskiSekmesi() {
                     {/* Hiç çelişki yoksa */}
                     {celiskiler.length === 0 && (
                         <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
-                            <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>✅</div>
+                            <div style={{ marginBottom: "0.5rem" }}><Ikon name="check" size={32} /></div>
                             <div>Belgeler arasında çelişki tespit edilmedi.</div>
                         </div>
                     )}

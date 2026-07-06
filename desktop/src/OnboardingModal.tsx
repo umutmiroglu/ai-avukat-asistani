@@ -3,6 +3,7 @@
  * localStorage "jussi_onboarding_done" flag'i ile kontrol edilir.
  */
 import { useState } from "react";
+import { Ikon } from "./icons";
 
 const STORAGE_KEY = "jussi_onboarding_done";
 
@@ -201,10 +202,10 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 marginBottom:        "1.75rem",
                             }}>
                                 {[
-                                    { ikon: "⚖️",  baslik: "Dilekçe", aciklama: "6 alan doldurun, AI adversarial pipeline ile 4 bölümlü hukuki dossier üretsin." },
-                                    { ikon: "🔍", baslik: "İçtihat",  aciklama: "Yargıtay ve Danıştay kararlarını arayın, filtreleyin, atıf kopyalayın." },
-                                    { ikon: "💬", baslik: "Asistan",  aciklama: "\"TMK m.166 nedir?\" gibi hukuki sorularınızı serbest metin ile sorun." },
-                                    { ikon: "📊", baslik: "Ekonomi",  aciklama: "Yasal faiz, kıdem tazminatı, harç ve vekalet ücreti hesaplayın." },
+                                    { ikon: <Ikon name="terazi" size={20} />, baslik: "Dilekçe", aciklama: "6 alan doldurun, AI adversarial pipeline ile 4 bölümlü hukuki dossier üretsin." },
+                                    { ikon: <Ikon name="arama" size={20} />, baslik: "İçtihat",  aciklama: "Yargıtay ve Danıştay kararlarını arayın, filtreleyin, atıf kopyalayın." },
+                                    { ikon: <Ikon name="sohbet" size={20} />, baslik: "Asistan",  aciklama: "\"TMK m.166 nedir?\" gibi hukuki sorularınızı serbest metin ile sorun." },
+                                    { ikon: <Ikon name="grafik" size={20} />, baslik: "Ekonomi",  aciklama: "Yasal faiz, kıdem tazminatı, harç ve vekalet ücreti hesaplayın." },
                                 ].map(({ ikon, baslik, aciklama }) => (
                                     <div key={baslik} style={{
                                         background:   "var(--surface)",
