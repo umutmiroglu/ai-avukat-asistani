@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useToast } from "./Toast";
+import { Ikon } from "./icons";
 
 interface Props {
     x: number;
@@ -10,12 +11,12 @@ interface Props {
     onKapat: () => void;
 }
 
-const PRESETLER = [
-    { ikon: "⚡", etiket: "Daha agresif yaz",  talimat: "Daha agresif, kararlı ve güçlü bir hukuki dille yeniden yaz" },
-    { ikon: "📜", etiket: "Daha resmi yaz",    talimat: "Daha resmi ve akademik bir hukuki dille yeniden yaz" },
-    { ikon: "✂",  etiket: "Kısalt",            talimat: "Ana hukuki noktaları koruyarak kısalt" },
-    { ikon: "📝", etiket: "Genişlet",          talimat: "Hukuki gerekçeleri ve detayları ekleyerek genişlet" },
-    { ikon: "💡", etiket: "Sadeleştir",        talimat: "Daha anlaşılır ve sade bir dille yeniden yaz" },
+const PRESETLER: { ikon: ReactNode; etiket: string; talimat: string }[] = [
+    { ikon: <Ikon name="ai"    size={14} />, etiket: "Daha agresif yaz",  talimat: "Daha agresif, kararlı ve güçlü bir hukuki dille yeniden yaz" },
+    { ikon: <Ikon name="belge" size={14} />, etiket: "Daha resmi yaz",    talimat: "Daha resmi ve akademik bir hukuki dille yeniden yaz" },
+    { ikon: <Ikon name="kalem" size={14} />, etiket: "Kısalt",            talimat: "Ana hukuki noktaları koruyarak kısalt" },
+    { ikon: <Ikon name="belge" size={14} />, etiket: "Genişlet",          talimat: "Hukuki gerekçeleri ve detayları ekleyerek genişlet" },
+    { ikon: <Ikon name="bilgi" size={14} />, etiket: "Sadeleştir",        talimat: "Daha anlaşılır ve sade bir dille yeniden yaz" },
 ];
 
 const BTN: React.CSSProperties = {
@@ -154,8 +155,8 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                                 onMouseEnter={e => { if (!yukleniyor) (e.currentTarget as HTMLElement).style.background = "var(--surface-hover)"; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
                             >
-                                <span style={{ width: "1.1rem", textAlign: "center" }}>
-                                    {aktif ? "⏳" : ikon}
+                                <span style={{ width: "1.1rem", textAlign: "center", display: "inline-flex", justifyContent: "center", alignItems: "center" }}>
+                                    {aktif ? <Ikon name="bekle" size={14} /> : ikon}
                                 </span>
                                 {etiket}
                             </button>
@@ -201,7 +202,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                                     transition:   "background 0.15s, color 0.15s",
                                 }}
                             >
-                                {yukleniyor === "ozel" ? "⏳" : "→"}
+                                {yukleniyor === "ozel" ? <Ikon name="bekle" size={13} /> : "→"}
                             </button>
                         </div>
                     </div>

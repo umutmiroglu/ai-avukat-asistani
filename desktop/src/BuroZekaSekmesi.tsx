@@ -10,6 +10,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = import.meta.env.VITE_API_BASE ?? "https://api.jussi.tr";
 
@@ -57,9 +58,9 @@ function saglikRenk(s?: string) {
     return "var(--gold)";
 }
 function saglikEmoji(s?: string) {
-    if (s === "iyi")    return "🟢";
-    if (s === "acil")   return "🔴";
-    return "🟡";
+    if (s === "iyi")    return <Ikon name="check" size={14} />;
+    if (s === "acil")   return <Ikon name="x" size={14} />;
+    return <Ikon name="warn" size={14} />;
 }
 function oncelikRenk(o: string) {
     if (o === "yüksek") return "var(--error-text)";
@@ -298,7 +299,11 @@ export default function BuroZekaSekmesi() {
                                 opacity: insightYuk ? 0.65 : 1,
                             }}
                         >
-                            {insightYuk ? "⏳ Analiz yapılıyor..." : "🤖 AI Koç Analizi Başlat"}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                                {insightYuk
+                                    ? <><Ikon name="bekle" size={14} /> Analiz yapılıyor...</>
+                                    : <><Ikon name="ai"    size={14} /> AI Koç Analizi Başlat</>}
+                            </span>
                         </button>
                         {insight && (
                             <div style={{
@@ -344,8 +349,8 @@ export default function BuroZekaSekmesi() {
                                     <div style={{ background: "var(--surface)", border: "1px solid var(--error-text)",
                                                   borderRadius: 10, padding: "0.9rem 1rem" }}>
                                         <div style={{ fontSize: "0.72rem", color: "var(--error-text)", fontWeight: 700,
-                                                      letterSpacing: 1, marginBottom: 8 }}>
-                                            ⚠ RİSKLER
+                                                      letterSpacing: 1, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                                            <Ikon name="warn" size={12} /> RİSKLER
                                         </div>
                                         {insight.riskler.map((r, i) => (
                                             <div key={i} style={{ fontSize: "0.82rem", lineHeight: 1.5,
@@ -359,8 +364,8 @@ export default function BuroZekaSekmesi() {
                                     <div style={{ background: "var(--surface)", border: "1px solid var(--success)",
                                                   borderRadius: 10, padding: "0.9rem 1rem" }}>
                                         <div style={{ fontSize: "0.72rem", color: "var(--success)", fontWeight: 700,
-                                                      letterSpacing: 1, marginBottom: 8 }}>
-                                            ✦ FIRSATLAR
+                                                      letterSpacing: 1, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                                            <Ikon name="ai" size={12} /> FIRSATLAR
                                         </div>
                                         {insight.firsatlar.map((f, i) => (
                                             <div key={i} style={{ fontSize: "0.82rem", lineHeight: 1.5,

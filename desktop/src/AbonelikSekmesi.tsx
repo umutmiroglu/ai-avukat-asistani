@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface KullaniciBilgi {
     username: string;
@@ -129,8 +130,8 @@ export default function AbonelikSekmesi() {
                             <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{plan.limit}</p>
                             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.35rem", flexGrow: 1 }}>
                                 {plan.ozellikler.map(o => (
-                                    <li key={o} style={{ fontSize: "0.78rem", color: "var(--text)", display: "flex", gap: "0.4rem" }}>
-                                        <span style={{ color: plan.renk }}>✓</span> {o}
+                                    <li key={o} style={{ fontSize: "0.78rem", color: "var(--text)", display: "flex", gap: "0.4rem", alignItems: "center" }}>
+                                        <Ikon name="check" size={13} /> {o}
                                     </li>
                                 ))}
                             </ul>
