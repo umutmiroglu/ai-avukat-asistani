@@ -120,6 +120,8 @@ def _alan_degerini_al(dava_metni: str, etiket: str) -> str:
 
 # Dal → uygun Yargıtay daireleri (boş küme = filtre yok).
 # İlk elemanlar aynı zamanda dal-anahtar sorgusudur.
+# ticaret / idare_hukuku / usul_hukuku bilinçli kapsam dışı — genel
+# "Ceza-değil" varsayımına düşerler (_daire_uygun'daki cfg is None dalı).
 _DAL_EMSAL = {
     "is_hukuku": {
         "sorgu": "işe iade geçersiz fesih kıdem tazminatı",
@@ -164,7 +166,9 @@ def _daire_uygun(daire: str, dal: str) -> bool:
         return "Ceza" not in d  # hukuk davası varsayımı
     if dal == "ceza_hukuku":
         return "Ceza" in d
-    return any(k in d for k in cfg["daireler"])
+    # \b sınırlı eşleşme: "3. Hukuk" anahtarı "13. Hukuk Dairesi" içinde
+    # ateşlemesin (\b iki rakam arasında eşleşmez).
+    return any(re.search(rf"\b{re.escape(k)}", d) for k in cfg["daireler"])
 
 
 def _sorgular_olustur(dava_metni: str, nihai_karar: str, dal: str = "") -> list[str]:
@@ -269,11 +273,14 @@ def _emsal_bolumu_olustur(
             print(f"[Emsal] '{sorgu[:60]}' → {len(decisions)} karar (Yargıtay filtreli)")
             for k in decisions:
                 anahtar = (k.get("esasNo"), k.get("kararNo"))
-                if anahtar in gorulen:
+                # Her iki alan da None ise dedupe atlanır — farklı kararlar
+                # aynı (None, None) anahtarıyla yanlışlıkla düşmesin.
+                if anahtar != (None, None) and anahtar in gorulen:
                     continue
                 if not _daire_uygun(k.get("birimAdi", ""), dal):
                     continue
-                gorulen.add(anahtar)
+                if anahtar != (None, None):
+                    gorulen.add(anahtar)
                 kararlar.append(k)
         except Exception as e:
             print(f"[Emsal] Sorgu hatasi ('{sorgu[:60]}'): {e}")

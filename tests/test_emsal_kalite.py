@@ -19,6 +19,15 @@ def test_ceza_dairesi_is_davasinda_elenir():
     assert _daire_uygun("12. Hukuk Dairesi", "is_hukuku") is False  # icra dairesi
 
 
+def test_rakam_substring_cakismasi_elenir():
+    # "3. Hukuk" anahtarı "13. Hukuk Dairesi" içinde eşleşmemeli (\b sınırlı)
+    assert _daire_uygun("13. Hukuk Dairesi", "borclar_hukuku") is False
+    assert _daire_uygun("22. Hukuk Dairesi", "aile_hukuku") is False
+    assert _daire_uygun("12. Hukuk Dairesi", "aile_hukuku") is False
+    # Pozitif kontrol: gerçek daire hâlâ eşleşmeli
+    assert _daire_uygun("3. Hukuk Dairesi", "borclar_hukuku") is True
+
+
 def test_bozuk_tarih_elenir():
     assert _tarih_dogrula("21.09.2006") == "21.09.2006"
     assert _tarih_dogrula("21.09.6006") == "—"
