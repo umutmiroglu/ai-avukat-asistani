@@ -10,7 +10,7 @@ import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
 from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
-from crews.llms import llm_analiz
+from crews.llms import llm_analiz, llm_denetim
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
 
 _RISK_PAT = _re.compile(
@@ -99,7 +99,7 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
             verbose=True,
             allow_delegation=False,
             max_iter=8,
-            llm=llm_analiz,
+            llm=llm_denetim,
             tools=tum_araclar,
         )
 

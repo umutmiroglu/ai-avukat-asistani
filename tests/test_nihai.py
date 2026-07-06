@@ -360,3 +360,13 @@ def test_mcp_adapter_stop_sahipse_cagirilir():
         calistir(ilk_karar="karar", yargi_araclar=None)
 
     mock_adapter.stop.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# Test 13: Anti-Hakim heterojen jüri — farklı model ailesi kullanmalı
+# ---------------------------------------------------------------------------
+
+def test_anti_hakim_farkli_model_kullanir():
+    """Anti-Hakim, Baş Hakim'den FARKLI model ailesinde olmalı (heterojen jüri)."""
+    from crews.llms import llm_analiz, llm_denetim
+    assert llm_denetim.model != llm_analiz.model

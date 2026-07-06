@@ -39,3 +39,20 @@ llm_analiz = LLM(
     model="together_ai/Qwen/Qwen3-235B-A22B-Instruct-2507-tput",
     temperature=0.2,
 )
+
+# Denetim / devil's advocate — FARKLI model ailesi (heterojen jüri).
+# Qwen'in kör noktalarını Qwen göremez; Anti-Hakim'in bağımsız itiraz
+# üretebilmesi için llm_analiz'den farklı bir aileden gelmesi gerekir.
+#
+# 2026-07-06 canlı doğrulama:
+#   ❌ together_ai/deepseek-ai/DeepSeek-V3     — Together kataloğunda YOK
+#      (ServiceUnavailableError; /v1/models listesinde bu id hiç mevcut değil)
+#   ❌ together_ai/deepseek-ai/DeepSeek-V3.1   — serverless DEĞİL
+#      (BadRequestError: "Unable to access non-serverless model
+#      deepseek-ai/DeepSeek-V3.1" — dedicated endpoint gerekiyor)
+#   ✅ together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo — canlı call() BAŞARILI
+#      Meta/Llama ailesi — llm_analiz'in Qwen ailesinden bağımsız; fallback olarak kullanılıyor.
+llm_denetim = LLM(
+    model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    temperature=0.3,
+)
