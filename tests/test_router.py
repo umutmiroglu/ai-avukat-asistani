@@ -5,6 +5,17 @@ from crews.rotalama_alt import RotalamaAltOutput
 from crews.inceleme import IncelemeOutput
 
 
+def test_event_stack_temizle_yigini_bosaltir():
+    """_event_stack_temizle() crewai olay yiginini sifirlamali (StackDepth bagisikligi)."""
+    from crewai.events.event_context import push_event_scope, _event_id_stack
+    import router
+    push_event_scope("e1", "t1")
+    push_event_scope("e2", "t2")
+    assert len(_event_id_stack.get()) >= 2
+    router._event_stack_temizle()
+    assert _event_id_stack.get() == ()
+
+
 def _mock_bas(dal="tuketici"):
     m = MagicMock(spec=RotalamaBasOutput)
     m.dal = dal

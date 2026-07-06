@@ -15,6 +15,25 @@ from crews.inceleme import calistir as inceleme_calistir
 from crews.nihai import calistir as nihai_calistir
 from crews.dilekce import calistir as dilekce_calistir
 
+try:
+    from crewai.events.event_context import restore_event_scope as _cw_restore_scope
+except Exception:  # crewai ic API surumler arasi degisebilir
+    _cw_restore_scope = None
+
+
+def _event_stack_temizle() -> None:
+    """crewai olay yigini (_event_id_stack) surec-global birikir; crew'lar arasi
+    sifirlanmaz. Kapanmamis ('missing ending events') scope'lar 100 limitine
+    carpip StackDepthExceededError atar ve pipeline'i dusurur. Her crew sinirinda
+    yigini sifirla — Gorev 0a'nin dilekce icin sagladigi yapisal bagisikligi tum
+    pipeline'a tasir. best-effort: crewai ic API degisirse sessizce no-op."""
+    if _cw_restore_scope is not None:
+        try:
+            _cw_restore_scope(())
+        except Exception:
+            pass
+
+
 logger = logging.getLogger(__name__)
 
 MAX_RETRY = 2
@@ -48,10 +67,12 @@ class Router:
 
         # 1a. Bas Hakim: ana dal tayini
         _adim("Baş Hakim davayı sınıflandırıyor...")
+        _event_stack_temizle()
         bas = rotalama_bas_calistir(dava_metni)
 
         # 1b. Alt Hakim: alt dal tayini (dalina ozel uzman hakim)
         _adim(f"Hukuk dalı belirlendi: {bas.dal}. Alt hakim göreve çağrılıyor...")
+        _event_stack_temizle()
         alt = rotalama_alt_calistir(dava_metni, dal=bas.dal)
 
         # 2. Kullanici onayi
@@ -100,6 +121,7 @@ class Router:
             inceleme_ozeti = ""
             for deneme in range(MAX_RETRY):
                 _adim(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
+                _event_stack_temizle()
                 ilk_karar = yargilama_calistir(
                     dava_metni, ilk_derece_hakim_isim, kanunlar,
                     dal=secilen_dal,
@@ -107,6 +129,7 @@ class Router:
                     yargi_araclar=_yargi_araclar,
                 )
                 _adim("İnceleme hakimi kararı inceliyor...")
+                _event_stack_temizle()
                 inceleme = inceleme_calistir(ilk_karar, kanunlar, alt_hakim_isim)
                 if inceleme.karar == "ONAYLA":
                     inceleme_ozeti = ""
@@ -121,6 +144,7 @@ class Router:
 
             # 6. Nihai karar
             _adim("Baş Hakim nihai kararı hazırlıyor...")
+            _event_stack_temizle()
             nihai = nihai_calistir(
                 ilk_karar,
                 inceleme_gerekce=inceleme.gerekce if inceleme else "",
@@ -135,6 +159,7 @@ class Router:
 
             # 7. Hukuki Dossier
             _adim("Hukuki dossier oluşturuluyor...")
+            _event_stack_temizle()
             dossier = dilekce_calistir(
                 dava_metni, nihai, yargi_araclar=_yargi_araclar, dal=secilen_dal
             )
