@@ -36,6 +36,8 @@ import WhatsAppSekmesi from "./WhatsAppSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
 import Wordmark from "./components/Wordmark";
+import ErrorBoundary from "./ErrorBoundary";
+import { Ikon } from "./icons";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
 const W = 17;
@@ -411,6 +413,7 @@ function DashboardInner() {
                     {!showOnboard && banner && <ModulBanner key={banner.id} label={banner.label} Icon={banner.Icon ?? aktifObj.Icon} aciklama={banner.aciklama} />}
                     <TourOverlay sekme={aktifSekme} />
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
+                      <ErrorBoundary>
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}
                         {aktifSekme === "sablon"   && <SablonSekmesi />}
                         {aktifSekme === "kontrol"  && <KontrolHub />}
@@ -438,13 +441,14 @@ function DashboardInner() {
                         {aktifSekme === "whatsapp"    && <WhatsAppSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
+                      </ErrorBoundary>
                     </div>
                 </div>
 
                 {/* Footer */}
                 <footer className="app-footer">
-                    <span className="app-footer-disclaimer">
-                        ⚠ Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
+                    <span className="app-footer-disclaimer" style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                        <Ikon name="warn" size={13} /> Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
                     </span>
                     <button className="footer-link-btn" onClick={() => openOnboard(2)}>KVKK Aydınlatma</button>
                     <button className="footer-link-btn" onClick={() => openOnboard(1)}>Hukuki Uyarı</button>
