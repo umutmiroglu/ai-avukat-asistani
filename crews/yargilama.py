@@ -192,16 +192,34 @@ def calistir(
             callback=_bekle,
         )
 
+        davaci_cevap = Task(
+            description=dedent("""\
+                ## Davaci Avukati - Cevaba Cevap (Rebuttal)
+
+                Davali avukatinin savunmasini oku. EN FAZLA 300 KELIME ile
+                yalnizca savunmanin en zayif 2 noktasina odaklan:
+                1. Davalinin hangi iddiasi delillerle celisiyor?
+                2. Davalinin hukuki yorumundaki hata nedir? (madde numarasiyla)
+
+                Yeni arguman ACMA; yalnizca curut. Gerekirse MevzuatAramaAraci kullan.
+            """),
+            expected_output="Turkce, en fazla 300 kelimelik odakli curutme beyani.",
+            agent=tuketici_avukati,
+            context=[davali_arguman],
+            callback=_bekle,
+        )
+
         ilk_karar = Task(
             description=dedent(f"""\
                 ## Ilk Derece Karar
 
-                Her iki tarafin beyanlarini degerlendirerek ilk derece kararini ver.
+                Her iki tarafin beyanlarini degerlendirerek ilk derece kararini ver
+                (davaci avukatinin cevaba-cevap/rebuttal beyani dahil).
                 Eksik hukuki dayanak icin MevzuatAramaAraci veya
                 search_bedesten_unified ile ek arama yap.
 
                 1. Uyusmazlik tespiti
-                2. Davaci argümanlarinin degerlendirmesi (kabul/ret + gerekce)
+                2. Davaci argümanlarinin degerlendirmesi (rebuttal dahil) (kabul/ret + gerekce)
                 3. Davali argümanlarinin degerlendirmesi (kabul/ret + gerekce)
                 4. Hukuki gerekce (kanun maddesi + emsal karar numaralarıyla)
                 5. HUKÜM: Tek cumlelik net karar
@@ -216,12 +234,12 @@ def calistir(
                 5. maddede tek cumlelik hukum acikca yer almali.
             """),
             agent=ilk_derece_hakim,
-            context=[on_degerlendirme, davaci_arguman, davali_arguman],
+            context=[on_degerlendirme, davaci_arguman, davali_arguman, davaci_cevap],
         )
 
         crew = Crew(
             agents=[ilk_derece_hakim, tuketici_avukati, karsi_avukat],
-            tasks=[on_degerlendirme, davaci_arguman, davali_arguman, ilk_karar],
+            tasks=[on_degerlendirme, davaci_arguman, davali_arguman, davaci_cevap, ilk_karar],
             process=Process.sequential,
             verbose=True,
         )

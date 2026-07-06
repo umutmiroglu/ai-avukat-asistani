@@ -341,8 +341,8 @@ class TestRiskTieriCikar:
 
 class TestCrewYapisi:
 
-    def test_dort_task_olusturuluyor(self):
-        """calistir() içinde tam olarak 4 Task oluşturulmalı."""
+    def test_bes_task_olusturuluyor(self):
+        """calistir() içinde tam olarak 5 Task oluşturulmalı (davaci rebuttal turu dahil)."""
         olusturulan_tasklar = []
 
         def _task_spy(**kwargs):
@@ -367,8 +367,73 @@ class TestCrewYapisi:
                 kanunlar=["Test Kanun"],
             )
 
-        assert len(olusturulan_tasklar) == 4, \
-            f"Beklenen 4 task, oluşturulan: {len(olusturulan_tasklar)}"
+        assert len(olusturulan_tasklar) == 5, \
+            f"Beklenen 5 task (rebuttal turu dahil), oluşturulan: {len(olusturulan_tasklar)}"
+
+    def test_rebuttal_turu_var(self):
+        """
+        Davacı avukatın davalı beyanına kısa cevabı (rebuttal) pipeline'da olmalı.
+        5 task bekleniyor: on_degerlendirme, davaci_arguman, davali_arguman,
+        davaci_cevap, ilk_karar (bu sırayla oluşturulur).
+        davaci_cevap task'ının context'inde davali_arguman olmalı, agent'ı ise
+        davacı avukatı (tuketici_avukati) olmalı — davalı avukatı değil.
+        ilk_karar'ın context'inde de davaci_cevap olmalı (çekişme zinciri tamamlanır).
+        """
+        agent_returns = []
+
+        def _agent_spy(**kwargs):
+            m = MagicMock()
+            agent_returns.append(m)
+            return m
+
+        task_records = []  # [(kwargs, return_mock), ...] oluşturulma sırasıyla
+
+        def _task_spy(**kwargs):
+            m = MagicMock()
+            task_records.append((kwargs, m))
+            return m
+
+        mock_crew = MagicMock()
+        mock_crew.kickoff.return_value = _mock_crew_donusu()
+
+        with patch("crews.yargilama.Agent", side_effect=_agent_spy), \
+             patch("crews.yargilama.Task", side_effect=_task_spy), \
+             patch("crews.yargilama.Crew", return_value=mock_crew), \
+             patch("crews.yargilama.llm_analiz", MagicMock()), \
+             patch("crews.yargilama.MevzuatAramaAraci", MagicMock()), \
+             patch("crews.yargilama.sanitize_mcp_tools", return_value=[]), \
+             patch("crews.yargilama._yargi_mcp_baglanti", return_value=(None, [])):
+            from crews.yargilama import calistir
+            calistir(
+                dava_metni="Test davası.",
+                ilk_derece_hakim_isim="Hakim",
+                kanunlar=["Test Kanun"],
+            )
+
+        assert len(task_records) == 5, \
+            f"Beklenen 5 task (rebuttal turu dahil), oluşturulan: {len(task_records)}"
+        assert len(agent_returns) == 3, \
+            f"Beklenen 3 agent (hakim + 2 avukat), oluşturulan: {len(agent_returns)}"
+
+        # Agent oluşturulma sırası: ilk_derece_hakim(0), tuketici_avukati/davaci(1), karsi_avukat/davali(2)
+        davaci_avukati_mock = agent_returns[1]
+
+        # Task oluşturulma sırası: on_degerlendirme(0), davaci_arguman(1),
+        # davali_arguman(2), davaci_cevap(3), ilk_karar(4)
+        _, davali_arguman_mock = task_records[2]
+        davaci_cevap_kwargs, davaci_cevap_mock = task_records[3]
+        ilk_karar_kwargs, _ = task_records[4]
+
+        assert davaci_cevap_kwargs.get("agent") is davaci_avukati_mock, \
+            "davaci_cevap task'ının agent'ı davacı (tuketici) avukatı olmalı, davalı avukatı değil"
+
+        davaci_cevap_context = davaci_cevap_kwargs.get("context", [])
+        assert davali_arguman_mock in davaci_cevap_context, \
+            "davaci_cevap task'ının context'i davali_arguman'ı içermeli"
+
+        ilk_karar_context = ilk_karar_kwargs.get("context", [])
+        assert davaci_cevap_mock in ilk_karar_context, \
+            "ilk_karar task'ının context'i davaci_cevap'ı içermeli (çekişme zinciri tamamlanmalı)"
 
     def test_uc_agent_olusturuluyor(self):
         """calistir() içinde tam olarak 3 Agent oluşturulmalı (hakim + 2 avukat)."""
