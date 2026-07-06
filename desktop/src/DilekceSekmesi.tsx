@@ -14,6 +14,7 @@ import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -577,7 +578,7 @@ export default function DilekceSekmesi() {
                             color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer",
                         }}
                     >
-                        {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
+                        {kopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="liste" size={13} /> Kopyala</>}
                     </button>
                     <button
                         onClick={() => setEditMod(m => !m)}
@@ -591,7 +592,7 @@ export default function DilekceSekmesi() {
                             fontSize: "0.75rem", cursor: "pointer",
                         }}
                     >
-                        {editMod ? "👁 Önizle" : "✏ Düzenle"}
+                        {editMod ? <><Ikon name="goz" size={13} /> Önizle</> : <><Ikon name="kalem" size={13} /> Düzenle</>}
                     </button>
 
                     {/* C23: Modüler ajan butonları */}
@@ -609,7 +610,7 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "anti-hakim" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "anti-hakim" ? "⏳" : "🔥"} Anti-Hakim
+                        {modularYukleniyor && modularAktif === "anti-hakim" ? <Ikon name="saat" size={13} /> : <Ikon name="warn" size={13} />} Anti-Hakim
                     </button>
                     <button
                         onClick={() => modularCalistir("hmk")}
@@ -625,7 +626,7 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "hmk" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "hmk" ? "⏳" : "⚖"} HMK
+                        {modularYukleniyor && modularAktif === "hmk" ? <Ikon name="saat" size={13} /> : <Ikon name="terazi" size={13} />} HMK
                     </button>
                     <button
                         onClick={() => modularCalistir("politika")}
@@ -641,7 +642,7 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "politika" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "politika" ? "⏳" : "🏛"} Politika
+                        {modularYukleniyor && modularAktif === "politika" ? <Ikon name="saat" size={13} /> : <Ikon name="bilgi" size={13} />} Politika
                     </button>
                     <button
                         onClick={() => modularCalistir("uslup")}
@@ -657,7 +658,7 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "uslup" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "uslup" ? "⏳" : "🎭"} Üslup
+                        {modularYukleniyor && modularAktif === "uslup" ? <Ikon name="saat" size={13} /> : <Ikon name="kalem" size={13} />} Üslup
                     </button>
                 </div>
             </div>
@@ -789,7 +790,7 @@ export default function DilekceSekmesi() {
                     <div style={{ padding: "0.5rem 0" }}>
                         {hmkSonuc.unsurlar.map((u, idx) => {
                             const renk = u.durum === "YEŞİL" ? "var(--success)" : u.durum === "SARI" ? "var(--warn)" : "var(--error-text)";
-                            const sembol = u.durum === "YEŞİL" ? "✓" : u.durum === "SARI" ? "⚠" : "✕";
+                            const sembol = u.durum === "YEŞİL" ? <Ikon name="check" size={14} /> : u.durum === "SARI" ? <Ikon name="warn" size={14} /> : <Ikon name="x" size={14} />;
                             return (
                                 <div key={idx} style={{
                                     display: "flex", alignItems: "flex-start", gap: "0.6rem",
@@ -856,7 +857,7 @@ export default function DilekceSekmesi() {
                                     background: !s.uyum ? (s.onem === "kritik" ? "var(--error-bg)" : "var(--warn-bg)") : "transparent",
                                 }}>
                                     <span style={{ fontSize: "0.85rem", flexShrink: 0, color: s.uyum ? "var(--success)" : (s.onem === "kritik" ? "var(--error-text)" : "var(--warn)") }}>
-                                        {s.uyum ? "✓" : "✕"}
+                                        {s.uyum ? <Ikon name="check" size={14} /> : <Ikon name="x" size={14} />}
                                     </span>
                                     <div style={{ flex: 1 }}>
                                         <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>{s.baslik}</p>
@@ -986,7 +987,7 @@ export default function DilekceSekmesi() {
                 borderTop: "1px solid var(--border)",
                 paddingTop: "0.75rem",
             }}>
-                ⚠ Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
+                <Ikon name="warn" size={12} /> Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
             </p>
         </div>
         <ToastContainer />

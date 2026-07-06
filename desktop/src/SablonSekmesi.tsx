@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
+import { Ikon } from "./icons";
 
 // ── Şablon tanımları ───────────────────────────────────────────────────────────
 
@@ -14,7 +15,7 @@ interface Sablon { tur: string; baslik: string; aciklama: string; ikon: string; 
 
 const SABLONLAR: Sablon[] = [
     {
-        tur: "ihtarname", baslik: "İhtarname", ikon: "📨",
+        tur: "ihtarname", baslik: "İhtarname", ikon: "mektup",
         aciklama: "Borç, sözleşme ihlali veya herhangi bir konuda noter kanalıyla ihtar",
         alanlar: [
             { key: "gonderici",   label: "Gönderen Taraf",      zorunlu: true,  placeholder: "Ad Soyad / Şirket Adı" },
@@ -26,7 +27,7 @@ const SABLONLAR: Sablon[] = [
         ],
     },
     {
-        tur: "kira_sozlesmesi", baslik: "Kira Sözleşmesi", ikon: "🏠",
+        tur: "kira_sozlesmesi", baslik: "Kira Sözleşmesi", ikon: "ev",
         aciklama: "TBK m.299 vd. uyumlu konut veya iş yeri kira sözleşmesi",
         alanlar: [
             { key: "kiraci",      label: "Kiracı",              zorunlu: true,  placeholder: "Ad Soyad / Şirket" },
@@ -40,7 +41,7 @@ const SABLONLAR: Sablon[] = [
         ],
     },
     {
-        tur: "hizmet_sozlesmesi", baslik: "Hizmet Sözleşmesi", ikon: "🤝",
+        tur: "hizmet_sozlesmesi", baslik: "Hizmet Sözleşmesi", ikon: "elsikisma",
         aciklama: "Serbest meslek / danışmanlık / proje bazlı hizmet sözleşmesi",
         alanlar: [
             { key: "hizmet_alan", label: "Hizmet Alan Taraf",   zorunlu: true,  placeholder: "Ad Soyad / Şirket" },
@@ -53,7 +54,7 @@ const SABLONLAR: Sablon[] = [
         ],
     },
     {
-        tur: "gizlilik_sozlesmesi", baslik: "Gizlilik (NDA)", ikon: "🔒",
+        tur: "gizlilik_sozlesmesi", baslik: "Gizlilik (NDA)", ikon: "kilit",
         aciklama: "Karşılıklı veya tek taraflı gizlilik sözleşmesi",
         alanlar: [
             { key: "taraf1",      label: "1. Taraf",            zorunlu: true,  placeholder: "Ad Soyad / Şirket" },
@@ -65,7 +66,7 @@ const SABLONLAR: Sablon[] = [
         ],
     },
     {
-        tur: "is_sozlesmesi", baslik: "İş Sözleşmesi", ikon: "💼",
+        tur: "is_sozlesmesi", baslik: "İş Sözleşmesi", ikon: "canta",
         aciklama: "4857 sayılı İş Kanunu uyumlu belirsiz veya belirli süreli iş sözleşmesi",
         alanlar: [
             { key: "isci",        label: "İşçi",                zorunlu: true,  placeholder: "Ad Soyad, TC No" },
@@ -78,7 +79,7 @@ const SABLONLAR: Sablon[] = [
         ],
     },
     {
-        tur: "tazminat_dilekce", baslik: "Tazminat Dilekçesi", ikon: "⚖",
+        tur: "tazminat_dilekce", baslik: "Tazminat Dilekçesi", ikon: "terazi",
         aciklama: "Maddi/manevi tazminat talebiyle mahkemeye sunulacak dilekçe taslağı",
         alanlar: [
             { key: "davaci",      label: "Davacı",              zorunlu: true,  placeholder: "Ad Soyad, adres" },
@@ -90,7 +91,7 @@ const SABLONLAR: Sablon[] = [
         ],
     },
     {
-        tur: "genel_dilekce", baslik: "Genel Dilekçe", ikon: "📄",
+        tur: "genel_dilekce", baslik: "Genel Dilekçe", ikon: "belge",
         aciklama: "Herhangi bir makama / kuruma sunulacak serbest biçimli dilekçe",
         alanlar: [
             { key: "hitap",       label: "Hitap",               zorunlu: true,  placeholder: "Sayın Valiliğe / Müdürlüğe…" },
@@ -207,7 +208,7 @@ export default function SablonSekmesi() {
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border-gold)"; (e.currentTarget as HTMLElement).style.background = "var(--gold-glow)"; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; (e.currentTarget as HTMLElement).style.background = "var(--surface)"; }}
                         >
-                            <div style={{ fontSize: "1.6rem", marginBottom: "0.5rem" }}>{s.ikon}</div>
+                            <div style={{ marginBottom: "0.5rem", color: "var(--gold)" }}><Ikon name={s.ikon} size={26} /></div>
                             <p style={{ fontSize: "0.9rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.3rem" }}>{s.baslik}</p>
                             <p style={{ fontSize: "0.75rem", color: "var(--muted)", lineHeight: 1.45 }}>{s.aciklama}</p>
                         </div>
@@ -230,7 +231,7 @@ export default function SablonSekmesi() {
                     >
                         ←
                     </button>
-                    <span style={{ fontSize: "1.3rem" }}>{aktifSablon.ikon}</span>
+                    <span style={{ color: "var(--gold)", display: "inline-flex" }}><Ikon name={aktifSablon.ikon} size={21} /></span>
                     <h2 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--gold)", fontFamily: "Georgia, serif" }}>
                         {aktifSablon.baslik}
                     </h2>
@@ -265,7 +266,7 @@ export default function SablonSekmesi() {
                         opacity: uretiliyor ? 0.7 : 1, fontFamily: "Georgia, serif",
                     }}
                 >
-                    {uretiliyor ? "Üretiliyor… (30–60 sn)" : `${aktifSablon.ikon} Belge Oluştur`}
+                    {uretiliyor ? "Üretiliyor… (30–60 sn)" : <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}><Ikon name={aktifSablon.ikon} size={15} /> Belge Oluştur</span>}
                 </button>
             </div>
         );
@@ -283,18 +284,18 @@ export default function SablonSekmesi() {
                 >
                     ←
                 </button>
-                <span style={{ fontSize: "1.1rem" }}>{aktifSablon.ikon}</span>
+                <span style={{ color: "var(--gold)", display: "inline-flex" }}><Ikon name={aktifSablon.ikon} size={18} /></span>
                 <span style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text)", fontFamily: "Georgia, serif", flex: 1 }}>
                     {aktifSablon.baslik}
                 </span>
-                <button onClick={kopyala} style={{ padding: "0.3rem 0.7rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}>
-                    {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
+                <button onClick={kopyala} style={{ padding: "0.3rem 0.7rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                    {kopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="liste" size={13} /> Kopyala</>}
                 </button>
                 <button
                     onClick={() => { setEditMod(m => !m); if (!editMod) setDuzenleme(sonuc); }}
-                    style={{ padding: "0.3rem 0.7rem", background: editMod ? "var(--gold-glow)" : "transparent", border: `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`, borderRadius: "4px", color: editMod ? "var(--gold)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer" }}
+                    style={{ padding: "0.3rem 0.7rem", background: editMod ? "var(--gold-glow)" : "transparent", border: `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`, borderRadius: "4px", color: editMod ? "var(--gold)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
                 >
-                    {editMod ? "👁 Önizle" : "✏ Düzenle"}
+                    {editMod ? <><Ikon name="goz" size={13} /> Önizle</> : <><Ikon name="kalem" size={13} /> Düzenle</>}
                 </button>
                 <button
                     onClick={() => { setSonuc(null); setEditMod(false); }}
@@ -334,7 +335,7 @@ export default function SablonSekmesi() {
                 borderTop: "1px solid var(--border)",
                 paddingTop: "0.6rem",
             }}>
-                ⚠ Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
+                <Ikon name="warn" size={13} /> Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
             </p>
         </div>
     );

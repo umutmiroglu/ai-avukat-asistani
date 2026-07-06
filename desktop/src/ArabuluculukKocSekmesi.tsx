@@ -11,6 +11,7 @@ import React, { useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -221,10 +222,10 @@ export default function ArabuluculukKocSekmesi() {
     // UI
     // ---------------------------------------------------------------------------
 
-    const SEKME_LISTESI = [
-        { id: "hazirlik" as const, label: "📊 Hazırlık" },
-        { id: "simulasyon" as const, label: "🤝 Simülasyon" },
-        { id: "rapor" as const, label: "📋 Strateji Raporu" },
+    const SEKME_LISTESI: Array<{ id: "hazirlik" | "simulasyon" | "rapor"; label: string; node: React.ReactNode }> = [
+        { id: "hazirlik",   label: "Hazırlık",        node: <><Ikon name="grafik"  size={14} /> Hazırlık</>       },
+        { id: "simulasyon", label: "Simülasyon",       node: <><Ikon name="kisiler" size={14} /> Simülasyon</>     },
+        { id: "rapor",      label: "Strateji Raporu",  node: <><Ikon name="liste"   size={14} /> Strateji Raporu</> },
     ];
 
     const tabStyle = (id: string) => ({
@@ -253,7 +254,7 @@ export default function ArabuluculukKocSekmesi() {
         <div style={{ padding: "1.5rem", maxWidth: 820, margin: "0 auto" }}>
             {/* Başlık */}
             <h2 style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.2rem" }}>
-                🤝 Arabuluculuk Koç Modu
+                <Ikon name="kisiler" size={16} /> Arabuluculuk Koç Modu
             </h2>
             <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "1.25rem" }}>
                 BATNA/ZOPA hesapla, müzakere stratejisi al, karşı taraf tepkisini simüle et.
@@ -262,7 +263,7 @@ export default function ArabuluculukKocSekmesi() {
             {/* Sekmeler */}
             <div style={{ display: "flex", gap: "0.4rem", marginBottom: "1.5rem", borderBottom: "1px solid var(--border-silver)", paddingBottom: "0.75rem" }}>
                 {SEKME_LISTESI.map(s => (
-                    <button key={s.id} onClick={() => { setSekme(s.id); goster(s.label.replace(/^[^\w]*/, ""), ARB_KOC_ACIKLAMALAR[s.id]); }} style={tabStyle(s.id)}>{s.label}</button>
+                    <button key={s.id} onClick={() => { setSekme(s.id); goster(s.label, ARB_KOC_ACIKLAMALAR[s.id]); }} style={tabStyle(s.id)}>{s.node}</button>
                 ))}
             </div>
 
@@ -331,7 +332,7 @@ export default function ArabuluculukKocSekmesi() {
                                     fontWeight: 600, fontSize: "0.9rem", cursor: "pointer",
                                 }}
                             >
-                                {analizYukleniyor ? "⏳ Hesaplanıyor..." : "📊 BATNA/ZOPA Hesapla"}
+                                {analizYukleniyor ? <><Ikon name="saat" size={14} /> Hesaplanıyor...</> : <><Ikon name="grafik" size={14} /> BATNA/ZOPA Hesapla</>}
                             </button>
                         </div>
                     ) : (
@@ -355,7 +356,7 @@ export default function ArabuluculukKocSekmesi() {
                                 {analiz.batna?.risk_faktörleri?.length > 0 && (
                                     <div>
                                         {analiz.batna.risk_faktörleri.map((r, i) => (
-                                            <div key={i} style={{ fontSize: "0.8rem", color: "var(--text-muted)", paddingLeft: "0.5rem", borderLeft: "2px solid var(--border-gold)", marginBottom: "0.2rem" }}>⚠ {r}</div>
+                                            <div key={i} style={{ fontSize: "0.8rem", color: "var(--text-muted)", paddingLeft: "0.5rem", borderLeft: "2px solid var(--border-gold)", marginBottom: "0.2rem" }}><Ikon name="warn" size={12} /> {r}</div>
                                         ))}
                                     </div>
                                 )}
@@ -378,13 +379,15 @@ export default function ArabuluculukKocSekmesi() {
                                     </div>
                                 </div>
                                 <div style={{ fontSize: "0.83rem", color: analiz.zopa?.ortusme_var ? "var(--green,var(--success))" : "var(--red,var(--error-text))", fontWeight: 600 }}>
-                                    {analiz.zopa?.ortusme_var ? `✅ Anlaşma mümkün: ${analiz.zopa.ortusme_araligi}` : "❌ Anlaşma alanı örtüşmüyor — müzakere güç olacak"}
+                                    {analiz.zopa?.ortusme_var
+                                        ? <><Ikon name="check" size={13} /> Anlaşma mümkün: {analiz.zopa.ortusme_araligi}</>
+                                        : <><Ikon name="x" size={13} /> Anlaşma alanı örtüşmüyor — müzakere güç olacak</>}
                                 </div>
                             </div>
 
                             {/* İlk Teklif */}
                             <div style={{ background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
-                                <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.4rem" }}>💡 ÖNERİLEN İLK TEKLİF</div>
+                                <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.4rem" }}><Ikon name="bilgi" size={13} /> ÖNERİLEN İLK TEKLİF</div>
                                 <div style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--gold)", marginBottom: "0.3rem" }}>
                                     {tl(analiz.ilk_teklif?.miktar || 0)}
                                 </div>
@@ -396,7 +399,7 @@ export default function ArabuluculukKocSekmesi() {
 
                             <button onClick={() => { setSekme("simulasyon"); setTeklifMiktar(String(analiz.ilk_teklif?.miktar || "")); }}
                                 style={{ padding: "0.55rem 1.25rem", borderRadius: 8, border: "none", background: "var(--blue)", color: "#fff", fontWeight: 600, fontSize: "0.88rem", cursor: "pointer" }}>
-                                🤝 Simülasyona Geç →
+                                <Ikon name="kisiler" size={14} /> Simülasyona Geç <Ikon name="ok" size={14} />
                             </button>
                         </div>
                     )}
@@ -439,8 +442,8 @@ export default function ArabuluculukKocSekmesi() {
                                                     <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Tur {i + 1} — Teklifiniz: </span>
                                                     <span style={{ fontWeight: 600, color: "var(--text)" }}>{tl(tur.teklif)}</span>
                                                 </div>
-                                                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: tepkiRengi(tur.simule.tepki), background: "var(--bg-2)", padding: "0.2rem 0.6rem", borderRadius: 6 }}>
-                                                    {tur.simule.tepki === "kabul" ? "✅ KABUL" : tur.simule.tepki === "ret" ? "❌ RET" : `↩ KT: ${tl(tur.simule.karsi_teklif_miktar)}`}
+                                                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: tepkiRengi(tur.simule.tepki), background: "var(--bg-2)", padding: "0.2rem 0.6rem", borderRadius: 6, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                                                    {tur.simule.tepki === "kabul" ? <><Ikon name="check" size={13} /> KABUL</> : tur.simule.tepki === "ret" ? <><Ikon name="x" size={13} /> RET</> : <><Ikon name="ok" size={13} /> KT: {tl(tur.simule.karsi_teklif_miktar)}</>}
                                                 </span>
                                             </div>
                                             <div style={{ fontSize: "0.83rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>{tur.simule.gerekce}</div>
@@ -452,7 +455,7 @@ export default function ArabuluculukKocSekmesi() {
                                             </div>
                                             {tur.simule.sonraki_hamle_tavsiyesi && (
                                                 <div style={{ marginTop: "0.5rem", background: "var(--gold-glow)", borderRadius: 6, padding: "0.45rem 0.65rem", fontSize: "0.8rem", color: "var(--gold)" }}>
-                                                    💡 {tur.simule.sonraki_hamle_tavsiyesi}
+                                                    <Ikon name="bilgi" size={13} /> {tur.simule.sonraki_hamle_tavsiyesi}
                                                 </div>
                                             )}
                                         </div>
@@ -481,7 +484,7 @@ export default function ArabuluculukKocSekmesi() {
                                             fontWeight: 600, fontSize: "0.88rem", cursor: "pointer", whiteSpace: "nowrap",
                                         }}
                                     >
-                                        {simYukleniyor ? "⏳..." : "🤝 Simüle Et"}
+                                        {simYukleniyor ? <><Ikon name="saat" size={13} />...</> : <><Ikon name="kisiler" size={14} /> Simüle Et</>}
                                     </button>
                                 </div>
                             </div>
@@ -508,7 +511,7 @@ export default function ArabuluculukKocSekmesi() {
                             {/* Taktikler */}
                             {analiz.taktikler?.length > 0 && (
                                 <div style={{ background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
-                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.5rem" }}>💡 MÜZAKEREDEKİ TAKTİKLER</div>
+                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.5rem" }}><Ikon name="bilgi" size={13} /> MÜZAKEREDEKİ TAKTİKLER</div>
                                     {analiz.taktikler.map((t, i) => (
                                         <div key={i} style={{ fontSize: "0.84rem", color: "var(--text)", marginBottom: "0.35rem", paddingLeft: "0.6rem", borderLeft: "2px solid var(--border-gold)" }}>
                                             {t}
@@ -520,7 +523,7 @@ export default function ArabuluculukKocSekmesi() {
                             {/* Karşı taraf analizi */}
                             {analiz.karsi_taraf_analizi && (
                                 <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "0.75rem" }}>
-                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.5rem" }}>⚔️ KARŞI TARAF ANALİZİ</div>
+                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.5rem" }}><Ikon name="bilgi" size={13} /> KARŞI TARAF ANALİZİ</div>
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" }}>
                                         <div style={{ fontSize: "0.82rem" }}>
                                             <span style={{ color: "var(--text-muted)" }}>BATNA tahmini: </span>
@@ -553,8 +556,8 @@ export default function ArabuluculukKocSekmesi() {
                                     {turGecmisi.map((tur, i) => (
                                         <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", padding: "0.3rem 0", borderBottom: i < turGecmisi.length - 1 ? "1px solid var(--border-silver)" : "none" }}>
                                             <span style={{ color: "var(--text-muted)" }}>Tur {i + 1}: {tl(tur.teklif)}</span>
-                                            <span style={{ color: tepkiRengi(tur.simule.tepki), fontWeight: 600 }}>
-                                                {tur.simule.tepki === "kabul" ? "✅ Kabul" : tur.simule.tepki === "ret" ? "❌ Ret" : `↩ KT: ${tl(tur.simule.karsi_teklif_miktar)}`}
+                                            <span style={{ color: tepkiRengi(tur.simule.tepki), fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                                {tur.simule.tepki === "kabul" ? <><Ikon name="check" size={13} /> Kabul</> : tur.simule.tepki === "ret" ? <><Ikon name="x" size={13} /> Ret</> : <><Ikon name="ok" size={13} /> KT: {tl(tur.simule.karsi_teklif_miktar)}</>}
                                             </span>
                                         </div>
                                     ))}
@@ -564,7 +567,7 @@ export default function ArabuluculukKocSekmesi() {
                             {/* Uyarı */}
                             {analiz.uyari && (
                                 <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: 8, padding: "0.75rem 1rem", fontSize: "0.84rem", color: "var(--red,var(--error-text))" }}>
-                                    ⚠️ {analiz.uyari}
+                                    <Ikon name="warn" size={13} /> {analiz.uyari}
                                 </div>
                             )}
                         </div>

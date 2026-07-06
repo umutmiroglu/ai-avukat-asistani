@@ -3,6 +3,7 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 import BelgeSohbetPanel from "./BelgeSohbetPanel";
 import RiskTablosu from "./RiskTablosu";
 import ZamanCizelgesi from "./ZamanCizelgesi";
@@ -318,7 +319,7 @@ export default function DavaKasasiSekmesi() {
             {/* Boş ekran */}
             {!yukleniyor && davalar.length === 0 && (
                 <div style={{ textAlign: "center", padding: "4rem 0" }}>
-                    <div style={{ fontSize: "2.5rem", marginBottom: "0.75rem" }}>📂</div>
+                    <div style={{ marginBottom: "0.75rem" }}><Ikon name="klasor" size={40} /></div>
                     <p style={{ fontSize: "0.95rem", color: "var(--gold)", fontWeight: 600, marginBottom: "0.4rem" }}>Henüz dava dosyası yok</p>
                     <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                         "Yeni Dava Dosyası" ile bir dava oluşturun ve ilgili PDF belgelerini yükleyin.
@@ -374,7 +375,7 @@ export default function DavaKasasiSekmesi() {
                                         fontSize: "0.72rem", cursor: "pointer",
                                     }}
                                 >
-                                    📅 Kronoloji
+                                    <Ikon name="takvim" size={13} /> Kronoloji
                                 </button>
                                 <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
                                     {aktifDava?.id === dava.id ? "▲" : "▼"}
@@ -460,7 +461,7 @@ export default function DavaKasasiSekmesi() {
                                         <p style={{ fontSize: "0.82rem", color: "var(--gold)" }}>Yükleniyor…</p>
                                     ) : (
                                         <>
-                                            <p style={{ fontSize: "1.2rem", marginBottom: "0.3rem" }}>📄</p>
+                                            <p style={{ marginBottom: "0.3rem" }}><Ikon name="belge" size={24} /></p>
                                             <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                                                 PDF sürükle & bırak veya <span style={{ color: "var(--gold)", cursor: "pointer" }}>dosya seç</span>
                                             </p>
@@ -487,7 +488,7 @@ export default function DavaKasasiSekmesi() {
                                             >
                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                     <p style={{ fontSize: "0.82rem", color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                                        📄 {b.dosya_adi}
+                                                        <Ikon name="belge" size={13} /> {b.dosya_adi}
                                                     </p>
                                                     <p style={{ fontSize: "0.7rem", color: "var(--muted)", marginTop: "0.15rem" }}>
                                                         {boyutFormat(b.dosya_boyutu)} · {tarihFormat(b.yuklenme_tarihi)}
@@ -510,7 +511,7 @@ export default function DavaKasasiSekmesi() {
                                                                     fontSize: "0.72rem", cursor: "pointer",
                                                                 }}
                                                             >
-                                                                {aktifSohbet === b.id ? "✕ Kapat" : "💬 Soru Sor"}
+                                                                {aktifSohbet === b.id ? <><Ikon name="x" size={13} /> Kapat</> : <><Ikon name="sohbet" size={13} /> Soru Sor</>}
                                                             </button>
                                                         );
                                                         return (
@@ -525,7 +526,7 @@ export default function DavaKasasiSekmesi() {
                                                                     fontSize: "0.72rem", cursor: "pointer",
                                                                 }}
                                                             >
-                                                                {durum === "hata" ? "⚠ Tekrar Dene" : "İndeksle"}
+                                                                {durum === "hata" ? <><Ikon name="warn" size={12} /> Tekrar Dene</> : "İndeksle"}
                                                             </button>
                                                         );
                                                     })()}
@@ -552,7 +553,7 @@ export default function DavaKasasiSekmesi() {
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
-                                                        {karsilastirmaSecim === b.id ? "✕ Seçildi" : karsilastirmaSecim ? "⚖ Bununla" : "⚖"}
+                                                        {karsilastirmaSecim === b.id ? <><Ikon name="x" size={13} /> Seçildi</> : karsilastirmaSecim ? <><Ikon name="terazi" size={13} /> Bununla</> : <Ikon name="terazi" size={13} />}
                                                     </button>
 
                                                     {/* B12: Analiz Et */}
@@ -567,7 +568,7 @@ export default function DavaKasasiSekmesi() {
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
-                                                        {aktifAnaliz === b.id ? "✕ Analiz" : "📊 Analiz"}
+                                                        {aktifAnaliz === b.id ? <><Ikon name="x" size={13} /> Analiz</> : <><Ikon name="grafik" size={13} /> Analiz</>}
                                                     </button>
 
                                                     {/* B15: Karşı Taraf */}
@@ -582,7 +583,7 @@ export default function DavaKasasiSekmesi() {
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
-                                                        {aktifKarsiTaraf === b.id ? "✕ Karşı" : "⚔ Karşı"}
+                                                        {aktifKarsiTaraf === b.id ? <><Ikon name="x" size={13} /> Karşı</> : <><Ikon name="bilgi" size={13} /> Karşı</>}
                                                     </button>
 
                                                     {/* C20: Sözleşme Analizi */}
@@ -597,7 +598,7 @@ export default function DavaKasasiSekmesi() {
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
-                                                        {aktifSozlesme === b.id ? "✕ Sözleşme" : "📋 Sözleşme"}
+                                                        {aktifSozlesme === b.id ? <><Ikon name="x" size={13} /> Sözleşme</> : <><Ikon name="liste" size={13} /> Sözleşme</>}
                                                     </button>
 
                                                     {/* C24: Tanık Sorgulama */}
@@ -612,7 +613,7 @@ export default function DavaKasasiSekmesi() {
                                                             fontSize: "0.72rem", cursor: "pointer",
                                                         }}
                                                     >
-                                                        {aktifSorgulama === b.id ? "✕ Sorgu" : "🎯 Sorgu"}
+                                                        {aktifSorgulama === b.id ? <><Ikon name="x" size={13} /> Sorgu</> : <><Ikon name="hedef" size={13} /> Sorgu</>}
                                                     </button>
 
                                                     <button

@@ -4,6 +4,7 @@ import {
     Gavel, Folder, Calendar, Pencil, Trash2, Download, Upload, Send,
     Plus, Info, Clock, Link2, Copy, MessageSquare, ShieldCheck,
     TrendingUp, BookOpen, Bell, Filter, Eye, Save, RefreshCw,
+    Dna, Hourglass, Mail, Home, Handshake, Lock, Briefcase,
     type LucideIcon,
 } from "lucide-react";
 
@@ -21,6 +22,8 @@ const HARITA: Record<string, LucideIcon> = {
     ekle: Plus, bilgi: Info, saat: Clock, baglanti: Link2, kopyala: Copy,
     sohbet: MessageSquare, kalkan: ShieldCheck, kitap: BookOpen,
     zil: Bell, filtre: Filter, goz: Eye, kaydet: Save, yenile: RefreshCw,
+    dna: Dna, bekle: Hourglass, mektup: Mail, ev: Home,
+    elsikisma: Handshake, kilit: Lock, canta: Briefcase,
 };
 
 const SEMANTIK_RENK: Record<string, string> = {
