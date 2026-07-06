@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { TUR_ADIMLARI } from "./tour-config";
+import { Ikon } from "./icons";
 
 interface SpotRect { top: number; left: number; width: number; height: number; }
 interface Props     { sekme: string; }
@@ -143,7 +144,7 @@ export default function TourOverlay({ sekme }: Props) {
                                 cursor:       "pointer",
                             }}
                         >
-                            {aktifAdim < adimlar.length - 1 ? "İleri →" : "Tamamla ✓"}
+                            {aktifAdim < adimlar.length - 1 ? "İleri →" : <>Tamamla <Ikon name="check" size={13} /></>}
                         </button>
                         <span
                             onClick={kapat}

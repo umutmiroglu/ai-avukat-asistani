@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { Ikon } from "./icons";
 import {
     ReactFlow,
     Background,
@@ -486,7 +487,10 @@ export default function ComputableLawSekmesi() {
                             alignSelf: "flex-start",
                         }}
                     >
-                        {yukleniyor ? "⏳ Ağaç oluşturuluyor..." : "⚙ Karar Ağacı Oluştur"}
+                        {yukleniyor
+                            ? <><Ikon name="bekle" size={14} /> Ağaç oluşturuluyor...</>
+                            : <><Ikon name="filtre" size={14} /> Karar Ağacı Oluştur</>
+                        }
                     </button>
 
                     {yukleniyor && (
@@ -693,8 +697,12 @@ export default function ComputableLawSekmesi() {
                                                 fontWeight: 700,
                                                 color: adim.cevap === "evet" ? "var(--success)" : "var(--error-text)",
                                                 minWidth: 48,
+                                                display: "inline-flex", alignItems: "center", gap: "0.25rem",
                                             }}>
-                                                {adim.cevap === "evet" ? "✓ Evet" : "✗ Hayır"}
+                                                {adim.cevap === "evet"
+                                                    ? <><Ikon name="check" size={13} /> Evet</>
+                                                    : <><Ikon name="x" size={13} /> Hayır</>
+                                                }
                                             </span>
                                         </div>
                                     ))}
@@ -724,17 +732,19 @@ export default function ComputableLawSekmesi() {
                                             onClick={() => cevapVer(evalSonuc.mevcut_dugum!.id, "evet")}
                                             style={{ padding: "0.6rem 1.4rem", background: "var(--success-border)",
                                                      border: "1px solid var(--success)", borderRadius: 8,
-                                                     color: "var(--success)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
+                                                     color: "var(--success)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem",
+                                                     display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                                         >
-                                            ✓ Evet
+                                            <Ikon name="check" size={15} /> Evet
                                         </button>
                                         <button
                                             onClick={() => cevapVer(evalSonuc.mevcut_dugum!.id, "hayir")}
                                             style={{ padding: "0.6rem 1.4rem", background: "var(--error-bg)",
                                                      border: "1px solid var(--error-text)", borderRadius: 8,
-                                                     color: "var(--error-text)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
+                                                     color: "var(--error-text)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem",
+                                                     display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                                         >
-                                            ✗ Hayır
+                                            <Ikon name="x" size={15} /> Hayır
                                         </button>
                                         {Object.keys(cevaplar).length > 0 && (
                                             <button

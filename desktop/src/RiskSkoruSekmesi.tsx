@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -249,14 +250,14 @@ export default function RiskSkoruSekmesi() {
                                 </span>
                                 <button
                                     onClick={e => { e.stopPropagation(); setDosya(null); setDosyaAdi(""); if (fileRef.current) fileRef.current.value = ""; }}
-                                    style={{ marginLeft: "0.75rem", background: "none", border: "none", color: "var(--silver)", cursor: "pointer", fontSize: "1.1rem" }}
+                                    style={{ marginLeft: "0.75rem", background: "none", border: "none", color: "var(--silver)", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                                 >
-                                    ✕
+                                    <Ikon name="x" size={15} />
                                 </button>
                             </div>
                         ) : (
                             <>
-                                <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>📄</div>
+                                <div style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "center", color: "var(--silver)" }}><Ikon name="belge" size={32} /></div>
                                 <div style={{ color: "var(--text)", marginBottom: "0.25rem" }}>
                                     PDF veya DOCX sürükle bırak
                                 </div>
@@ -542,9 +543,9 @@ export default function RiskSkoruSekmesi() {
                             </strong>
                             <button
                                 onClick={() => { setDuzeltMadde(null); setDuzeltSonuc(""); }}
-                                style={{ background: "none", border: "none", color: "var(--silver)", cursor: "pointer", fontSize: "1.2rem" }}
+                                style={{ background: "none", border: "none", color: "var(--silver)", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                             >
-                                ✕
+                                <Ikon name="x" size={16} />
                             </button>
                         </div>
 

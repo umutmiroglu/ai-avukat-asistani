@@ -5,6 +5,7 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface SozlesmeRisk {
     madde_no: string;
@@ -100,7 +101,7 @@ export default function SozlesmeAnalizi({ davaId, belgeId, belgeAdi, onKapat }: 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.65rem 1rem", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
                 <div>
                     <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase" }}>Sözleşme Analizi</span>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>📋 {belgeAdi}</p>
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="liste" size={13} /> {belgeAdi}</p>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                     {!yukleniyor && <button onClick={analizeEt} style={{ padding: "0.25rem 0.65rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: "var(--muted)", fontSize: "0.72rem", cursor: "pointer" }}>Yenile</button>}
@@ -125,7 +126,7 @@ export default function SozlesmeAnalizi({ davaId, belgeId, belgeAdi, onKapat }: 
 
                 {!yukleniyor && !hata && riskler.length === 0 && (
                     <div style={{ textAlign: "center", padding: "2rem 0" }}>
-                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>✅</p>
+                        <p style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "center", color: "var(--success)" }}><Ikon name="check" size={24} /></p>
                         <p style={{ fontSize: "0.85rem", color: "var(--text)", fontWeight: 600 }}>Risk tespit edilmedi</p>
                         <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.3rem" }}>Sözleşmede belirgin haksız madde bulunamadı.</p>
                     </div>

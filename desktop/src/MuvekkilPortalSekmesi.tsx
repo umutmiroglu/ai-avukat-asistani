@@ -10,6 +10,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = (window as any).__TAURI__ ? "https://api.jussi.tr" : "";
 
@@ -238,8 +239,8 @@ function MuvekkillerSekmesi({
                                 <div style={{ color: "var(--muted)", fontSize: "0.75rem", marginTop: 2 }}>{m.email}</div>
                             </div>
                             <div style={{ textAlign: "right" }}>
-                                <div style={{ fontSize: "0.78rem", color: m.davet_kullanildi ? "var(--success)" : "var(--muted)" }}>
-                                    {m.davet_kullanildi ? "✓ Aktif" : "Bekliyor"}
+                                <div style={{ fontSize: "0.78rem", color: m.davet_kullanildi ? "var(--success)" : "var(--muted)", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                    {m.davet_kullanildi ? <><Ikon name="check" size={13} /> Aktif</> : "Bekliyor"}
                                 </div>
                                 <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 2 }}>
                                     {m.dava_sayisi} dava · {tarihFmt(m.olusturuldu)}
@@ -533,8 +534,9 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
                                     background: b.indirildi ? "var(--success-bg)" : "transparent",
                                     border: `1px solid ${b.indirildi ? "var(--success-border)" : "transparent"}`,
                                     borderRadius: 99, padding: "1px 6px",
+                                    display: "inline-flex", alignItems: "center", gap: "0.25rem",
                                 }}>
-                                    {b.indirildi ? `✓ İndirildi (${b.goruntulenme}x)` : "Bekleniyor"}
+                                    {b.indirildi ? <><Ikon name="check" size={13} /> İndirildi ({b.goruntulenme}x)</> : "Bekleniyor"}
                                 </span>
                             </div>
                         </div>
