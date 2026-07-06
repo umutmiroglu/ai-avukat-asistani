@@ -1,0 +1,115 @@
+# tests/llm_quality/golden_cases.yaml
+#
+# Golden-case degerlendirme seti — Gorev 3 (konsey iyilestirme plani).
+# Bu vakalar SADECE `-m llm_quality` ile MANUEL calistirilir; CI'da kosmaz
+# (gercek LLM maliyeti var). Router().kickoff() gercek crewai + gercek
+# Together AI cagrisi yapar.
+#
+# Sema (her vaka):
+#   id                        -> pytest -k ile secim icin benzersiz ad
+#   dal                       -> config/hierarchy.yaml'daki gercek dal anahtari
+#                                (dokumantasyon icin; Router kendi dal tespitini yapar)
+#   dava                      -> Router().kickoff(dava_metni=...) girdisi
+#   beklenen.hukum_yonu       -> kabul | ret | kismen_kabul (bilgi amacli, assert edilmiyor —
+#                                LLM hukum yonunu deterministik uretmiyor; sadece dokumantasyon)
+#   beklenen.risk_tier        -> kabul edilebilir RİSK TİERİ degerleri listesi
+#   beklenen.gecmesi_gereken_kavramlar -> dossier metninde EN AZ 3'u gecmeli
+#   beklenen.gecmemesi_gerekenler      -> dossier metninde HİÇBİRİ gecmemeli (alakasiz sizinti)
+
+- id: ise_iade_celiski
+  dal: is_hukuku
+  dava: |
+    Davacı 4 yıl 7 ay çalıştı; ekonomik gerekçeyle tazminatsız çıkarıldı;
+    bildirgede 'performans' yazıldı, savunma alınmadı.
+    Talep: kıdem + ihbar + işe iade değerlendirmesi.
+  beklenen:
+    hukum_yonu: "kismen_kabul"
+    risk_tier: ["YELLOW", "GREEN"]
+    gecmesi_gereken_kavramlar:
+      - "kıdem tazminatı"
+      - "işe iade"
+      - "savunma"
+      - "4857"
+    gecmemesi_gerekenler:
+      - "Ceza Genel Kurulu"
+
+- id: ayipli_mal_tuketici
+  dal: tuketici
+  dava: |
+    Davacı, e-ticaret sitesinden 45.000 TL'ye satın aldığı laptopun
+    kutudan ayıplı (ekran kusurlu) çıktığını iddia ediyor. Satıcı 'kargo
+    hasarı' savunması yapıyor, garanti belgesini vermiyor. Davacı ürünü
+    3 kez servise gönderdi, kusur giderilemedi.
+    Talep: bedel iadesi veya ayıpsız misli ile değiştirme + tazminat.
+  beklenen:
+    hukum_yonu: "kabul"
+    risk_tier: ["GREEN", "YELLOW"]
+    gecmesi_gereken_kavramlar:
+      - "ayıplı mal"
+      - "tüketici"
+      - "bedel iadesi"
+      - "6502"
+    gecmemesi_gerekenler:
+      - "işe iade"
+      - "kıdem tazminatı"
+
+- id: bosanma_tazminat_aile
+  dal: aile_hukuku
+  dava: |
+    Davacı kadın, 12 yıllık evliliğin eşinin fiziksel şiddeti ve
+    aldatması nedeniyle çekilmez hale geldiğini iddia ediyor. 2 ortak
+    çocuk var (9 ve 14 yaş). Davalı, iddiaları reddediyor ancak
+    tanık beyanları ve darp raporu mevcut.
+    Talep: boşanma + maddi/manevi tazminat + velayet + nafaka.
+  beklenen:
+    hukum_yonu: "kabul"
+    risk_tier: ["GREEN", "YELLOW"]
+    gecmesi_gereken_kavramlar:
+      - "boşanma"
+      - "velayet"
+      - "nafaka"
+      - "manevi tazminat"
+    gecmemesi_gerekenler:
+      - "haciz"
+      - "icra takip"
+
+- id: sozlesme_ihlali_borclar
+  dal: borclar_hukuku
+  dava: |
+    Davacı, davalı yükleniciyle imzaladığı 800.000 TL bedelli inşaat
+    taahhüt sözleşmesinde kararlaştırılan teslim tarihinin 8 ay
+    geçmesine rağmen işin tamamlanmadığını iddia ediyor. Sözleşmede
+    gecikme cezası maddesi (günlük binde 2) mevcut. Davalı, mücbir
+    sebep (malzeme tedarik krizi) savunması yapıyor.
+    Talep: sözleşmenin feshi + gecikme cezası + müspet zarar tazminatı.
+  beklenen:
+    hukum_yonu: "kismen_kabul"
+    risk_tier: ["YELLOW", "GREEN"]
+    gecmesi_gereken_kavramlar:
+      - "gecikme cezası"
+      - "fesih"
+      - "mücbir sebep"
+      - "6098"
+    gecmemesi_gerekenler:
+      - "velayet"
+      - "işe iade"
+
+- id: takip_itiraz_icra
+  dal: icra_hukuku
+  dava: |
+    Alacaklı, 250.000 TL bonoya dayalı olarak borçlu hakkında kambiyo
+    senetlerine mahsus haciz yoluyla icra takibi başlatmış. Borçlu
+    süresinde itiraz ederek imzaya ve borca itiraz etmiş, bononun
+    zamanaşımına uğradığını da ileri sürüyor.
+    Talep: itirazın iptali + icra inkar tazminatı.
+  beklenen:
+    hukum_yonu: "kismen_kabul"
+    risk_tier: ["YELLOW", "RED"]
+    gecmesi_gereken_kavramlar:
+      - "itirazın iptali"
+      - "zamanaşımı"
+      - "icra inkar tazminatı"
+      - "2004"
+    gecmemesi_gerekenler:
+      - "boşanma"
+      - "kıdem tazminatı"
