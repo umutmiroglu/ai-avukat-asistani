@@ -131,6 +131,38 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         sonuc_str = str(dossier)
         bolumler = _bolumler_ayir(sonuc_str)
 
+        # Konseyin RİSK TİERİ'ni kazanma_db'ye kalibrasyon verisi olarak yaz.
+        # Tier, dossier metninde değil "nihai" (kilitli hüküm) metninde geçer
+        # (crews/nihai.py yanit_gorev "RİSK TİERİ: ..." üretir; dossier bu
+        # metni yeniden ifade eder, kalıbı birebir taşımaz — bkz. router.py'de
+        # aynı kaynaktan aynı şekilde çıkarılıyor). Best-effort: pipeline'ı
+        # asla düşürmemeli.
+        try:
+            from crews.nihai import _risk_tieri_cikar
+            from moduller.kazanma import kazanma_db
+
+            _tier = _risk_tieri_cikar(str(nihai))
+            if _tier["tier"]:
+                _yuzde = _tier["yuzde"]
+                kazanma_db.init_db()
+                kazanma_db.tahmin_kaydet(
+                    kullanici=kullanici,
+                    dava_ozeti=dava_metni[:500],
+                    dava_turu=bas.dal,
+                    kazanma_olasiligi=_yuzde,
+                    guven_araligi_alt=max(0, _yuzde - 15),
+                    guven_araligi_ust=min(100, _yuzde + 15),
+                    kritik_faktorler=[],
+                    risk_faktorleri=[],
+                    ictihat_referanslari=[],
+                    strateji_onerisi="",
+                    genel_degerlendirme="",
+                    kaynak="konsey",
+                    tier=_tier["tier"],
+                )
+        except Exception:
+            logger.warning("Konsey RİSK TİERİ kazanma_db'ye yazilamadi", exc_info=True)
+
         await r.hset(
             f"job:{job_id}",
             mapping={

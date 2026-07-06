@@ -57,6 +57,17 @@ def init_db() -> None:
                 tarih                TEXT NOT NULL
             );
         """)
+        # Migration: eski tablolara kaynak/tier sütunları ekle (idempotent).
+        # kaynak: "manuel" (A1 formu) | "konsey" (dossier RİSK TİERİ kalibrasyonu)
+        # tier: konsey kaynaklıysa GREEN/YELLOW/RED, manuel kayıtlarda NULL
+        try:
+            con.execute("ALTER TABLE kazanma_tahminler ADD COLUMN kaynak TEXT DEFAULT 'manuel'")
+        except Exception:
+            pass  # Sütun zaten varsa hata — görmezden gel
+        try:
+            con.execute("ALTER TABLE kazanma_tahminler ADD COLUMN tier TEXT")
+        except Exception:
+            pass  # Sütun zaten varsa hata — görmezden gel
 
 
 # ---------------------------------------------------------------------------
@@ -75,7 +86,14 @@ def tahmin_kaydet(
     ictihat_referanslari: list,
     strateji_onerisi: str,
     genel_degerlendirme: str,
+    kaynak: str = "manuel",
+    tier: Optional[str] = None,
 ) -> dict:
+    """
+    kaynak: "manuel" (A1 formu, varsayılan — geriye dönük uyumlu) |
+            "konsey" (dossier pipeline'ı, RİSK TİERİ kalibrasyonu — jobs.py)
+    tier:   konsey kaynaklıysa GREEN/YELLOW/RED; manuel kayıtlarda genelde None.
+    """
     tid = str(uuid.uuid4())
     simdi = datetime.now(timezone.utc).isoformat()
     with _con() as con:
@@ -84,8 +102,8 @@ def tahmin_kaydet(
                (id, kullanici, dava_ozeti, dava_turu,
                 kazanma_olasiligi, guven_araligi_alt, guven_araligi_ust,
                 kritik_faktorler, risk_faktorleri, ictihat_referanslari,
-                strateji_onerisi, genel_degerlendirme, tarih)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                strateji_onerisi, genel_degerlendirme, kaynak, tier, tarih)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 tid, kullanici,
                 dava_ozeti[:500],  # özet kırp
@@ -96,6 +114,8 @@ def tahmin_kaydet(
                 json.dumps(ictihat_referanslari, ensure_ascii=False),
                 strateji_onerisi,
                 genel_degerlendirme,
+                kaynak,
+                tier,
                 simdi,
             ),
         )

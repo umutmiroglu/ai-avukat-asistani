@@ -16,6 +16,8 @@ PyO3 notu:
 """
 
 import sys
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -72,6 +74,135 @@ class TestProcessJob:
         ttl_values = [call.args[1] for call in expire_calls if len(call.args) >= 2]
         assert JOB_TTL_HATA in ttl_values, \
             f"JOB_TTL_HATA ({JOB_TTL_HATA}) expire'da bulunamadı: {ttl_values}"
+
+
+class TestProcessJobKonseyKalibrasyon:
+    """
+    process_job — başarılı pipeline sonunda konseyin RİSK TİERİ'ni
+    kazanma_db.tahmin_kaydet'e kaynak="konsey" ile yazmalı (Görev 4).
+
+    Tier, dossier metninde değil "nihai" (kilitli hüküm) metninde geçer;
+    bu yüzden crews.nihai.calistir mock'u RİSK TİERİ kalıbını üretir,
+    crews.dilekce.calistir mock'u ise (gerçek davranışı taklit ederek)
+    üretmez.
+    """
+
+    @pytest.fixture
+    def anyio_backend(self):
+        return "asyncio"
+
+    @pytest.mark.anyio
+    async def test_basarili_job_tier_konsey_kaynagiyla_kaydedilir(self):
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        fake_router_instance = MagicMock()
+        fake_router_instance.hiyerarsi = {
+            "dallar": {"is_hukuku": {"alt_hakim": "Kıdemli İş Hukuku Hakimi"}}
+        }
+        fake_router_instance._sinif_bilgisi.return_value = {
+            "ilk_derece_hakim": "İşe İade İlk Derece Hakimi",
+            "ilgili_kanunlar": ["4857 sayılı İş Kanunu"],
+        }
+
+        nihai_metni = (
+            "KILITLENMIS NIHAI HUKUM: Davanın kabulüne.\n"
+            "RİSK TİERİ: GREEN (%82 kazanma ihtimali)"
+        )
+        dossier_metni = (
+            "## BÖLÜM 1 — ANALİZ RAPORU\n(analiz içerik, RİSK TİERİ kalıbı yok)\n\n"
+            "## BÖLÜM 4 — EMSAL KARARLAR\n..."
+        )
+
+        mock_tahmin_kaydet = MagicMock()
+
+        with patch("router.Router", return_value=fake_router_instance), \
+             patch("crews.rotalama_bas.calistir",
+                   return_value=SimpleNamespace(dal="is_hukuku", gerekce="")), \
+             patch("crews.rotalama_alt.calistir",
+                   return_value=SimpleNamespace(alt_dal="isse_iade", gerekce="")), \
+             patch("crews.yargilama.calistir", return_value="İlk derece kararı metni"), \
+             patch("crews.inceleme.calistir",
+                   return_value=SimpleNamespace(
+                       karar="ONAYLA", gerekce="",
+                       yapisal_sorunlar=[], analiz_eksiklikleri=[], usul_ihlalleri=[],
+                   )), \
+             patch("crews.nihai.calistir", return_value=nihai_metni), \
+             patch("crews.dilekce.calistir", return_value=dossier_metni), \
+             patch("moduller.kazanma.kazanma_db.init_db"), \
+             patch("moduller.kazanma.kazanma_db.tahmin_kaydet", mock_tahmin_kaydet):
+
+            from jobs import process_job
+            await process_job(
+                ctx,
+                job_id="konsey-tier-001",
+                dava_metni="DAVACI: ... OLAY ÖZETİ: ... TALEP: ...",
+                kullanici="test_avukat",
+            )
+
+        assert mock_tahmin_kaydet.called, "Dossier üretimi başarılıysa tier kazanma_db'ye yazılmalı"
+        _, kwargs = mock_tahmin_kaydet.call_args
+        assert kwargs["kaynak"] == "konsey"
+        assert kwargs["tier"] == "GREEN"
+        assert kwargs["kazanma_olasiligi"] == 82
+        assert kwargs["kullanici"] == "test_avukat"
+
+        # Pipeline başarıyla bitmeli — job durumu 'tamamlandi' olmalı
+        hset_calls = mock_redis.hset.call_args_list
+        durum_yazildi = any(
+            call.kwargs.get("mapping", {}).get("durum") == "tamamlandi"
+            for call in hset_calls
+        )
+        assert durum_yazildi
+
+    @pytest.mark.anyio
+    async def test_tier_yoksa_kazanma_db_ye_yazilmaz(self):
+        """Nihai kararda RİSK TİERİ kalıbı yoksa hiçbir kayıt yapılmamalı (sessiz no-op)."""
+        mock_redis = AsyncMock()
+        mock_redis.hset = AsyncMock()
+        mock_redis.expire = AsyncMock()
+        mock_redis.rpush = AsyncMock()
+        ctx = _arq_ctx(mock_redis)
+
+        fake_router_instance = MagicMock()
+        fake_router_instance.hiyerarsi = {
+            "dallar": {"is_hukuku": {"alt_hakim": "Kıdemli İş Hukuku Hakimi"}}
+        }
+        fake_router_instance._sinif_bilgisi.return_value = {
+            "ilk_derece_hakim": "İşe İade İlk Derece Hakimi",
+            "ilgili_kanunlar": ["4857 sayılı İş Kanunu"],
+        }
+
+        mock_tahmin_kaydet = MagicMock()
+
+        with patch("router.Router", return_value=fake_router_instance), \
+             patch("crews.rotalama_bas.calistir",
+                   return_value=SimpleNamespace(dal="is_hukuku", gerekce="")), \
+             patch("crews.rotalama_alt.calistir",
+                   return_value=SimpleNamespace(alt_dal="isse_iade", gerekce="")), \
+             patch("crews.yargilama.calistir", return_value="İlk derece kararı metni"), \
+             patch("crews.inceleme.calistir",
+                   return_value=SimpleNamespace(
+                       karar="ONAYLA", gerekce="",
+                       yapisal_sorunlar=[], analiz_eksiklikleri=[], usul_ihlalleri=[],
+                   )), \
+             patch("crews.nihai.calistir", return_value="KILITLENMIS NIHAI HUKUM: Davanın kabulüne."), \
+             patch("crews.dilekce.calistir", return_value="## BÖLÜM 1 — ANALİZ RAPORU\n..."), \
+             patch("moduller.kazanma.kazanma_db.init_db"), \
+             patch("moduller.kazanma.kazanma_db.tahmin_kaydet", mock_tahmin_kaydet):
+
+            from jobs import process_job
+            await process_job(
+                ctx,
+                job_id="konsey-tier-002",
+                dava_metni="DAVACI: ... OLAY ÖZETİ: ... TALEP: ...",
+                kullanici="test_avukat",
+            )
+
+        assert not mock_tahmin_kaydet.called
 
 
 # ---------------------------------------------------------------------------
