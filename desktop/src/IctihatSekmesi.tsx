@@ -340,6 +340,7 @@ export default function IctihatSekmesi() {
                     {(["arama", "koleksiyonlar", "toplu"] as Gorunum[]).map(g => (
                         <button
                             key={g}
+                            {...(g !== "arama" ? { "data-tur-tetik": `ictihat:${g}` } : {})}
                             onClick={() => { setGorunum(g); goster(g === "arama" ? "Arama" : g === "koleksiyonlar" ? "Koleksiyonlarım" : "Toplu Sorgu", ICTIHAT_ACIKLAMALAR[g]); }}
                             style={{
                                 padding: "0.3rem 0.8rem",
@@ -358,7 +359,7 @@ export default function IctihatSekmesi() {
 
             {/* ── Koleksiyonlar Görünümü ───────────────────────────────────── */}
             {gorunum === "koleksiyonlar" && (
-                <div>
+                <div data-tur="ictihat-koleksiyon-panel">
                     {/* Yeni koleksiyon oluştur */}
                     <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
                         <input
@@ -930,6 +931,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                 </p>
                 <textarea
                     style={{ ...{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "6px", color: "var(--text)", fontFamily: "monospace", fontSize: "0.85rem", padding: "0.75rem", resize: "vertical", minHeight: "120px", boxSizing: "border-box" } }}
+                    data-tur="ictihat-toplu-liste"
                     placeholder={"2024/1234\n2023/5678\n2025/999"}
                     value={girdi}
                     onChange={e => setGirdi(e.target.value)}
@@ -949,6 +951,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                         {gecerliSayi > 0 ? `${gecerliSayi} geçerli esas no` : "Henüz geçerli no yok"}
                     </span>
                     <button
+                        data-tur="ictihat-toplu-baslat"
                         onClick={sorguyuBaslat}
                         disabled={yukl || gecerliSayi === 0}
                         style={{ padding: "0.45rem 1.2rem", background: yukl || gecerliSayi === 0 ? "transparent" : "var(--blue)", color: yukl || gecerliSayi === 0 ? "var(--muted)" : "#fff", border: `1px solid ${yukl || gecerliSayi === 0 ? "var(--border)" : "var(--blue)"}`, borderRadius: "5px", fontSize: "0.8rem", fontWeight: 600, cursor: yukl || gecerliSayi === 0 ? "not-allowed" : "pointer" }}

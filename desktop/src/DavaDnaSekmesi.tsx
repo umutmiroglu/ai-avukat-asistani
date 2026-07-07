@@ -560,6 +560,7 @@ export default function DavaDnaSekmesi() {
                     {(["yeni", "kayitli"] as const).map(m => (
                         <button
                             key={m}
+                            {...(m === "kayitli" ? { "data-tur-tetik": "dava_dna:kayitli" } : {})}
                             onClick={() => setMod(m)}
                             style={{
                                 flex: 1,
@@ -580,7 +581,7 @@ export default function DavaDnaSekmesi() {
 
                 {mod === "kayitli" ? (
                     /* Kayıtlı DNA'lar */
-                    <div style={{ flex: 1, overflowY: "auto" }}>
+                    <div data-tur="dava_dna-kayitli-panel" style={{ flex: 1, overflowY: "auto" }}>
                         {kayitlilar.length === 0 ? (
                             <div style={{ padding: 20, color: "var(--silver)", fontSize: 12, textAlign: "center" }}>
                                 Henüz kayıtlı DNA yok.

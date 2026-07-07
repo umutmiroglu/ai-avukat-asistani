@@ -228,7 +228,7 @@ function KontrolHub() {
         <div>
             <div className="kontrol-tab-bar">
                 <button className={`kontrol-tab${alt === "politika" ? " active" : ""}`} onClick={() => switchAlt("politika")}>Büro Politikaları</button>
-                <button className={`kontrol-tab${alt === "uslup"    ? " active" : ""}`} onClick={() => switchAlt("uslup")}>Üslup Profili</button>
+                <button className={`kontrol-tab${alt === "uslup"    ? " active" : ""}`} data-tur-tetik="kontrol:uslup" onClick={() => switchAlt("uslup")}>Üslup Profili</button>
             </div>
             {alt === "politika" && <PolitikaSekmesi />}
             {alt === "uslup"   && <UslupSekmesi />}

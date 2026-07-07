@@ -202,7 +202,7 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 
 **Yeni yardımcı bileşenler (2026-05-19):**
 - `ThemeContext.tsx` — `useTheme()` hook; `data-theme` attribute toggle; `localStorage` ile kalıcı; `ThemeProvider` sarmalayıcı
-- `TourOverlay.tsx` + `tour-config.ts` — sekme bazlı adım adım onboarding turu; `TOUR_STEPS[sekmeId][]` config; step index state + overlay spotlight
+- `TourOverlay.tsx` + `tour-config.ts` — sekme bazlı adım adım onboarding turu; `TUR_ADIMLARI[sekmeId][]` config; step index state + overlay spotlight. Alt-sekme turları: buton `data-tur-tetik="sekme:alt"` taşır, tıklanınca o anahtarın turu bir kez gösterilir (localStorage `jussi_tur_<anahtar>`)
 
 ## CSS Design System — index.css (Midnight Counsel)
 

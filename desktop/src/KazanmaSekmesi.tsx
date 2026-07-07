@@ -224,6 +224,7 @@ export default function KazanmaSekmesi() {
                 {(["analiz", "gecmis"] as const).map(s => (
                     <button
                         key={s}
+                        {...(s === "gecmis" ? { "data-tur-tetik": "kazanma:gecmis" } : {})}
                         onClick={() => { setAktifSekme(s); goster(s === "analiz" ? "Kazanma Analizi" : "Geçmiş Tahminler", KAZANMA_ACIKLAMALAR[s]); }}
                         style={{
                             padding: "0.4rem 0.875rem", fontSize: "0.78rem", cursor: "pointer",
@@ -441,7 +442,7 @@ export default function KazanmaSekmesi() {
 
             {/* ── Geçmiş Sekmesi ─────────────────────────────────────────── */}
             {aktifSekme === "gecmis" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
+                <div data-tur="kazanma-gecmis-panel" style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
 
                     {/* Doğruluk istatistiği */}
                     {dogruluk && dogruluk.toplam > 0 && (

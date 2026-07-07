@@ -599,8 +599,8 @@ export default function MuvekkilPortalSekmesi() {
                         </span>
                     )}
                 </button>
-                <button style={tabStyle("davalar")} onClick={() => { setAltSekme("davalar"); goster("Davalar", MUVEKKIL_ACIKLAMALAR.davalar); }}>Davalar</button>
-                <button style={tabStyle("belgeler")} onClick={() => { setAltSekme("belgeler"); goster("Belgeler", MUVEKKIL_ACIKLAMALAR.belgeler); }}>Belgeler</button>
+                <button style={tabStyle("davalar")} data-tur-tetik="muvekkil_portal:davalar" onClick={() => { setAltSekme("davalar"); goster("Davalar", MUVEKKIL_ACIKLAMALAR.davalar); }}>Davalar</button>
+                <button style={tabStyle("belgeler")} data-tur-tetik="muvekkil_portal:belgeler" onClick={() => { setAltSekme("belgeler"); goster("Belgeler", MUVEKKIL_ACIKLAMALAR.belgeler); }}>Belgeler</button>
             </div>
 
             {/* İçerik */}
@@ -609,10 +609,10 @@ export default function MuvekkilPortalSekmesi() {
                     <MuvekkillerSekmesi onSecim={handleMuvekkilSecim} />
                 )}
                 {altSekme === "davalar" && (
-                    <DavalarSekmesi muvekkil={seciliMuvekkil} token={token || ""} />
+                    <div data-tur="muvekkil_portal-davalar-panel"><DavalarSekmesi muvekkil={seciliMuvekkil} token={token || ""} /></div>
                 )}
                 {altSekme === "belgeler" && (
-                    <BelgelerSekmesi muvekkil={seciliMuvekkil} token={token || ""} />
+                    <div data-tur="muvekkil_portal-belgeler-panel"><BelgelerSekmesi muvekkil={seciliMuvekkil} token={token || ""} /></div>
                 )}
             </div>
         </div>

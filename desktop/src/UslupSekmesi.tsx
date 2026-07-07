@@ -288,6 +288,7 @@ export default function UslupSekmesi() {
                     return (
                         <button
                             key={s}
+                            {...(s !== "ornekler" ? { "data-tur-tetik": `uslup:${s}` } : {})}
                             onClick={() => setAltSekme(s)}
                             style={{
                                 padding: "0.4rem 0.875rem", fontSize: "0.78rem", cursor: "pointer",
@@ -317,6 +318,7 @@ export default function UslupSekmesi() {
                             <div style={{ display: "flex", gap: "0.4rem" }}>
                                 <button
                                     onClick={() => dosyaRef.current?.click()}
+                                    data-tur="uslup-ornek-ekle"
                                     disabled={dosyaYukleniyor}
                                     style={{
                                         padding: "0.25rem 0.7rem", fontSize: "0.75rem", cursor: "pointer",
@@ -411,6 +413,7 @@ export default function UslupSekmesi() {
                     {/* Profil oluşturma */}
                     <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
                         <button
+                            data-tur="uslup-profil-olustur"
                             onClick={profilOlustur}
                             disabled={profilYukleniyor || ornekler.length < 2}
                             style={{
@@ -442,7 +445,7 @@ export default function UslupSekmesi() {
 
             {/* ── Derin DNA sekmesi ────────────────────────────────────────── */}
             {altSekme === "dna" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div data-tur="uslup-dna-panel" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                     {!profil ? (
                         <div style={{ padding: "2rem", textAlign: "center", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px" }}>
                             <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Önce üslup profili oluşturmanız gerekiyor.</p>
@@ -552,7 +555,7 @@ export default function UslupSekmesi() {
 
             {/* ── Uyum Kontrolü sekmesi ────────────────────────────────────── */}
             {altSekme === "uyum" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div data-tur="uslup-uyum-panel" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                     {!profil ? (
                         <div style={{ padding: "2rem", textAlign: "center", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px" }}>
                             <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Önce üslup profili oluşturmanız gerekiyor.</p>

@@ -679,6 +679,7 @@ export default function FinansSekmesi() {
     const TAB = (id: FinansAlt, label: string, dataTur?: string, ikon?: string) => (
         <button
             {...(dataTur ? { "data-tur": dataTur } : {})}
+            {...(id !== "rapor" ? { "data-tur-tetik": `finans:${id}` } : {})}
             onClick={() => { setAlt(id); goster(label, FINANS_ACIKLAMALAR[id]); }}
             style={{
                 padding: "0.55rem 1.1rem", background: "transparent", border: "none",
@@ -703,9 +704,9 @@ export default function FinansSekmesi() {
                 {TAB("giderler",    "Giderler",    undefined,         "liste")}
             </div>
             {alt === "rapor"      && <RaporSekmesi />}
-            {alt === "muvekkiller" && <MuvekkillerSekmesi />}
-            {alt === "gelirler"   && <GelirlerSekmesi muvekkiller={muvekkiller} />}
-            {alt === "giderler"   && <GiderlerSekmesi muvekkiller={muvekkiller} />}
+            {alt === "muvekkiller" && <div data-tur="finans-muvekkiller-panel"><MuvekkillerSekmesi /></div>}
+            {alt === "gelirler"   && <div data-tur="finans-gelirler-panel"><GelirlerSekmesi muvekkiller={muvekkiller} /></div>}
+            {alt === "giderler"   && <div data-tur="finans-giderler-panel"><GiderlerSekmesi muvekkiller={muvekkiller} /></div>}
         </div>
     );
 }

@@ -390,6 +390,7 @@ export default function EtebligatSekmesi() {
                 {SEKMELER.map(s => (
                     <button
                         key={s.id}
+                        data-tur-tetik={`etebligat:${s.id}`}
                         onClick={() => { setAltSekme(s.id); goster(...ETEBLIGAT_ACIKLAMALAR[s.id]); }}
                         className={`px-5 py-3 text-[0.95rem] font-medium rounded-t transition-colors inline-flex items-center gap-2 ${
                             altSekme === s.id

@@ -107,13 +107,10 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
     etebligat: [
         { hedef: '[data-tur="etebligat-baslik"]', baslik: "E-Tebligat Yönetimi", aciklama: "PTT e-tebligat entegrasyonu ile gelen ve giden tebligatlarınızı takip edin. HMK/İİK süre hesaplamaları otomatik çalışır; kritik sürelere yaklaşıldığında renk kodlu uyarılar görünür." },
         { hedef: '[data-tur="etebligat-nav"]', baslik: "Tebligat Sekmeleri", aciklama: "Gelen tebligatları görüntüleyin, süre uyarılarını takip edin veya Gönder sekmesinden yeni PTT e-tebligatı oluşturun. AI Sınıflandır butonu ile hukuki kategori otomatik atanır." },
-        { hedef: '[data-tur="etebligat-alici"]', baslik: "Alıcı TC/VKN", aciklama: "Tebligat gönderilecek kişinin TC kimlik numarasını veya vergi kimlik numarasını girin. PTT API anahtarı tanımlı değilse deneme modunda çalışır — gerçek gönderim yapılmaz." },
-        { hedef: '[data-tur="etebligat-gonder"]', baslik: "PTT ile Gönder", aciklama: "Alıcı, konu ve içerik doldurulduktan sonra tıklayın. Başarılı gönderimde PTT ID alırsınız ve tebligat Giden listesinde durumu otomatik takip edilir." },
     ],
     buro_zeka: [
         { hedef: '[data-tur="buro_zeka-nav"]', baslik: "Büro Metrikleri", aciklama: "Dashboard sekmesinde finans özeti, kazanma oranı ve aktif beceri istatistiklerinizi tek ekranda görün. Veriler her sekme açılışında otomatik güncellenir." },
         { hedef: '[data-tur="buro_zeka-insight"]', baslik: "AI Koç Analizi", aciklama: "AI Koç sekmesine geçerek haftalık brifing, risk ve fırsat analizi ile öncelikli aksiyon listesi alın. Sonuçlar finans, kazanma modeli ve aktivite verilerinize göre kişiselleştirilir." },
-        { hedef: '[data-tur="buro_zeka-baslat"]', baslik: "Analizi Başlat", aciklama: "Tıklandığında R1 tüm büro verilerinizi analiz eder; Sonnet yapılandırılmış brifing üretir. İşlem ~30 saniye sürer ve son sonuç otomatik kaydedilir — her ziyarette yeniden başlatmanıza gerek yoktur." },
     ],
     uyap_zeka: [
         { hedef: '[data-tur="uyap_zeka-baslik"]', baslik: "UYAP Zekası", aciklama: "Chrome eklentisi UYAP'ta gezinirken duruşma ve karar olaylarını otomatik tespit eder ve buraya gönderir. Eklenti yüklü değilse chrome-extension/ klasöründen yükleyin ve UYAP'ta birkaç sayfaya girin." },
@@ -129,5 +126,69 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="whatsapp-durum"]', baslik: "Bağlantı Durumu", aciklama: "WhatsApp bağlantı durumunu buradan izleyin. Bağlanmak için Meta Business API kimlik bilgilerini .env dosyasına ekleyin: WHATSAPP_TOKEN, WHATSAPP_PHONE_ID ve WHATSAPP_APP_SECRET." },
         { hedef: '[data-tur="whatsapp-otomod"]', baslik: "Otomatik Mod", aciklama: "Otomatik Mod açıkken gelen mesajlara AI yanıtları otomatik gönderilir. Kapalıyken önce sizin onayınızı bekler — önerilen yanıtı düzenleyip Gönder'e tıklarsınız. Başlangıçta kapalı tutulması önerilir." },
         { hedef: '[data-tur="whatsapp-listesi"]', baslik: "Konuşma Listesi", aciklama: "Sol panelden bir müvekkil konuşması seçin; sağ panelde mesaj geçmişi ve bekleyen AI önerileri görünür. Bekleyen önerileri onaylayabilir, düzenleyebilir veya iptal edebilirsiniz." },
+    ],
+
+    // ── Alt-sekme turları ─────────────────────────────────────────────────
+    // Anahtar biçimi "sekme:altsekme"; ilgili alt-sekme butonuna tıklanınca
+    // (data-tur-tetik niteliği üzerinden) bir kez gösterilir.
+    "ictihat:koleksiyonlar": [
+        { hedef: '[data-tur="ictihat-koleksiyon-panel"]', baslik: "Koleksiyonlarım", aciklama: "Kararlarınızı dava bazlı klasörlerde toplayın. Ad yazıp 'Yeni Koleksiyon'a tıklayarak klasör oluşturun; arama sonuçlarındaki 'Kaydet' menüsüyle kararları buraya ekleyebilir, her karara kendi notunuzu yazabilirsiniz." },
+    ],
+    "ictihat:toplu": [
+        { hedef: '[data-tur="ictihat-toplu-liste"]', baslik: "Esas Numaraları", aciklama: "Her satıra bir esas numarası girin (örn. 2024/1234). Virgül veya noktalı virgülle de ayırabilirsiniz; tek seferde en fazla 50 numara sorgulanır." },
+        { hedef: '[data-tur="ictihat-toplu-baslat"]', baslik: "Toplu Sorgula", aciklama: "Sorgu arka planda çalışır, ilerlemeyi çubuktan izlersiniz. Tamamlanınca sonuçlar tablo olarak listelenir ve CSV dosyası olarak indirilebilir." },
+    ],
+    "ekonomi:zamanasimi": [
+        { hedef: '[data-tur="ekonomi-zaman-panel"]', baslik: "Zamanaşımı Hesaplama", aciklama: "Dava türünü seçip olay veya öğrenme tarihini girin; son başvuru tarihi ve kalan süre otomatik hesaplanır. Sonucu 'Takvime Ekle' ile .ics dosyası olarak indirip takviminize hatırlatma kurabilirsiniz." },
+    ],
+    "ekonomi:tercume": [
+        { hedef: '[data-tur="ekonomi-tercume-panel"]', baslik: "Hukuki Tercüme", aciklama: "Türkçe–İngilizce hukuki metin çevirisi yapın — kanun maddesi numaraları ve hukuki terimler korunur. Metni yapıştırıp yönü seçin; sonucu tek tıkla kopyalayabilirsiniz." },
+    ],
+    "ekonomi:davaekonomisi": [
+        { hedef: '[data-tur="ekonomi-davaekonomisi-panel"]', baslik: "Dava Ekonomisi", aciklama: "Talep tutarı, tahmini dava süresi ve faiz oranını girin; enflasyon ve piyasa verileriyle talebin gerçek değer kaybı hesaplanır. Analist raporunu müvekkilinizle paylaşılabilir bir bağlantı olarak da gönderebilirsiniz." },
+    ],
+    "finans:muvekkiller": [
+        { hedef: '[data-tur="finans-muvekkiller-panel"]', baslik: "Müvekkil Kayıtları", aciklama: "Müvekkillerinizi ad, telefon ve e-posta bilgileriyle kaydedin. Gelir ve gider kayıtlarını müvekkillere bağlayarak müvekkil bazlı tahsilat takibi yapabilirsiniz." },
+    ],
+    "finans:gelirler": [
+        { hedef: '[data-tur="finans-gelirler-panel"]', baslik: "Dava Gelirleri", aciklama: "Her dava için toplam ücreti ve tahsil edilen tutarı kaydedin. Durum alanı (beklemede / kısmi / tahsil edildi) rapor sekmesindeki tahsilat oranını besler." },
+    ],
+    "finans:giderler": [
+        { hedef: '[data-tur="finans-giderler-panel"]', baslik: "Büro Giderleri", aciklama: "Mahkeme harcı, bilirkişi, tebligat gibi giderleri tür ve tarih bilgisiyle kaydedin. Fatura/makbuz işaretlemesi vergi dönemi hazırlığını kolaylaştırır." },
+    ],
+    "kontrol:uslup": [
+        { hedef: '[data-tur="uslup-ornek-ekle"]', baslik: "Örnek Dilekçe Yükleyin", aciklama: "Büronuzun kendi dilekçelerinden örnekler ekleyin — PDF yükleyebilir veya metni doğrudan yapıştırabilirsiniz. En az 2 örnek gerekir; örnek sayısı arttıkça profil isabetli olur." },
+        { hedef: '[data-tur="uslup-profil-olustur"]', baslik: "Üslup Profili Oluştur", aciklama: "Yapay zeka örneklerinizden büronuzun yazım üslubunu çıkarır. Profil oluştuktan sonra Derin DNA ve Uyum Kontrolü sekmeleri aktifleşir; dilekçe stüdyosundaki 'Üsluba Uyarla' aracı da bu profili kullanır." },
+    ],
+    "uslup:dna": [
+        { hedef: '[data-tur="uslup-dna-panel"]', baslik: "Derin Yazım DNA'sı", aciklama: "Üslup profilinizden argüman sırası, atıf tercihi, ton ve kapanış kalıpları gibi derin metrikler çıkarılır. Profil zamanla değiştikçe geçmiş anlık görüntülerle evrimi izleyebilirsiniz." },
+    ],
+    "uslup:uyum": [
+        { hedef: '[data-tur="uslup-uyum-panel"]', baslik: "Uyum Kontrolü", aciklama: "Bir dilekçe veya paragraf yapıştırın; metin, büro üslup profilinize göre 0–100 arası puanlanır. Uyumlu ve uyumsuz özellikler ayrı ayrı listelenir." },
+    ],
+    "computable_law:kutuphane": [
+        { hedef: '[data-tur="computable_law-kutuphane-panel"]', baslik: "Ağaç Kütüphanesi", aciklama: "Oluşturduğunuz karar ağaçları burada saklanır. Bir ağacı seçerek görselini inceleyebilir, JSON/YAML olarak dışa aktarabilir veya doğrudan 'Değerlendir' ile bir davaya uygulayabilirsiniz." },
+    ],
+    "computable_law:degerlendir": [
+        { hedef: '[data-tur="computable_law-degerlendir-panel"]', baslik: "Dava Değerlendirme", aciklama: "Bir karar ağacı seçin ve dava olgularınıza göre evet/hayır sorularını yanıtlayın. Her adımda geçilen yol görünür; sonunda ağacın bağladığı hukuki sonuca ulaşırsınız." },
+    ],
+    "kazanma:gecmis": [
+        { hedef: '[data-tur="kazanma-gecmis-panel"]', baslik: "Geçmiş Tahminler", aciklama: "Kaydettiğiniz analizler burada listelenir. Dava sonuçlandığında 'Sonucu Gir' ile gerçek sonucu işaretleyin — modelin tahmin doğruluğu bu verilerle hesaplanır ve zamanla isabet oranını görürsünüz." },
+    ],
+    "muvekkil_portal:davalar": [
+        { hedef: '[data-tur="muvekkil_portal-davalar-panel"]', baslik: "Müvekkil Davaları", aciklama: "Önce Müvekkiller sekmesinden bir müvekkil seçin; ardından 'Dava Ekle' ile dava adı, esas no ve mahkeme bilgisini girin. Durum notu alanına yazdıklarınız müvekkilin portalında görünür." },
+    ],
+    "muvekkil_portal:belgeler": [
+        { hedef: '[data-tur="muvekkil_portal-belgeler-panel"]', baslik: "Belge Paylaşımı", aciklama: "Seçili müvekkile belge gönderin — dilekçe, sözleşme veya bilgilendirme dosyaları. Müvekkil belgelere portal üzerinden güvenle erişir; her belgeye kısa bir açıklama ekleyebilirsiniz." },
+    ],
+    "etebligat:gonder": [
+        { hedef: '[data-tur="etebligat-alici"]', baslik: "Alıcı TC/VKN", aciklama: "Tebligat gönderilecek kişinin TC kimlik numarasını veya vergi kimlik numarasını girin. PTT API anahtarı tanımlı değilse deneme modunda çalışır — gerçek gönderim yapılmaz." },
+        { hedef: '[data-tur="etebligat-gonder"]', baslik: "PTT ile Gönder", aciklama: "Alıcı, konu ve içerik doldurulduktan sonra tıklayın. Başarılı gönderimde PTT numarası alırsınız ve tebligat Giden listesinde otomatik takip edilir." },
+    ],
+    "buro_zeka:insight": [
+        { hedef: '[data-tur="buro_zeka-baslat"]', baslik: "Analizi Başlat", aciklama: "Tıklandığında yapay zeka tüm büro verilerinizi analiz eder ve yapılandırılmış bir brifing üretir. İşlem yaklaşık 30 saniye sürer; son sonuç otomatik kaydedilir, her ziyarette yeniden başlatmanız gerekmez." },
+    ],
+    "dava_dna:kayitli": [
+        { hedef: '[data-tur="dava_dna-kayitli-panel"]', baslik: "Kayıtlı DNA Haritaları", aciklama: "Daha önce çıkardığınız DNA haritaları dava numarasıyla burada saklanır. Bir kayda tıklayarak zaman çizelgesi, taraf ağı ve delil haritasını yeniden açabilirsiniz." },
     ],
 };

@@ -659,6 +659,7 @@ export default function EkonomiSekmesi() {
     const TAB = (id: EkonomiSekme, label: string) => (
         <button
             key={id}
+            {...(id !== "hesaplama" ? { "data-tur-tetik": `ekonomi:${id}` } : {})}
             onClick={() => { setSekme(id); goster(label, EKONOMI_ACIKLAMALAR[id]); }}
             style={{
                 padding: "0.6rem 1.25rem", background: "transparent", border: "none",
@@ -707,15 +708,15 @@ export default function EkonomiSekmesi() {
             )}
 
             {sekme === "zamanasimi" && (
-                <div style={CARD}><ZamanAsimiHesaplayici /></div>
+                <div style={CARD} data-tur="ekonomi-zaman-panel"><ZamanAsimiHesaplayici /></div>
             )}
 
             {sekme === "tercume" && (
-                <TercumeArayi />
+                <div data-tur="ekonomi-tercume-panel"><TercumeArayi /></div>
             )}
 
             {sekme === "davaekonomisi" && (
-                <AdaletMaliyetiRaporu />
+                <div data-tur="ekonomi-davaekonomisi-panel"><AdaletMaliyetiRaporu /></div>
             )}
         </div>
     );

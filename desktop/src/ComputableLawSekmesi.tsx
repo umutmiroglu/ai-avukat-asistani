@@ -422,8 +422,8 @@ export default function ComputableLawSekmesi() {
             {/* Alt sekme nav */}
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
                 <button style={tabBtn("studio")}   onClick={() => { setAltSekme("studio");   goster(...CL_ACIKLAMALAR.studio);   }}>Stüdyo</button>
-                <button style={tabBtn("library")}  onClick={() => { setAltSekme("library");  goster(...CL_ACIKLAMALAR.library);  }}>Kütüphane</button>
-                <button style={tabBtn("evaluate")} onClick={() => { setAltSekme("evaluate"); goster(...CL_ACIKLAMALAR.evaluate); }}>Dava Değerlendir</button>
+                <button style={tabBtn("library")}  data-tur-tetik="computable_law:kutuphane" onClick={() => { setAltSekme("library");  goster(...CL_ACIKLAMALAR.library);  }}>Kütüphane</button>
+                <button style={tabBtn("evaluate")} data-tur-tetik="computable_law:degerlendir" onClick={() => { setAltSekme("evaluate"); goster(...CL_ACIKLAMALAR.evaluate); }}>Dava Değerlendir</button>
             </div>
 
             {/* ═══ STÜDYo ════════════════════════════════════════════════════ */}
@@ -547,7 +547,7 @@ export default function ComputableLawSekmesi() {
 
             {/* ═══ KÜTÜPHane ════════════════════════════════════════════════ */}
             {altSekme === "library" && (
-                <div style={{ display: "flex", gap: "1rem", height: "100%" }}>
+                <div data-tur="computable_law-kutuphane-panel" style={{ display: "flex", gap: "1rem", height: "100%" }}>
                     {/* Sol: liste */}
                     <div style={{ width: 280, flexShrink: 0, display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                         {libYukleniyor && <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>Yükleniyor...</div>}
@@ -629,7 +629,7 @@ export default function ComputableLawSekmesi() {
 
             {/* ═══ DEĞERLENDİR ══════════════════════════════════════════════ */}
             {altSekme === "evaluate" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div data-tur="computable_law-degerlendir-panel" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                     {!evalAgac && (
                         <div>
                             <div style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: "0.75rem" }}>
