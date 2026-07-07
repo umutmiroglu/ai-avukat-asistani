@@ -85,6 +85,7 @@ from moduller.dava_kasasi import dava_kasasi_db as _dkdb
 from moduller.dilekce_kontrolu import politika_db as _pdb
 from moduller.dilekce_kontrolu import uslup_db as _udb
 import db as _db
+from kayit import router as kayit_router
 from moduller.finans import finans_db as _fdb
 from moduller.mevzuat_zeka import radar_db as _radar_db
 from moduller.buro_profil import buro_profil as _bpdb
@@ -354,6 +355,7 @@ app.include_router(dava_dna_router)
 app.include_router(muvekkil_portal_router)
 app.include_router(etebligat_router)
 app.include_router(whatsapp_router)
+app.include_router(kayit_router)
 
 
 async def _job_oku(r, job_id: str) -> Optional[dict]:
@@ -415,7 +417,19 @@ async def login(girdi: LoginGirdi, request: Request):
     tier = check_login(girdi.username, girdi.password)
     if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
-    return {"token": create_token(girdi.username, tier), "username": girdi.username, "tier": tier}
+    deneme_bitis = None
+    if tier == "deneme":
+        # Süresi geçmiş deneme: DB'de kalıcı olarak stajyer'e düşür
+        try:
+            user = _db.get_user(girdi.username)
+            deneme_bitis = (user or {}).get("deneme_bitis")
+            if deneme_bitis and datetime.fromisoformat(deneme_bitis) < datetime.now(timezone.utc):
+                _db.update_user_tier(girdi.username, "stajyer")
+                tier, deneme_bitis = "stajyer", None
+        except Exception:
+            logger.warning("Deneme süresi kontrolü başarısız — mevcut tier ile devam", exc_info=True)
+    return {"token": create_token(girdi.username, tier, deneme_bitis),
+            "username": girdi.username, "tier": tier}
 
 
 @app.post("/api/auth/logout")
@@ -450,7 +464,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
     dava_metni = _kvkk.anonimize(dava_metni)
 
     # Tier limit kontrolü
-    LIMITLER = {"stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999}
+    LIMITLER = {"stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999, "deneme": 25}
     try:
         user = _db.get_user(kullanici)
         if user:
@@ -791,7 +805,7 @@ def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
         return {"username": kullanici, "email": "", "tier": "stajyer", "aylik_kullanim": 0, "aylik_limit": 5, "olusturma_tarihi": ""}
     kullanim = _db.aylik_kullanim(kullanici)
     LIMITLER = {
-        "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999
+        "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999, "deneme": 25
     }
     limit = LIMITLER.get(user["tier"], 5)
     return {
