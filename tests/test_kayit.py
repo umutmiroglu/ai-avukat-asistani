@@ -297,3 +297,35 @@ def test_sifre_sifirla_ip_limiti_429(kayit_client):
                           json={"email": "ali@ornek.com", "kod": "000000",
                                 "yeni_sifre": "yeni-gizli-123"})
     assert r.status_code == 429
+
+
+# ── /app statik servis — SPA fallback ────────────────────────────────────────
+
+def test_web_dosya_coz_mevcut_dosya(tmp_path, monkeypatch):
+    import app as app_mod
+    (tmp_path / "index.html").write_text("<html>app</html>")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "main.js").write_text("js")
+    monkeypatch.setattr(app_mod, "WEB_DIST_DIR", str(tmp_path))
+    assert app_mod._web_dosya_coz("/assets/main.js").endswith("main.js")
+
+
+def test_web_dosya_coz_spa_fallback(tmp_path, monkeypatch):
+    import app as app_mod
+    (tmp_path / "index.html").write_text("<html>app</html>")
+    monkeypatch.setattr(app_mod, "WEB_DIST_DIR", str(tmp_path))
+    assert app_mod._web_dosya_coz("/kayit").endswith("index.html")
+
+
+def test_web_dosya_coz_path_traversal_engellenir(tmp_path, monkeypatch):
+    import app as app_mod
+    (tmp_path / "index.html").write_text("<html>app</html>")
+    monkeypatch.setattr(app_mod, "WEB_DIST_DIR", str(tmp_path))
+    sonuc = app_mod._web_dosya_coz("/../../etc/passwd")
+    assert sonuc.endswith("index.html")  # kök dışına çıkma → fallback
+
+
+def test_web_dosya_coz_dist_yoksa_none(tmp_path, monkeypatch):
+    import app as app_mod
+    monkeypatch.setattr(app_mod, "WEB_DIST_DIR", str(tmp_path / "yok"))
+    assert app_mod._web_dosya_coz("/") is None

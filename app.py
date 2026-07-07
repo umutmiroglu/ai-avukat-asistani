@@ -3871,6 +3871,42 @@ async def radar_gecmis(kullanici: str = Depends(require_auth)):
     return _radar_db.degisiklik_gecmisi(limit=50)
 
 
+# ── Web uygulaması (self-servis beta) — /app altında SPA servis ─────────────
+
+WEB_DIST_DIR = os.getenv(
+    "WEB_DIST_DIR",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "web_dist"),
+)
+
+
+def _web_dosya_coz(tam_yol: str) -> Optional[str]:
+    """/app isteğini web_dist içindeki dosyaya çözer; bilinmeyen yol → index.html.
+
+    Kök dizin dışına çıkma (path traversal) denemeleri fallback'e düşer.
+    Dist dizini yoksa None döner (web build bu sunucuda yok).
+    """
+    kok = os.path.abspath(WEB_DIST_DIR)
+    if not os.path.isdir(kok):
+        return None
+    aday = os.path.abspath(os.path.join(kok, tam_yol.lstrip("/")))
+    if aday != kok and not aday.startswith(kok + os.sep):
+        return os.path.join(kok, "index.html")
+    if os.path.isfile(aday):
+        return aday
+    return os.path.join(kok, "index.html")
+
+
+@app.get("/app{tam_yol:path}", include_in_schema=False)
+def web_uygulama(tam_yol: str):
+    dosya = _web_dosya_coz(tam_yol)
+    if dosya is None or not os.path.isfile(dosya):
+        raise HTTPException(
+            status_code=404,
+            detail="Web uygulaması bu sunucuda derlenmemiş.",
+        )
+    return FileResponse(dosya)
+
+
 @app.get("/", response_class=HTMLResponse)
 def anasayfa():
     return HTML_FORM
