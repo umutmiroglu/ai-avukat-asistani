@@ -304,16 +304,16 @@ def davet_kodu_uret(adet: int, olusturan: str) -> list[str]:
             for _ in range(adet):
                 for _deneme in range(5):
                     kod = _secrets.token_hex(4).upper()  # 8 hane, örn. "A3F9C1B2"
-                    try:
-                        cur.execute(
-                            "INSERT INTO davet_kodlari (kod, olusturan) VALUES (%s, %s)",
-                            (kod, olusturan),
-                        )
+                    # ON CONFLICT DO NOTHING: çakışma istisna fırlatmaz, transaction
+                    # bozulmaz — aynı toplu üretimdeki önceki kodlar korunur.
+                    cur.execute(
+                        "INSERT INTO davet_kodlari (kod, olusturan) VALUES (%s, %s) "
+                        "ON CONFLICT DO NOTHING RETURNING kod",
+                        (kod, olusturan),
+                    )
+                    if cur.fetchone():
                         kodlar.append(kod)
                         break
-                    except psycopg2.errors.UniqueViolation:
-                        conn.rollback()  # çakışma — yeniden dene
-                        continue
     return kodlar
 
 
