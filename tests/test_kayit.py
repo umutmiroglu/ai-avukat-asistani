@@ -96,3 +96,184 @@ def test_eposta_brevo_hatasi_false(monkeypatch):
 
     monkeypatch.setattr(eposta.httpx, "post", patlayan_post)
     assert eposta.gonder("ali@ornek.com", "Konu", "Govde") is False
+
+
+# ── Kayıt endpoint'leri ──────────────────────────────────────────────────────
+# kayit router'ı bağımsız mini-FastAPI'ye monte edilir; Redis ve db sahtelenir.
+
+class SahteRedis:
+    """Testte kullanılan minimal async Redis taklidi."""
+    def __init__(self):
+        self.veri: dict = {}
+
+    async def incr(self, key):
+        self.veri[key] = int(self.veri.get(key, 0)) + 1
+        return self.veri[key]
+
+    async def expire(self, key, sn):
+        return True
+
+    async def hset(self, key, mapping):
+        self.veri[key] = dict(mapping)
+
+    async def hgetall(self, key):
+        return dict(self.veri.get(key, {}))
+
+    async def set(self, key, value, ex=None):
+        self.veri[key] = value
+
+    async def get(self, key):
+        return self.veri.get(key)
+
+    async def delete(self, key):
+        self.veri.pop(key, None)
+
+
+class SahteDb:
+    def __init__(self):
+        self.kullanicilar: dict = {}
+        self.sifre_guncellemeleri: list = []
+
+    def get_user(self, username):
+        return self.kullanicilar.get(username)
+
+    def create_deneme_kullanici(self, email, password_hash):
+        if email in self.kullanicilar:
+            raise ValueError("var")
+        from datetime import datetime, timedelta, timezone
+        bitis = (datetime.now(timezone.utc) + timedelta(days=14)).isoformat()
+        self.kullanicilar[email] = {
+            "username": email, "tier": "deneme", "is_active": True,
+            "password_hash": password_hash, "deneme_bitis": bitis,
+        }
+        return {"id": 1, "username": email, "tier": "deneme", "deneme_bitis": bitis}
+
+    def update_password(self, username, yeni_sifre):
+        self.sifre_guncellemeleri.append((username, yeni_sifre))
+
+
+@pytest.fixture()
+def kayit_client(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    import kayit as kayit_mod
+
+    sahte_db = SahteDb()
+    gonderilenler: list = []
+    monkeypatch.setattr(kayit_mod, "_db", sahte_db)
+    monkeypatch.setattr(
+        kayit_mod._eposta, "gonder",
+        lambda alici, konu, govde: gonderilenler.append((alici, govde)) or True,
+    )
+
+    test_app = FastAPI()
+    test_app.include_router(kayit_mod.router)
+    test_app.state.redis = SahteRedis()
+    client = TestClient(test_app)
+    client.sahte_db = sahte_db
+    client.gonderilenler = gonderilenler
+    client.sahte_redis = test_app.state.redis
+    return client
+
+
+def test_kayit_kod_gonderir(kayit_client):
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "Ali@Ornek.com", "sifre": "gizli1234"})
+    assert r.status_code == 200
+    assert len(kayit_client.gonderilenler) == 1
+    alici, govde = kayit_client.gonderilenler[0]
+    assert alici == "ali@ornek.com"          # normalize edildi
+    assert "kayit:ali@ornek.com" in kayit_client.sahte_redis.veri
+
+
+def test_kayit_gecersiz_eposta_400(kayit_client):
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "bozuk-adres", "sifre": "gizli1234"})
+    assert r.status_code == 400
+
+
+def test_kayit_kisa_sifre_400(kayit_client):
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "ali@ornek.com", "sifre": "kisa"})
+    assert r.status_code == 400
+
+
+def test_kayit_mevcut_kullanici_409(kayit_client):
+    kayit_client.sahte_db.kullanicilar["ali@ornek.com"] = {"username": "ali@ornek.com"}
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+    assert r.status_code == 409
+
+
+def test_dogrula_dogru_kod_hesap_acar_ve_token_doner(kayit_client):
+    kayit_client.post("/api/auth/kayit",
+                      json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+    kod = kayit_client.sahte_redis.veri["kayit:ali@ornek.com"]["kod"]
+    r = kayit_client.post("/api/auth/dogrula",
+                          json={"email": "ali@ornek.com", "kod": kod})
+    assert r.status_code == 200
+    veri = r.json()
+    assert veri["tier"] == "deneme"
+    assert veri["username"] == "ali@ornek.com"
+    from auth import verify_token_tier
+    info = verify_token_tier(veri["token"])
+    assert info["tier"] == "deneme"
+    assert info["deneme_bitis"] is not None
+    # kayıt anahtarı temizlendi
+    assert "kayit:ali@ornek.com" not in kayit_client.sahte_redis.veri
+
+
+def test_dogrula_yanlis_kod_400(kayit_client):
+    kayit_client.post("/api/auth/kayit",
+                      json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+    r = kayit_client.post("/api/auth/dogrula",
+                          json={"email": "ali@ornek.com", "kod": "000000"})
+    assert r.status_code == 400
+    assert "ali@ornek.com" not in kayit_client.sahte_db.kullanicilar
+
+
+def test_dogrula_kod_yoksa_400(kayit_client):
+    r = kayit_client.post("/api/auth/dogrula",
+                          json={"email": "hic@yok.com", "kod": "123456"})
+    assert r.status_code == 400
+
+
+def test_kayit_ip_limiti_429(kayit_client):
+    for _ in range(5):
+        kayit_client.post("/api/auth/kayit",
+                          json={"email": "bozuk", "sifre": "x"})
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+    assert r.status_code == 429
+
+
+def test_sifre_sifirla_istek_hesap_yoksa_ayni_yanit(kayit_client):
+    """Hesap var/yok bilgisi sızdırılmamalı — her iki durumda aynı mesaj."""
+    r1 = kayit_client.post("/api/auth/sifre-sifirla-istek", json={"email": "yok@yok.com"})
+    kayit_client.sahte_db.kullanicilar["var@ornek.com"] = {
+        "username": "var@ornek.com", "is_active": True,
+    }
+    r2 = kayit_client.post("/api/auth/sifre-sifirla-istek", json={"email": "var@ornek.com"})
+    assert r1.status_code == r2.status_code == 200
+    assert r1.json() == r2.json()
+    assert len(kayit_client.gonderilenler) == 1  # yalnız var olan hesaba gönderildi
+
+
+def test_sifre_sifirla_dogru_kod_gunceller(kayit_client):
+    kayit_client.sahte_db.kullanicilar["ali@ornek.com"] = {
+        "username": "ali@ornek.com", "is_active": True,
+    }
+    kayit_client.post("/api/auth/sifre-sifirla-istek", json={"email": "ali@ornek.com"})
+    kod = kayit_client.sahte_redis.veri["sifre:ali@ornek.com"]
+    r = kayit_client.post("/api/auth/sifre-sifirla",
+                          json={"email": "ali@ornek.com", "kod": kod,
+                                "yeni_sifre": "yeni-gizli-123"})
+    assert r.status_code == 200
+    assert kayit_client.sahte_db.sifre_guncellemeleri == [("ali@ornek.com", "yeni-gizli-123")]
+
+
+def test_sifre_sifirla_yanlis_kod_400(kayit_client):
+    r = kayit_client.post("/api/auth/sifre-sifirla",
+                          json={"email": "ali@ornek.com", "kod": "000000",
+                                "yeni_sifre": "yeni-gizli-123"})
+    assert r.status_code == 400
