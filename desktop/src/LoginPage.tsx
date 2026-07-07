@@ -40,13 +40,13 @@ export default function LoginPage() {
 
                 <form className="login-form" onSubmit={handleSubmit}>
                     <div className="login-field">
-                        <label className="login-label" htmlFor="u">Kullanıcı adı</label>
+                        <label className="login-label" htmlFor="u">E-posta veya kullanıcı adı</label>
                         <input
                             id="u"
                             type="text"
                             value={username}
                             onChange={e => setUsername(e.target.value)}
-                            placeholder="kullanıcı adınız"
+                            placeholder="e-posta veya kullanıcı adınız"
                             required
                             autoFocus
                             autoComplete="username"
