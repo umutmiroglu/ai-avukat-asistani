@@ -1,9 +1,16 @@
-import { MemoryRouter, Routes, Route, Navigate } from "react-router-dom";
+import { MemoryRouter, BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { ThemeProvider } from "./ThemeContext";
 import LoginPage  from "./LoginPage";
+import KayitPage  from "./KayitPage";
+import SifreSifirlaPage from "./SifreSifirlaPage";
 import Dashboard  from "./Dashboard";
 import type { ReactNode } from "react";
+
+const isTauri = typeof window !== "undefined"
+    && !!(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+// Web production build'de Vite base ("/app/") router basename olur; dev/test'te "/"
+const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
     const { isAuthenticated } = useAuth();
@@ -17,6 +24,14 @@ function AppRoutes() {
             <Route
                 path="/login"
                 element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />}
+            />
+            <Route
+                path="/kayit"
+                element={isAuthenticated ? <Navigate to="/" replace /> : <KayitPage />}
+            />
+            <Route
+                path="/sifre-sifirla"
+                element={isAuthenticated ? <Navigate to="/" replace /> : <SifreSifirlaPage />}
             />
             <Route
                 path="/"
@@ -35,9 +50,15 @@ export default function App() {
     return (
         <ThemeProvider>
             <AuthProvider>
-                <MemoryRouter initialEntries={["/"]}>
-                    <AppRoutes />
-                </MemoryRouter>
+                {isTauri ? (
+                    <MemoryRouter initialEntries={["/"]}>
+                        <AppRoutes />
+                    </MemoryRouter>
+                ) : (
+                    <BrowserRouter basename={basename}>
+                        <AppRoutes />
+                    </BrowserRouter>
+                )}
             </AuthProvider>
         </ThemeProvider>
     );

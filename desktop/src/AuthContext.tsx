@@ -54,6 +54,7 @@ interface AuthContextType {
     isAuthenticated: boolean;
     login:           (username: string, password: string) => Promise<void>;
     logout:          () => Promise<void>;
+    tokenIleGiris:   (token: string, username: string, tier: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -117,11 +118,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTier(null);
     }
 
+    async function tokenIleGiris(t: string, user: string, tierValue: string): Promise<void> {
+        await storeSet(TOKEN_KEY, t);
+        await storeSet(USER_KEY, user);
+        await storeSet(TIER_KEY, tierValue);
+        setToken(t);
+        setUsername(user);
+        setTier(tierValue);
+    }
+
     // Store yüklenene kadar boş render — beyaz flash önler
     if (!ready) return null;
 
     return (
-        <AuthContext.Provider value={{ token, username, tier, isAuthenticated: !!token, login, logout }}>
+        <AuthContext.Provider value={{ token, username, tier, isAuthenticated: !!token, login, logout, tokenIleGiris }}>
             {children}
         </AuthContext.Provider>
     );
