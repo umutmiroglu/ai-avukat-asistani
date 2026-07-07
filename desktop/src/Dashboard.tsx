@@ -167,7 +167,7 @@ const SEKMELER = [
     { id: "arbkoc",      label: "Arabuluculuk Koç", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesapla, müzakere stratejisi al ve simüle et" },
     { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
     { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını R1→Sonnet pipeline ile analiz edin" },
-    { id: "computable_law", label: "Computable Law", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına çevir, davaları adım adım değerlendir" },
+    { id: "computable_law", label: "Hesaplanabilir Hukuk", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına çevir, davaları adım adım değerlendir" },
     { id: "muvekkil_portal", label: "Müvekkil Portal", Icon: Icons.MuvekkilPortal, aciklama: "Müvekkillere dava portalı davet et, belge paylaş, dava durumu bildir" },
     { id: "etebligat",      label: "E-Tebligat",      Icon: Icons.Etebligat,      aciklama: "PTT e-tebligat yönetimi, HMK/İİK süre takibi ve uyarıları" },
     { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve AI koç haftalık analiz raporu" },
