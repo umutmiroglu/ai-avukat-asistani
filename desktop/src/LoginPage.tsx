@@ -3,7 +3,7 @@
  * Logo + tek satır tagline + form, sıkı dikey ritim. Çelik Grisi palet.
  */
 import { FormEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import Wordmark from "./components/Wordmark";
 
@@ -68,12 +68,23 @@ export default function LoginPage() {
                         />
                     </div>
 
+                    <div style={{ textAlign: "right", marginTop: "-0.5rem" }}>
+                        <Link to="/sifre-sifirla" style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                            Şifremi unuttum
+                        </Link>
+                    </div>
+
                     {error && <div className="login-error">{error}</div>}
 
                     <button type="submit" disabled={loading} className="login-submit-btn">
                         {loading ? "Doğrulanıyor…" : "Giriş yap →"}
                     </button>
                 </form>
+
+                <p style={{ fontSize: "0.8rem", color: "var(--muted)", textAlign: "center", marginTop: "0.75rem" }}>
+                    Hesabınız yok mu?{" "}
+                    <Link to="/kayit" style={{ color: "var(--gold)" }}>14 gün ücretsiz deneyin</Link>
+                </p>
 
                 <p className="login-foot">
                     Bu sistem hukuki tavsiye sunmaz. Tüm çıktılar taslak niteliğindedir
