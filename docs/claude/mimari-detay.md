@@ -152,6 +152,14 @@ FastAPI + **ARQ + Redis** async job queue.
 - Kullanıcı endpoint'leri: `GET /api/kullanici/ben` (kullanım istatistikleri), `GET /api/kullanici/gecmis`
 - Tier limitleri: stajyer=5, solo_pro=150, buro_standard=300, buro_pro=9999 dava/ay (429 HTTP)
 - Paddle webhook: `POST /api/paddle/webhook` — HMAC-SHA256 imza doğrulama, subscription event → tier güncelle
+- **Self-servis kayıt (kayit.py):** `POST /api/auth/kayit` → Redis'te 15 dk TTL'li
+  6 haneli kod + bcrypt şifre hash'i → `POST /api/auth/dogrula` → `deneme` tier'lı
+  hesap (`deneme_bitis = +14 gün`) + otomatik JWT. Şifre sıfırlama: `sifre-sifirla-istek`
+  / `sifre-sifirla` çifti (hesap varlığı sızdırılmaz; her uç IP başına saatlik sınırlı).
+  Deneme süresi bitince `verify_token_tier` istekleri stajyer olarak işler (tembel),
+  login kalıcı düşürür.
+- **Web uygulaması:** `/app{path}` route'u `web_dist/` içinden SPA fallback ile servis
+  eder; Vite `base:"/app/"` (yalnız web build), router web'de `BrowserRouter basename="/app"`.
 
 ### KVKK Anonimleştirme — kvkk.py
 

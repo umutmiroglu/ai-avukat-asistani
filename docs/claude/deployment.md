@@ -56,6 +56,11 @@ VPS'teki `docker-compose.yml` **repo'dakinden ayrı** yönetilir (servis adları
 - `.dockerignore` — chroma_db/ ve .env hariç, fonts/ ve mevzuat/ dahil
 - `docker-compose.yml` — chroma_data named volume, mevzuat/ read-only mount
 - `.env.example` — TOGETHERAI_API_KEY + OPENAI_API_KEY=NA + JWT_SECRET + FIREBASE_KEY_PATH şablonu
+- **Web beta (2026-07-07):** Dockerfile'da `web-builder` (node:20-alpine) aşaması
+  `desktop/`'ı derler; çıktı `/app/web_dist` → `api.jussi.tr/app` altında servis edilir.
+  Yeni env değişkenleri: `EPOSTA_API_KEY` (Brevo — kayıt/şifre sıfırlama kodları;
+  yoksa kodlar log'a yazılır), `EPOSTA_GONDEREN` (varsayılan no-reply@jussi.tr),
+  `WEB_DIST_DIR` (varsayılan ./web_dist).
 
 ## VPS Docker Build Sorunları ve Çözümleri
 
