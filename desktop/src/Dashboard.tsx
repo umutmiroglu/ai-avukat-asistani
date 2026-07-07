@@ -413,7 +413,8 @@ function DashboardInner() {
                 {/* Content */}
                 <div className="app-content" style={{ position: "relative" }}>
                     {!showOnboard && banner && <ModulBanner key={banner.id} label={banner.label} Icon={banner.Icon ?? aktifObj.Icon} aciklama={banner.aciklama} />}
-                    <TourOverlay sekme={aktifSekme} />
+                    {/* Tur, karşılama modalı kapandıktan sonra başlar — ikisi çakışmasın */}
+                    {!showOnboard && <TourOverlay sekme={aktifSekme} />}
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
                       <ErrorBoundary>
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}
