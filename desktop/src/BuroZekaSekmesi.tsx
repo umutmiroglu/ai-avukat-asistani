@@ -90,7 +90,7 @@ function MetrikKart({ baslik, deger, renk, alt }: {
 
 /* ── Ana bileşen ─────────────────────────────────────────────────────────── */
 const BURO_ZEKA_ACIKLAMALAR: Record<AltSekme, [string, string]> = {
-    dashboard: ["Büro Metrikleri",  "Finans, kazanma oranı, skill kullanımı ve aktivite özeti"],
+    dashboard: ["Büro Metrikleri",  "Finans, kazanma oranı, beceri kullanımı ve aktivite özeti"],
     insight:   ["AI Koç Analizi",   "Haftalık brifing, riskler, fırsatlar ve önerilen aksiyonlar"],
 };
 
@@ -249,7 +249,7 @@ export default function BuroZekaSekmesi() {
                                 <div>
                                     <div style={{ fontSize: "0.72rem", color: "var(--muted)", fontWeight: 700,
                                                   letterSpacing: 1, marginBottom: "0.6rem" }}>
-                                        EN POPULER SKİLLLER
+                                        EN ÇOK KULLANILAN BECERİLER
                                     </div>
                                     <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxWidth: 480 }}>
                                         {ozet.skills.map((s, i) => (

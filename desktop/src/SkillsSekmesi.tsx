@@ -126,7 +126,7 @@ export default function SkillsSekmesi() {
     }
 
     function yeniForm() {
-        setSecili(null); formTemizle(); setHata(null); setGorunum("form"); goster("Yeni Skill", "Prompt, şablon veya kural tipinde yeni bir iş akışı skill'i tanımla");
+        setSecili(null); formTemizle(); setHata(null); setGorunum("form"); goster("Yeni Beceri", "Prompt, şablon veya kural tipinde yeni bir iş akışı becerisi tanımla");
     }
 
     function duzenlemeAc(s: Skill) {
@@ -190,7 +190,7 @@ export default function SkillsSekmesi() {
         skillJobSifirla();
         setAnlikSonuc(null);
         setGorunum("calistir");
-        goster("Skill Çalıştır", `"${s.ad}" skill'ini parametrelerle çalıştır ve sonucu gör`);
+        goster("Beceri Çalıştır", `"${s.ad}" becerisini parametrelerle çalıştır ve sonucu gör`);
     }
 
     async function calistir() {
@@ -237,10 +237,10 @@ export default function SkillsSekmesi() {
             <div style={{ marginBottom: "20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
                     <h2 data-tur="skills-baslik" style={{ color: "var(--gold)", fontSize: "1.25rem", fontWeight: 600, margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
-                        <Ikon name="ai" size={16} /> Skills — Beceri Kütüphanesi
+                        <Ikon name="ai" size={16} /> Beceri Kütüphanesi
                     </h2>
                     <p style={{ color: "var(--silver-dim)", fontSize: "0.85rem", marginTop: 4 }}>
-                        Tekrar kullandığınız iş akışlarını skill olarak kaydedin ve tek tıkla çalıştırın.
+                        Tekrar kullandığınız iş akışlarını beceri olarak kaydedin ve tek tıkla çalıştırın.
                     </p>
                 </div>
                 {gorunum === "liste" && (
@@ -253,7 +253,7 @@ export default function SkillsSekmesi() {
                             cursor: "pointer", fontWeight: 600, fontSize: "0.85rem",
                         }}
                     >
-                        + Yeni Skill
+                        + Yeni Beceri
                     </button>
                 )}
                 {gorunum !== "liste" && (
@@ -275,7 +275,7 @@ export default function SkillsSekmesi() {
                 <div>
                     {skills.length === 0 ? (
                         <div style={{ color: "var(--silver-dim)", fontSize: "0.9rem", padding: "40px 0", textAlign: "center" }}>
-                            Henüz skill yok. "Yeni Skill" ile başlayın.
+                            Henüz beceri yok. "Yeni Beceri" ile başlayın.
                         </div>
                     ) : (
                         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -356,11 +356,11 @@ export default function SkillsSekmesi() {
             {gorunum === "form" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     <h3 style={{ color: "var(--gold)", margin: 0, fontSize: "1rem" }}>
-                        {secili ? "Skill Düzenle" : "Yeni Skill Oluştur"}
+                        {secili ? "Beceriyi Düzenle" : "Yeni Beceri Oluştur"}
                     </h3>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <label style={{ color: "var(--silver)", fontSize: "0.85rem" }}>Skill Adı *</label>
+                        <label style={{ color: "var(--silver)", fontSize: "0.85rem" }}>Beceri Adı *</label>
                         <input
                             value={formAd}
                             onChange={(e) => setFormAd(e.target.value)}
@@ -386,7 +386,7 @@ export default function SkillsSekmesi() {
                             onChange={(e) => setFormTip(e.target.value as "prompt" | "template" | "kural")}
                             style={inputStil}
                         >
-                            <option value="prompt">AI Prompt — R1→Sonnet pipeline</option>
+                            <option value="prompt">AI Prompt — yapay zeka analizi</option>
                             <option value="template">Şablon — Parametre ikamesi, AI yok</option>
                             <option value="kural">Kural — Sabit metin, AI yok</option>
                         </select>

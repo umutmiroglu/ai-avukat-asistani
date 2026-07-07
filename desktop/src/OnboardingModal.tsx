@@ -202,7 +202,7 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 marginBottom:        "1.75rem",
                             }}>
                                 {[
-                                    { ikon: <Ikon name="terazi" size={20} />, baslik: "Dilekçe", aciklama: "6 alan doldurun, AI adversarial pipeline ile 4 bölümlü hukuki dossier üretsin." },
+                                    { ikon: <Ikon name="terazi" size={20} />, baslik: "Dilekçe", aciklama: "6 alanı doldurun, yapay zeka karşı argümanlarla sınanmış 4 bölümlü hukuki dosya üretsin." },
                                     { ikon: <Ikon name="arama" size={20} />, baslik: "İçtihat",  aciklama: "Yargıtay ve Danıştay kararlarını arayın, filtreleyin, atıf kopyalayın." },
                                     { ikon: <Ikon name="sohbet" size={20} />, baslik: "Asistan",  aciklama: "\"TMK m.166 nedir?\" gibi hukuki sorularınızı serbest metin ile sorun." },
                                     { ikon: <Ikon name="grafik" size={20} />, baslik: "Ekonomi",  aciklama: "Yasal faiz, kıdem tazminatı, harç ve vekalet ücreti hesaplayın." },

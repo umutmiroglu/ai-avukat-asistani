@@ -112,7 +112,7 @@ function SkorDairesi({ skor, alt, ust }: { skor: number; alt: number; ust: numbe
 // ── Ana Bileşen ──────────────────────────────────────────────────────────────
 
 const KAZANMA_ACIKLAMALAR: Record<"analiz" | "gecmis", string> = {
-    analiz: "Dava bilgilerini gir, AI pipeline ile kazanma olasılığını ve belirleyici faktörleri analiz et",
+    analiz: "Dava bilgilerini gir, kazanma olasılığını ve belirleyici faktörleri yapay zeka ile analiz et",
     gecmis: "Geçmiş tahminleri ve model doğruluk istatistiklerini incele, gerçek sonuçları kaydet",
 };
 

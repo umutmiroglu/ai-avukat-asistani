@@ -67,7 +67,7 @@ function FaizHesaplayici() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ anapara: parseFloat(anapara), baslangic, bitis, faiz_turu: tur }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             setSonuc(await res.json());
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
         finally { setYukleniyor(false); }
@@ -125,7 +125,7 @@ function KidemHesaplayici() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ aylik_ucret: parseFloat(ucret), calisma_baslangic: bas, calisma_bitis: bit, hesap_turu: tur }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             setSonuc(await res.json());
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
         finally { setYukleniyor(false); }
@@ -270,7 +270,7 @@ function ZamanAsimiHesaplayici() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ dava_turu: seciliTur, olay_tarihi: oyTarihi }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             setSonuc(await res.json());
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
         finally { setYukleniyor(false); }
@@ -344,7 +344,7 @@ function TercumeArayi() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ metin, hedef_dil: hedefDil }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             const d = await res.json();
             setCeviri(d.ceviri);
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }

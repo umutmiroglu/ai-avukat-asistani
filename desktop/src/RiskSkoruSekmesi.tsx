@@ -338,7 +338,7 @@ export default function RiskSkoruSekmesi() {
             {yukleniyor && (
                 <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
                     <div>{ilerlemeMetni}</div>
-                    <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>DeepSeek R1 maddeleri inceliyor, Claude Sonnet raporu hazırlıyor...</div>
+                    <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>Yapay zeka sözleşme maddelerini inceliyor, rapor hazırlanıyor...</div>
                 </div>
             )}
 

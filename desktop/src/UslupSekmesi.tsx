@@ -128,7 +128,7 @@ export default function UslupSekmesi() {
             const yeni = await res.json();
             setOrnekler(o => [yeni, ...o]);
             setYBaslik(""); setYMetin(""); setYapistirAcik(false);
-        } catch (e) { setFormHata(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { setFormHata(e instanceof Error ? e.message : "Bir hata oluştu."); }
         finally { setEkleniyor(false); }
     }
 
@@ -151,7 +151,7 @@ export default function UslupSekmesi() {
             }
             const yeni = await res.json();
             setOrnekler(o => [yeni, ...o]);
-        } catch (e) { showToast(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { showToast(e instanceof Error ? e.message : "Bir hata oluştu."); }
         finally {
             setDosyaYukleniyor(false);
             if (dosyaRef.current) dosyaRef.current.value = "";
@@ -182,7 +182,7 @@ export default function UslupSekmesi() {
             }
             const veri = await res.json();
             setProfil(veri.profil);
-        } catch (e) { showToast(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { showToast(e instanceof Error ? e.message : "Bir hata oluştu."); }
         finally { setProfilYukleniyor(false); }
     }
 
@@ -207,7 +207,7 @@ export default function UslupSekmesi() {
             const veri = await res.json();
             // Profil state'ini güncelle
             setProfil(p => p ? { ...p, derin_metrik: veri.derin_metrik } : p);
-        } catch (e) { alert(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { showToast(e instanceof Error ? e.message : "Bir hata oluştu."); }
         finally { setDerinYukleniyor(false); }
     }
 
@@ -225,7 +225,7 @@ export default function UslupSekmesi() {
                 throw new Error((err as { detail?: string }).detail ?? "Uyum skoru alınamadı.");
             }
             setUyumSonucu(await res.json());
-        } catch (e) { setUyumHata(e instanceof Error ? e.message : "Hata."); }
+        } catch (e) { setUyumHata(e instanceof Error ? e.message : "Bir hata oluştu."); }
         finally { setUyumYukleniyor(false); }
     }
 

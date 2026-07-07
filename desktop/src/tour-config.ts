@@ -8,7 +8,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
     dilekce: [
         { hedef: '[data-tur="davaci"]',   baslik: "Davacı Bilgisi",  aciklama: "Davacının adını ve bilgilerini girin. KVKK maskelemesi otomatik uygulanır." },
         { hedef: '[data-tur="olay"]',     baslik: "Olay Özeti",      aciklama: "Olayı kısaca anlatın — ne kadar detay, o kadar güçlü analiz." },
-        { hedef: '[data-tur="gonder"]',   baslik: "Dossier Oluştur", aciklama: "Formu doldurunca tıklayın. AI pipeline başlar, adımları gerçek zamanlı izlersiniz." },
+        { hedef: '[data-tur="gonder"]',   baslik: "Dosyayı Oluştur", aciklama: "Formu doldurunca tıklayın. Yapay zeka analizi başlar, adımları gerçek zamanlı izlersiniz." },
     ],
     sablon: [
         { hedef: '[data-tur="sablon-sec"]',  baslik: "Şablon Seçin",   aciklama: "7 hazır şablon türünden birini seçin." },
@@ -44,7 +44,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="arabuluculuk-taraf"]', baslik: "Başvurucu Taraf", aciklama: "Arabuluculuk başvurusunu yapan tarafın adını girin. KVKK anonimleştirmesi AI'ya gönderilmeden önce otomatik uygulanır." },
         { hedef: '[data-tur="arabuluculuk-dal"]', baslik: "Hukuk Dalı", aciklama: "Uyuşmazlığın hukuki dalını seçin — Jussi ilgili kanun maddelerini (Ticaret/İş/Tüketici) buna göre referans alır." },
         { hedef: '[data-tur="arabuluculuk-anlasmazlik"]', baslik: "Anlaşmazlık Konusu", aciklama: "Uyuşmazlığı özetleyin ve varsa talep edilen tutarı belirtin; BATNA/ZOPA analizi için en kritik girdidir. İpucu: bilinen alt/üst sınırları da eklerseniz müzakere aralığı daha isabetli çıkar." },
-        { hedef: '[data-tur="arabuluculuk-gonder"]', baslik: "Dossier Oluştur", aciklama: "Başvuru formu, müzakere stratejisi ve tutanak taslağını tek tıkla üretir. İşlem 30–90 saniye sürer, adımları gerçek zamanlı izleyebilirsiniz." },
+        { hedef: '[data-tur="arabuluculuk-gonder"]', baslik: "Belgeleri Oluştur", aciklama: "Başvuru formu, müzakere stratejisi ve tutanak taslağını tek tıkla üretir. İşlem 30–90 saniye sürer, adımları gerçek zamanlı izleyebilirsiniz." },
     ],
     icra: [
         { hedef: '[data-tur="icra-anapara"]', baslik: "Anapara Tutarı", aciklama: "TRY cinsinden anapara miktarını girin. Faiz hesabı bu değer üzerinden yürütülür; ondalık kesirlere gerek yoktur." },
@@ -85,14 +85,14 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="arbkoc-hesapla"]', baslik: "BATNA/ZOPA Hesapla", aciklama: "Analiz tamamlandıktan sonra Simülasyon sekmesine geçerek karşı taraf tepkilerini tur tur simüle edebilir, Strateji Raporu sekmesinde taktikler ve karşı taraf analizini görebilirsiniz." },
     ],
     skills: [
-        { hedef: '[data-tur="skills-baslik"]', baslik: "Beceri Kütüphanesi", aciklama: "Tekrar kullandığınız hukuki iş akışlarını skill olarak kaydedin — AI prompt, parametre şablonu veya büro kuralı olarak tanımlayabilirsiniz. İpucu: sık kullandığınız dava analiz promptlarını skill'e dönüştürün, tek tıkla çalıştırın." },
-        { hedef: '[data-tur="skills-yeni"]', baslik: "Yeni Skill Oluştur", aciklama: "Skill adı, tipi (AI Prompt / Şablon / Kural) ve prompt şablonunu girerek yeni bir iş akışı tanımlayın. {parametre} sözdizimi ile değişken alanlar ekleyebilirsiniz; çalıştırma sırasında her parametre için değer istenir." },
+        { hedef: '[data-tur="skills-baslik"]', baslik: "Beceri Kütüphanesi", aciklama: "Tekrar kullandığınız hukuki iş akışlarını beceri olarak kaydedin — AI komutu, parametre şablonu veya büro kuralı olarak tanımlayabilirsiniz. İpucu: sık kullandığınız dava analiz komutlarını beceriye dönüştürün, tek tıkla çalıştırın." },
+        { hedef: '[data-tur="skills-yeni"]', baslik: "Yeni Beceri Oluştur", aciklama: "Beceri adı, tipi (AI Prompt / Şablon / Kural) ve prompt şablonunu girerek yeni bir iş akışı tanımlayın. {parametre} sözdizimi ile değişken alanlar ekleyebilirsiniz; çalıştırma sırasında her parametre için değer istenir." },
     ],
     kazanma: [
         { hedef: '[data-tur="kazanma-ozet"]', baslik: "Dava Özeti", aciklama: "Davanın taraflarını, olayı ve hukuki dayanağını özetleyin; en az 30 karakter olması gerekir. İpucu: ne kadar detaylı olursa AI analizi o kadar isabetli olur." },
         { hedef: '[data-tur="kazanma-tur"]', baslik: "Dava Türü", aciklama: "İş, kira, ticaret, tazminat gibi dava türünü girin — model bu alana göre ilgili içtihadı ve risk faktörlerini önceliklendirir." },
         { hedef: '[data-tur="kazanma-delil"]', baslik: "Delil Durumu", aciklama: "Sözleşme, fatura, yazışma, tanık gibi elinizdeki delilleri listeleyin. Somut deliller skoru keskinleştirir; eksik deliller risk faktörü olarak işaretlenir." },
-        { hedef: '[data-tur="kazanma-baslat"]', baslik: "Analizi Başlat", aciklama: "AI pipeline başlar; kazanma olasılığı (0–100%), güven aralığı, kritik faktörler ve benzer içtihat referansları üretilir. Sonuçları Geçmiş sekmesine kaydedip gerçek dava sonucuyla karşılaştırabilirsiniz." },
+        { hedef: '[data-tur="kazanma-baslat"]', baslik: "Analizi Başlat", aciklama: "Yapay zeka analizi başlar; kazanma olasılığı (0–100%), güven aralığı, kritik faktörler ve benzer içtihat referansları üretilir. Sonuçları Geçmiş sekmesine kaydedip gerçek dava sonucuyla karşılaştırabilirsiniz." },
     ],
     computable_law: [
         { hedef: '[data-tur="computable_law-kanun"]', baslik: "Kanun Seçin", aciklama: "TBK, HMK, TTK gibi kanunlardan birini seçin; AI tarafından üretilen ağaç otomatik olarak bu kanuna atıfla etiketlenir." },
@@ -111,12 +111,12 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="etebligat-gonder"]', baslik: "PTT ile Gönder", aciklama: "Alıcı, konu ve içerik doldurulduktan sonra tıklayın. Başarılı gönderimde PTT ID alırsınız ve tebligat Giden listesinde durumu otomatik takip edilir." },
     ],
     buro_zeka: [
-        { hedef: '[data-tur="buro_zeka-nav"]', baslik: "Büro Metrikleri", aciklama: "Dashboard sekmesinde finans özeti, kazanma oranı ve aktif skill istatistiklerinizi tek ekranda görün. Veriler her sekme açılışında otomatik güncellenir." },
+        { hedef: '[data-tur="buro_zeka-nav"]', baslik: "Büro Metrikleri", aciklama: "Dashboard sekmesinde finans özeti, kazanma oranı ve aktif beceri istatistiklerinizi tek ekranda görün. Veriler her sekme açılışında otomatik güncellenir." },
         { hedef: '[data-tur="buro_zeka-insight"]', baslik: "AI Koç Analizi", aciklama: "AI Koç sekmesine geçerek haftalık brifing, risk ve fırsat analizi ile öncelikli aksiyon listesi alın. Sonuçlar finans, kazanma modeli ve aktivite verilerinize göre kişiselleştirilir." },
         { hedef: '[data-tur="buro_zeka-baslat"]', baslik: "Analizi Başlat", aciklama: "Tıklandığında R1 tüm büro verilerinizi analiz eder; Sonnet yapılandırılmış brifing üretir. İşlem ~30 saniye sürer ve son sonuç otomatik kaydedilir — her ziyarette yeniden başlatmanıza gerek yoktur." },
     ],
     uyap_zeka: [
-        { hedef: '[data-tur="uyap_zeka-baslik"]', baslik: "UYAP Zeka", aciklama: "Chrome extension UYAP'ta gezinirken duruşma ve karar olaylarını otomatik tespit eder ve buraya gönderir. Extension yüklü değilse chrome-extension/ klasöründen yükleyin ve UYAP'ta birkaç sayfaya girin." },
+        { hedef: '[data-tur="uyap_zeka-baslik"]', baslik: "UYAP Zekası", aciklama: "Chrome eklentisi UYAP'ta gezinirken duruşma ve karar olaylarını otomatik tespit eder ve buraya gönderir. Eklenti yüklü değilse chrome-extension/ klasöründen yükleyin ve UYAP'ta birkaç sayfaya girin." },
         { hedef: '[data-tur="uyap_zeka-yenile"]', baslik: "Yenile", aciklama: "Aktivite listesi 30 saniyede bir otomatik güncellenir; acil kontrol için Yenile butonuna tıklayın. Her aktiviteye tıkladığınızda sağ panelde AI tarafından hazırlanan duruşma veya karar raporu görünür." },
         { hedef: '[data-tur="uyap_zeka-liste"]', baslik: "Aktivite Listesi", aciklama: "UYAP'ta gerçekleşen yeni dava, duruşma ve karar olayları burada listelenir. Duruşma ve karar tipindeki aktiviteleri seçtiğinizde AI hazırlık raporu ~30–60 saniyede otomatik oluşturulur." },
     ],

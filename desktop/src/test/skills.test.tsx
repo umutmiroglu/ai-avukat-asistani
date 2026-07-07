@@ -62,10 +62,10 @@ describe("SkillsSekmesi", () => {
         expect(() => renderSkills()).not.toThrow();
     });
 
-    it("Skills başlığı ve Yeni Skill butonu mevcut", () => {
+    it("Beceri Kütüphanesi başlığı ve Yeni Beceri butonu mevcut", () => {
         renderSkills();
-        expect(screen.getByText(/skills/i)).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /\+ yeni skill/i })).toBeInTheDocument();
+        expect(screen.getByText(/beceri kütüphanesi/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /\+ yeni beceri/i })).toBeInTheDocument();
     });
 
     it("skill listesini almak için fetch çağrısı yapılıyor", () => {

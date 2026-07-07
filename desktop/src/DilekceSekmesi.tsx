@@ -229,7 +229,7 @@ export default function DilekceSekmesi() {
                 await yukleBolumler(job_id);
             } else {
                 setDurum("hata");
-                setHata("Pipeline hatası: " + data);
+                setHata("Analiz beklenmedik şekilde sonlandı: " + data);
             }
         });
 
@@ -267,7 +267,7 @@ export default function DilekceSekmesi() {
                     clearInterval(pollRef.current!);
                     pollRef.current = null;
                     setDurum("hata");
-                    setHata("Pipeline hatası.");
+                    setHata("Analiz sırasında bir hata oluştu. Lütfen tekrar deneyin.");
                 }
             } catch {
                 // Geçici ağ hatası — polling devam etsin
