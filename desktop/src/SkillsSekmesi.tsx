@@ -32,7 +32,7 @@ interface Skill {
 type Gorunum = "liste" | "form" | "calistir";
 
 const TIP_ETIKETI: Record<string, React.ReactNode> = {
-    prompt:   <><Ikon name="ai" size={13} /> AI Prompt</>,
+    prompt:   <><Ikon name="ai" size={13} /> Yapay Zeka Komutu</>,
     template: <><Ikon name="belge" size={13} /> Şablon</>,
     kural:    <><Ikon name="liste" size={13} /> Kural</>,
 };
@@ -386,9 +386,9 @@ export default function SkillsSekmesi() {
                             onChange={(e) => setFormTip(e.target.value as "prompt" | "template" | "kural")}
                             style={inputStil}
                         >
-                            <option value="prompt">AI Prompt — yapay zeka analizi</option>
-                            <option value="template">Şablon — Parametre ikamesi, AI yok</option>
-                            <option value="kural">Kural — Sabit metin, AI yok</option>
+                            <option value="prompt">Yapay Zeka Komutu — yapay zeka analizi</option>
+                            <option value="template">Şablon — Parametre ikamesi, yapay zeka yok</option>
+                            <option value="kural">Kural — Sabit metin, yapay zeka yok</option>
                         </select>
                     </div>
 
@@ -508,7 +508,7 @@ export default function SkillsSekmesi() {
                     >
                         {calistirDurum === "yukleniyor"
                             ? secili.tip === "prompt"
-                                ? <><Ikon name="bekle" size={14} /> AI analiz yapıyor...</>
+                                ? <><Ikon name="bekle" size={14} /> Yapay zeka analiz yapıyor...</>
                                 : <><Ikon name="bekle" size={14} /> İşleniyor...</>
                             : "▶ Çalıştır"}
                     </button>

@@ -699,7 +699,7 @@ export default function WhatsAppSekmesi() {
                                                         }}
                                                     >
                                                         <Ikon name="ai" size={13} />
-                                                        <span>AI Önerisi — Onay Bekliyor</span>
+                                                        <span>Yapay Zeka Önerisi — Onay Bekliyor</span>
                                                     </div>
 
                                                     {duzenleniyor ? (

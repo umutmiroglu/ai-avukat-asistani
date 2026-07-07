@@ -97,7 +97,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
             const { yeni_metin } = (await res.json()) as { yeni_metin: string };
             onUygula(yeni_metin);
         } catch (err) {
-            showToast(err instanceof Error ? err.message : "AI yeniden yazma başarısız.");
+            showToast(err instanceof Error ? err.message : "Yapay zeka ile yeniden yazma başarısız.");
             onKapat();
         } finally {
             setYukleniyor(null);
@@ -132,7 +132,7 @@ export default function AiYenidenYazMenu({ x, y, secilenMetin, onUygula, onKapat
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
             }}>
-                AI ile Yeniden Yaz
+                Yapay Zeka ile Yeniden Yaz
             </div>
 
             {hicSecilenYok ? (

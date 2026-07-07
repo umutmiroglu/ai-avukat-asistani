@@ -110,7 +110,7 @@ const labelStyle: React.CSSProperties = {
 
 const DILEKCE_ACIKLAMALAR: Record<string, string> = {
     analiz:   "Risk tieri, güçlü/zayıf yönler ve hukuki değerlendirme",
-    dilekce:  "AI tarafından üretilen dilekçe taslağı — düzenle, kopyala veya indir",
+    dilekce:  "Yapay zeka tarafından üretilen dilekçe taslağı — düzenleyin, kopyalayın veya indirin",
     strateji: "Dava yönetimi, delil stratejisi ve alternatif çözüm önerileri",
     emsal:    "Harvey atıf haritası ile ilgili Yargıtay kararları ve içtihat",
 };

@@ -19,7 +19,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="kontrol-denetle"]', baslik: "Denetle",              aciklama: "Büro politikalarınıza uygunluk denetimi çalıştırır." },
     ],
     asistan: [
-        { hedef: "textarea", baslik: "Sorunuzu Sorun", aciklama: "Mevzuat bazlı RAG sohbet — ChromaDB ve Llama ile hukuki sorularınızı yanıtlar." },
+        { hedef: "textarea", baslik: "Sorunuzu Sorun", aciklama: "Mevzuat tabanlı sohbet — yüklü kanun ve içtihat veritabanıyla hukuki sorularınızı yanıtlar." },
     ],
     ekonomi: [
         { hedef: '[data-tur="ekonomi-tur"]',     baslik: "Hesaplama Türü", aciklama: "Faiz, kıdem, harç veya vekalet hesabı seçin." },
@@ -30,7 +30,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
     ],
     kasam: [
         { hedef: '[data-tur="kasam-koleksiyon"]', baslik: "Dava Dosyası Oluşturun", aciklama: "Davalarınızı klasörlere ayırın — 'Tahliye', 'İşçi Alacağı' gibi." },
-        { hedef: '[data-tur="kasam-belge"]',      baslik: "Belge Yükleyin",          aciklama: "PDF dosyalarınızı yükleyin, ChromaDB'ye indekslenir." },
+        { hedef: '[data-tur="kasam-belge"]',      baslik: "Belge Yükleyin",          aciklama: "PDF dosyalarınızı yükleyin, arama için otomatik indekslenir." },
         { hedef: '[data-tur="kasam-sohbet"]',     baslik: "Belgelerle Konuşun",      aciklama: "'Bilirkişi raporunda kusur oranı kime verilmiş?' gibi sorular sorun." },
     ],
     finans: [
@@ -41,7 +41,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="abonelik-plan"]', baslik: "Plan Detaylarınız", aciklama: "Mevcut planınız ve aylık kullanım istatistikleriniz burada." },
     ],
     arabuluculuk: [
-        { hedef: '[data-tur="arabuluculuk-taraf"]', baslik: "Başvurucu Taraf", aciklama: "Arabuluculuk başvurusunu yapan tarafın adını girin. KVKK anonimleştirmesi AI'ya gönderilmeden önce otomatik uygulanır." },
+        { hedef: '[data-tur="arabuluculuk-taraf"]', baslik: "Başvurucu Taraf", aciklama: "Arabuluculuk başvurusunu yapan tarafın adını girin. KVKK anonimleştirmesi yapay zekaya gönderilmeden önce otomatik uygulanır." },
         { hedef: '[data-tur="arabuluculuk-dal"]', baslik: "Hukuk Dalı", aciklama: "Uyuşmazlığın hukuki dalını seçin — Jussi ilgili kanun maddelerini (Ticaret/İş/Tüketici) buna göre referans alır." },
         { hedef: '[data-tur="arabuluculuk-anlasmazlik"]', baslik: "Anlaşmazlık Konusu", aciklama: "Uyuşmazlığı özetleyin ve varsa talep edilen tutarı belirtin; BATNA/ZOPA analizi için en kritik girdidir. İpucu: bilinen alt/üst sınırları da eklerseniz müzakere aralığı daha isabetli çıkar." },
         { hedef: '[data-tur="arabuluculuk-gonder"]', baslik: "Belgeleri Oluştur", aciklama: "Başvuru formu, müzakere stratejisi ve tutanak taslağını tek tıkla üretir. İşlem 30–90 saniye sürer, adımları gerçek zamanlı izleyebilirsiniz." },
@@ -59,12 +59,12 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="ceviri-kaynak"]', baslik: "Kaynak Dil", aciklama: "Çevireceğiniz metnin dilini seçin. 12 dil desteklenir; hukuki terimler ve kanun madde numaraları otomatik olarak korunur." },
         { hedef: '[data-tur="ceviri-hedef"]', baslik: "Hedef Dil", aciklama: "Çevirinin yapılacağı dili seçin. Ok butonuyla iki dili hızlıca takas edebilir, mevcut metinler de yer değiştirir." },
         { hedef: '[data-tur="ceviri-metin"]', baslik: "Hukuki Metin", aciklama: "Çevirmek istediğiniz dilekçe, sözleşme veya belge metnini yapıştırın. Maksimum 8.000 karakter; büyük belgeler için parçalara bölün." },
-        { hedef: '[data-tur="ceviri-cevir"]', baslik: "Çevir", aciklama: "Llama 3.3 70B modeli hukuki terminolojiye özel çeviriyi üretir. Kısayol: Ctrl+Enter. Sonucu Word dosyası olarak da indirebilirsiniz." },
+        { hedef: '[data-tur="ceviri-cevir"]', baslik: "Çevir", aciklama: "Yapay zeka hukuki terminolojiye özel çeviriyi üretir. Kısayol: Ctrl+Enter. Sonucu Word dosyası olarak da indirebilirsiniz." },
     ],
     video: [
-        { hedef: '[data-tur="video-baslik"]', baslik: "Toplantı Başlığı", aciklama: "Toplantının konusunu girin — bu başlık kayıt geçmişinde görünür ve müvekkile iletilen linkin metinsel bağlamını oluşturur." },
+        { hedef: '[data-tur="video-baslik"]', baslik: "Toplantı Başlığı", aciklama: "Toplantının konusunu girin — bu başlık kayıt geçmişinde görünür ve müvekkile iletilen bağlantının metinsel bağlamını oluşturur." },
         { hedef: '[data-tur="video-muvekkil"]', baslik: "Müvekkil Adı", aciklama: "Opsiyonel: Toplantıya katılacak müvekkili ekleyin. Yalnızca kayıt amacıyla saklanır; müvekkil tarayıcıdan bağlanabilir, uygulama gerekmez." },
-        { hedef: '[data-tur="video-baslat"]', baslik: "Toplantı Başlat", aciklama: "Jitsi odası oluşturulur ve link panoya kopyalanabilir. Müvekkile linki gönderin; tarayıcıdan katılabilir, herhangi bir uygulama indirmesi gerekmez." },
+        { hedef: '[data-tur="video-baslat"]', baslik: "Toplantı Başlat", aciklama: "Görüşme odası oluşturulur ve bağlantı panoya kopyalanabilir. Müvekkile bağlantıyı gönderin; tarayıcıdan katılabilir, herhangi bir uygulama indirmesi gerekmez." },
     ],
     risk: [
         { hedef: '[data-tur="risk-metin"]', baslik: "Sözleşme Metni", aciklama: "Analiz edilecek sözleşme veya belge metnini yapıştırın. PDF veya DOCX dosyasını da sürükle-bırak yöntemiyle yükleyebilirsiniz." },
@@ -85,47 +85,47 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="arbkoc-hesapla"]', baslik: "BATNA/ZOPA Hesapla", aciklama: "Analiz tamamlandıktan sonra Simülasyon sekmesine geçerek karşı taraf tepkilerini tur tur simüle edebilir, Strateji Raporu sekmesinde taktikler ve karşı taraf analizini görebilirsiniz." },
     ],
     skills: [
-        { hedef: '[data-tur="skills-baslik"]', baslik: "Beceri Kütüphanesi", aciklama: "Tekrar kullandığınız hukuki iş akışlarını beceri olarak kaydedin — AI komutu, parametre şablonu veya büro kuralı olarak tanımlayabilirsiniz. İpucu: sık kullandığınız dava analiz komutlarını beceriye dönüştürün, tek tıkla çalıştırın." },
-        { hedef: '[data-tur="skills-yeni"]', baslik: "Yeni Beceri Oluştur", aciklama: "Beceri adı, tipi (AI Prompt / Şablon / Kural) ve prompt şablonunu girerek yeni bir iş akışı tanımlayın. {parametre} sözdizimi ile değişken alanlar ekleyebilirsiniz; çalıştırma sırasında her parametre için değer istenir." },
+        { hedef: '[data-tur="skills-baslik"]', baslik: "Beceri Kütüphanesi", aciklama: "Tekrar kullandığınız hukuki iş akışlarını beceri olarak kaydedin — yapay zeka komutu, parametre şablonu veya büro kuralı olarak tanımlayabilirsiniz. İpucu: sık kullandığınız dava analiz komutlarını beceriye dönüştürün, tek tıkla çalıştırın." },
+        { hedef: '[data-tur="skills-yeni"]', baslik: "Yeni Beceri Oluştur", aciklama: "Beceri adı, tipi (Yapay Zeka Komutu / Şablon / Kural) ve prompt şablonunu girerek yeni bir iş akışı tanımlayın. {parametre} sözdizimi ile değişken alanlar ekleyebilirsiniz; çalıştırma sırasında her parametre için değer istenir." },
     ],
     kazanma: [
-        { hedef: '[data-tur="kazanma-ozet"]', baslik: "Dava Özeti", aciklama: "Davanın taraflarını, olayı ve hukuki dayanağını özetleyin; en az 30 karakter olması gerekir. İpucu: ne kadar detaylı olursa AI analizi o kadar isabetli olur." },
+        { hedef: '[data-tur="kazanma-ozet"]', baslik: "Dava Özeti", aciklama: "Davanın taraflarını, olayı ve hukuki dayanağını özetleyin; en az 30 karakter olması gerekir. İpucu: ne kadar detaylı olursa yapay zeka analizi o kadar isabetli olur." },
         { hedef: '[data-tur="kazanma-tur"]', baslik: "Dava Türü", aciklama: "İş, kira, ticaret, tazminat gibi dava türünü girin — model bu alana göre ilgili içtihadı ve risk faktörlerini önceliklendirir." },
         { hedef: '[data-tur="kazanma-delil"]', baslik: "Delil Durumu", aciklama: "Sözleşme, fatura, yazışma, tanık gibi elinizdeki delilleri listeleyin. Somut deliller skoru keskinleştirir; eksik deliller risk faktörü olarak işaretlenir." },
         { hedef: '[data-tur="kazanma-baslat"]', baslik: "Analizi Başlat", aciklama: "Yapay zeka analizi başlar; kazanma olasılığı (0–100%), güven aralığı, kritik faktörler ve benzer içtihat referansları üretilir. Sonuçları Geçmiş sekmesine kaydedip gerçek dava sonucuyla karşılaştırabilirsiniz." },
     ],
     computable_law: [
-        { hedef: '[data-tur="computable_law-kanun"]', baslik: "Kanun Seçin", aciklama: "TBK, HMK, TTK gibi kanunlardan birini seçin; AI tarafından üretilen ağaç otomatik olarak bu kanuna atıfla etiketlenir." },
-        { hedef: '[data-tur="computable_law-metin"]', baslik: "Kanun Maddesi", aciklama: "Karar ağacına dönüştürmek istediğiniz kanun maddesinin tam metnini yapıştırın. AI maddeyi evet/hayır dallarına ayırır ve her kola farklı hukuki sonuç bağlar." },
+        { hedef: '[data-tur="computable_law-kanun"]', baslik: "Kanun Seçin", aciklama: "TBK, HMK, TTK gibi kanunlardan birini seçin; yapay zeka tarafından üretilen ağaç otomatik olarak bu kanuna atıfla etiketlenir." },
+        { hedef: '[data-tur="computable_law-metin"]', baslik: "Kanun Maddesi", aciklama: "Karar ağacına dönüştürmek istediğiniz kanun maddesinin tam metnini yapıştırın. Yapay zeka maddeyi evet/hayır dallarına ayırır ve her kola farklı hukuki sonuç bağlar." },
         { hedef: '[data-tur="computable_law-olustur"]', baslik: "Ağaç Oluştur", aciklama: "R1 modeli maddeyi analiz eder, görsel React Flow karar ağacı üretir ve kütüphaneye kaydeder. Ağacı Dava Değerlendir sekmesinde gerçek bir davaya uygulayarak adım adım hukuki sonuca ulaşabilirsiniz." },
     ],
     muvekkil_portal: [
         { hedef: '[data-tur="muvekkil_portal-nav"]', baslik: "Portal Sekmeleri", aciklama: "Müvekkiller / Davalar / Belgeler sekmelerini kullanarak müvekkil yönetimini merkezi olarak yürütün. Müvekkiller sekmesinde bir müvekkil seçildiğinde dava ve belgeler otomatik filtrelenir." },
-        { hedef: '[data-tur="muvekkil_portal-davet"]', baslik: "Müvekkil Davet Et", aciklama: "İsim ve e-posta girerek tek kullanımlık davet linki oluşturun. Müvekkil linke tıklayarak tarayıcıdan portala erişir — uygulama indirmesi gerekmez." },
-        { hedef: '[data-tur="muvekkil_portal-isim"]', baslik: "Müvekkil Adı", aciklama: "Müvekkilin adını ve e-posta adresini girin. JWT magic link 30 gün geçerlidir ve KVKK kapsamında güvenli erişim sağlar; link tek kullanımlıktır." },
+        { hedef: '[data-tur="muvekkil_portal-davet"]', baslik: "Müvekkil Davet Et", aciklama: "İsim ve e-posta girerek tek kullanımlık davet bağlantısı oluşturun. Müvekkil bağlantıya tıklayarak tarayıcıdan portala erişir — uygulama indirmesi gerekmez." },
+        { hedef: '[data-tur="muvekkil_portal-isim"]', baslik: "Müvekkil Adı", aciklama: "Müvekkilin adını ve e-posta adresini girin. Davet bağlantısı 30 gün geçerlidir ve KVKK kapsamında güvenli erişim sağlar; bağlantı tek kullanımlıktır." },
     ],
     etebligat: [
         { hedef: '[data-tur="etebligat-baslik"]', baslik: "E-Tebligat Yönetimi", aciklama: "PTT e-tebligat entegrasyonu ile gelen ve giden tebligatlarınızı takip edin. HMK/İİK süre hesaplamaları otomatik çalışır; kritik sürelere yaklaşıldığında renk kodlu uyarılar görünür." },
-        { hedef: '[data-tur="etebligat-nav"]', baslik: "Tebligat Sekmeleri", aciklama: "Gelen tebligatları görüntüleyin, süre uyarılarını takip edin veya Gönder sekmesinden yeni PTT e-tebligatı oluşturun. AI Sınıflandır butonu ile hukuki kategori otomatik atanır." },
+        { hedef: '[data-tur="etebligat-nav"]', baslik: "Tebligat Sekmeleri", aciklama: "Gelen tebligatları görüntüleyin, süre uyarılarını takip edin veya Gönder sekmesinden yeni PTT e-tebligatı oluşturun. Yapay Zeka ile Sınıflandır butonu hukuki kategoriyi otomatik atanır." },
     ],
     buro_zeka: [
         { hedef: '[data-tur="buro_zeka-nav"]', baslik: "Büro Metrikleri", aciklama: "Dashboard sekmesinde finans özeti, kazanma oranı ve aktif beceri istatistiklerinizi tek ekranda görün. Veriler her sekme açılışında otomatik güncellenir." },
-        { hedef: '[data-tur="buro_zeka-insight"]', baslik: "AI Koç Analizi", aciklama: "AI Koç sekmesine geçerek haftalık brifing, risk ve fırsat analizi ile öncelikli aksiyon listesi alın. Sonuçlar finans, kazanma modeli ve aktivite verilerinize göre kişiselleştirilir." },
+        { hedef: '[data-tur="buro_zeka-insight"]', baslik: "Yapay Zeka Koç Analizi", aciklama: "Yapay Zeka Koç sekmesine geçerek haftalık brifing, risk ve fırsat analizi ile öncelikli aksiyon listesi alın. Sonuçlar finans, kazanma modeli ve aktivite verilerinize göre kişiselleştirilir." },
     ],
     uyap_zeka: [
         { hedef: '[data-tur="uyap_zeka-baslik"]', baslik: "UYAP Zekası", aciklama: "Chrome eklentisi UYAP'ta gezinirken duruşma ve karar olaylarını otomatik tespit eder ve buraya gönderir. Eklenti yüklü değilse chrome-extension/ klasöründen yükleyin ve UYAP'ta birkaç sayfaya girin." },
-        { hedef: '[data-tur="uyap_zeka-yenile"]', baslik: "Yenile", aciklama: "Aktivite listesi 30 saniyede bir otomatik güncellenir; acil kontrol için Yenile butonuna tıklayın. Her aktiviteye tıkladığınızda sağ panelde AI tarafından hazırlanan duruşma veya karar raporu görünür." },
-        { hedef: '[data-tur="uyap_zeka-liste"]', baslik: "Aktivite Listesi", aciklama: "UYAP'ta gerçekleşen yeni dava, duruşma ve karar olayları burada listelenir. Duruşma ve karar tipindeki aktiviteleri seçtiğinizde AI hazırlık raporu ~30–60 saniyede otomatik oluşturulur." },
+        { hedef: '[data-tur="uyap_zeka-yenile"]', baslik: "Yenile", aciklama: "Aktivite listesi 30 saniyede bir otomatik güncellenir; acil kontrol için Yenile butonuna tıklayın. Her aktiviteye tıkladığınızda sağ panelde yapay zeka tarafından hazırlanan duruşma veya karar raporu görünür." },
+        { hedef: '[data-tur="uyap_zeka-liste"]', baslik: "Aktivite Listesi", aciklama: "UYAP'ta gerçekleşen yeni dava, duruşma ve karar olayları burada listelenir. Duruşma ve karar tipindeki aktiviteleri seçtiğinizde yapay zeka hazırlık raporu ~30–60 saniyede otomatik oluşturulur." },
     ],
     dava_dna: [
         { hedef: '[data-tur="dava_dna-davaid"]', baslik: "Dava No", aciklama: "Esas numarasını (örn. 2024/1234) girin; DNA haritası bu kimlikle kaydedilir ve sonraki açılışlarda sol paneldeki Kayıtlı sekmesinden erişilir." },
         { hedef: '[data-tur="dava_dna-belge"]', baslik: "Belge Yükle", aciklama: "PDF, DOCX veya TXT formatında belgeler yükleyin — dilekçe, tanık ifadesi, sözleşme ve mahkeme kararını birlikte karşılaştırabilirsiniz. Çoklu seçim desteklenir; her belge ayrı analiz edilir." },
-        { hedef: '[data-tur="dava_dna-cikart"]', baslik: "DNA Haritası Çıkar", aciklama: "AI belgeleri analiz eder; Zaman Çizelgesi (kronoloji), Taraf Ağı (rol bazlı ilişki haritası) ve Delil Haritası (iddia→delil→güç skoru) otomatik üretilir. İşlem ~30–90 saniye sürer." },
+        { hedef: '[data-tur="dava_dna-cikart"]', baslik: "DNA Haritası Çıkar", aciklama: "Yapay zeka belgeleri analiz eder; Zaman Çizelgesi (kronoloji), Taraf Ağı (rol bazlı ilişki haritası) ve Delil Haritası (iddia→delil→güç skoru) otomatik üretilir. İşlem ~30–90 saniye sürer." },
     ],
     whatsapp: [
         { hedef: '[data-tur="whatsapp-durum"]', baslik: "Bağlantı Durumu", aciklama: "WhatsApp bağlantı durumunu buradan izleyin. Bağlanmak için Meta Business API kimlik bilgilerini .env dosyasına ekleyin: WHATSAPP_TOKEN, WHATSAPP_PHONE_ID ve WHATSAPP_APP_SECRET." },
-        { hedef: '[data-tur="whatsapp-otomod"]', baslik: "Otomatik Mod", aciklama: "Otomatik Mod açıkken gelen mesajlara AI yanıtları otomatik gönderilir. Kapalıyken önce sizin onayınızı bekler — önerilen yanıtı düzenleyip Gönder'e tıklarsınız. Başlangıçta kapalı tutulması önerilir." },
-        { hedef: '[data-tur="whatsapp-listesi"]', baslik: "Konuşma Listesi", aciklama: "Sol panelden bir müvekkil konuşması seçin; sağ panelde mesaj geçmişi ve bekleyen AI önerileri görünür. Bekleyen önerileri onaylayabilir, düzenleyebilir veya iptal edebilirsiniz." },
+        { hedef: '[data-tur="whatsapp-otomod"]', baslik: "Otomatik Mod", aciklama: "Otomatik Mod açıkken gelen mesajlara yapay zeka yanıtları otomatik gönderilir. Kapalıyken önce sizin onayınızı bekler — önerilen yanıtı düzenleyip Gönder'e tıklarsınız. Başlangıçta kapalı tutulması önerilir." },
+        { hedef: '[data-tur="whatsapp-listesi"]', baslik: "Konuşma Listesi", aciklama: "Sol panelden bir müvekkil konuşması seçin; sağ panelde mesaj geçmişi ve bekleyen yapay zeka önerileri görünür. Bekleyen önerileri onaylayabilir, düzenleyebilir veya iptal edebilirsiniz." },
     ],
 
     // ── Alt-sekme turları ─────────────────────────────────────────────────

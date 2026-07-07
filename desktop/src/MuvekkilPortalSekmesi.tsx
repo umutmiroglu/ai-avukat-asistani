@@ -554,7 +554,7 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
 const MUVEKKIL_ACIKLAMALAR: Record<AltSekme, string> = {
     muvekkillerr: "Müvekkil listesini yönet, portal daveti gönder ve iletişim bilgilerini güncelle",
     davalar:      "Müvekkile atanan davaları görüntüle ve portal üzerinden durumunu paylaş",
-    belgeler:     "Müvekkille belge paylaş — portal üzerinden güvenli erişim linki oluştur",
+    belgeler:     "Müvekkille belge paylaş — portal üzerinden güvenli erişim bağlantısı oluştur",
 };
 
 export default function MuvekkilPortalSekmesi() {

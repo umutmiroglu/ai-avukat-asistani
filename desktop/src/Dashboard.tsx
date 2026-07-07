@@ -152,28 +152,28 @@ const SEKMELER = [
     { id: "dilekce",  label: "Dilekçe",  Icon: Icons.Dilekce,  aciklama: "Karşı argümanlarla sınanmış 4 bölümlü hukuki dosya"    },
     { id: "ictihat",  label: "İçtihat",  Icon: Icons.Ictihat,  aciklama: "Yargıtay · Danıştay · UYAP Emsal"             },
     { id: "kasam",    label: "Kasam",    Icon: Icons.Kasam,    aciklama: "Dava dosyaları ve belge yönetimi"              },
-    { id: "asistan",  label: "Asistan",  Icon: Icons.Asistan,  aciklama: "Mevzuat bazlı RAG sohbet"                      },
+    { id: "asistan",  label: "Asistan",  Icon: Icons.Asistan,  aciklama: "Mevzuat bazlı sohbet asistanı"                      },
     { id: "ekonomi",  label: "Ekonomi",  Icon: Icons.Ekonomi,  aciklama: "Yasal faiz, harç hesaplama, zamanaşımı"        },
-    { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretin"           },
+    { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretimi"           },
     { id: "kontrol",  label: "Kontrol",  Icon: Icons.Kontrol,  aciklama: "HMK prosedürel ve stratejik denetim"           },
     { id: "arabuluculuk", label: "Arabuluculuk", Icon: Icons.Arabuluculuk, aciklama: "Zorunlu arabuluculuk başvurusu ve müzakere stratejisi" },
     { id: "icra",     label: "İcra Takibi", Icon: Icons.Icra,  aciklama: "İİK md.58 uyumlu icra takip talebi ve haciz talepnamesi" },
-    { id: "radar",    label: "Mevzuat Radarı", Icon: Icons.Radar,   aciklama: "Kanun değişikliklerini takip et, etki analizi al" },
-    { id: "ceviri",   label: "Çeviri",       Icon: Icons.Ceviri, aciklama: "Hukuki belgeleri 12 dilde çevir, Word olarak indir" },
-    { id: "video",    label: "Video Görüşme", Icon: Icons.Video,  aciklama: "Müvekkille güvenli video konferans — link paylaş, katıl" },
-    { id: "risk",     label: "Risk Analizi", Icon: Icons.Risk,   aciklama: "Sözleşme maddelerini TBK/TTK/TKHK'ya göre tarayın" },
-    { id: "celiski",     label: "Çelişki",    Icon: Icons.Celiski,     aciklama: "Belgeler arası tarih, miktar ve ifade çelişkilerini bul" },
-    { id: "adversarial", label: "Simülatör",  Icon: Icons.Adversarial, aciklama: "Karşı taraf itirazlarını öngör — duruşma öncesi hazırlık" },
-    { id: "arbkoc",      label: "Arabuluculuk Koçu", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesapla, müzakere stratejisi al ve simüle et" },
-    { id: "skills",      label: "Beceriler",        Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını beceri olarak kaydedin" },
-    { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını yapay zeka ile analiz edin" },
-    { id: "computable_law", label: "Hesaplanabilir Hukuk", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına çevir, davaları adım adım değerlendir" },
-    { id: "muvekkil_portal", label: "Müvekkil Portalı", Icon: Icons.MuvekkilPortal, aciklama: "Müvekkilleri dava portalına davet et, belge paylaş, dava durumunu bildir" },
+    { id: "radar",    label: "Mevzuat Radarı", Icon: Icons.Radar,   aciklama: "Kanun değişikliği takibi ve etki analizi" },
+    { id: "ceviri",   label: "Çeviri",       Icon: Icons.Ceviri, aciklama: "12 dilde hukuki belge çevirisi, Word çıktısı" },
+    { id: "video",    label: "Video Görüşme", Icon: Icons.Video,  aciklama: "Müvekkille güvenli video konferans ve bağlantı paylaşımı" },
+    { id: "risk",     label: "Risk Analizi", Icon: Icons.Risk,   aciklama: "TBK/TTK/TKHK'ya göre sözleşme madde taraması" },
+    { id: "celiski",     label: "Çelişki",    Icon: Icons.Celiski,     aciklama: "Belgeler arası tarih, miktar ve ifade çelişkisi tespiti" },
+    { id: "adversarial", label: "Simülatör",  Icon: Icons.Adversarial, aciklama: "Karşı taraf itirazlarını öngörme, duruşma öncesi hazırlık" },
+    { id: "arbkoc",      label: "Arabuluculuk Koçu", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesabı, müzakere stratejisi ve simülasyon" },
+    { id: "skills",      label: "Beceriler",        Icon: Icons.Skills, aciklama: "Tekrar kullanılan iş akışları için beceri kütüphanesi" },
+    { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığının yapay zeka analizi" },
+    { id: "computable_law", label: "Hesaplanabilir Hukuk", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına dönüştürme, adım adım dava değerlendirme" },
+    { id: "muvekkil_portal", label: "Müvekkil Portalı", Icon: Icons.MuvekkilPortal, aciklama: "Müvekkil daveti, belge paylaşımı ve dava durumu bildirimi" },
     { id: "etebligat",      label: "E-Tebligat",      Icon: Icons.Etebligat,      aciklama: "PTT e-tebligat yönetimi, HMK/İİK süre takibi ve uyarıları" },
-    { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve AI koç haftalık analiz raporu" },
+    { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve yapay zeka koç raporu" },
     { id: "uyap_zeka", label: "UYAP Zekası",       Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
-    { id: "dava_dna",  label: "Dava DNA'sı",        Icon: Icons.DavaDna,  aciklama: "Belge yükle, AI ile zaman çizelgesi ve delil haritası çıkar" },
-    { id: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  aciklama: "Müvekkil WhatsApp mesajlarına AI önerisiyle yanıt ver" },
+    { id: "dava_dna",  label: "Dava DNA'sı",        Icon: Icons.DavaDna,  aciklama: "Belgelerden yapay zeka ile zaman çizelgesi ve delil haritası" },
+    { id: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  aciklama: "Müvekkil WhatsApp mesajlarına yapay zeka önerili yanıt" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
 ] as const;
@@ -211,8 +211,8 @@ function ModulBanner({ label, Icon, aciklama }: {
 type KontrolSekme = "politika" | "uslup";
 
 const KONTROL_ACIKLAMALAR: Record<KontrolSekme, string> = {
-    politika: "Büro içi yasaklı konu ve ifade kuralları — dossier üretimine otomatik uygulanır",
-    uslup:    "Kendi dilekçelerinizden üslup profili çıkarın, AI yazımına kişisel ton kazandırın",
+    politika: "Büro içi yasaklı konu ve ifade kuralları — dosya üretimine otomatik uygulanır",
+    uslup:    "Kendi dilekçelerinizden üslup profili çıkarın, yapay zeka yazımına kişisel ton kazandırın",
 };
 
 function KontrolHub() {
@@ -330,7 +330,7 @@ function DashboardInner() {
                 {/* Wordmark */}
                 <div className="sidebar-logo">
                     <Wordmark className="sidebar-wordmark" />
-                    <span className="sidebar-tagline">Hukuk AI</span>
+                    <span className="sidebar-tagline">Hukuk Yapay Zekası</span>
                 </div>
 
                 {/* Navigation — collapsible groups */}

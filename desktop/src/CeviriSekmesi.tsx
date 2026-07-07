@@ -346,7 +346,7 @@ export default function CeviriSekmesi() {
                     borderTop: "1px solid var(--border)",
                     paddingTop: "0.6rem",
                 }}>
-                    <span>Model: <strong style={{ color: "var(--gold)" }}>Llama 3.3 70B</strong></span>
+                    <span>Motor: <strong style={{ color: "var(--gold)" }}>Yapay Zeka</strong></span>
                     <span>Süre: <strong>{sonuc.sure}s</strong></span>
                     <span style={{ marginLeft: "auto" }}>
                         Hukuki terimler ve madde numaraları korunmuştur.

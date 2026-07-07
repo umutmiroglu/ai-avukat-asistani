@@ -240,7 +240,7 @@ export default function VideoKonferansSekmesi() {
                     <div style={{ display: "flex", gap: "0.6rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
                         <button onClick={() => kopyala(aktifTopl.link)} style={iconBtnStyle}>
                             <CopyIcon />
-                            {kopyalandi ? "Kopyalandı!" : "Linki Kopyala"}
+                            {kopyalandi ? "Kopyalandı!" : "Bağlantıyı Kopyala"}
                         </button>
                         <button onClick={() => linkAc(aktifTopl.link)} style={iconBtnStyle}>
                             <ExternalIcon />
@@ -249,7 +249,7 @@ export default function VideoKonferansSekmesi() {
                     </div>
 
                     <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.6rem" }}>
-                        Bu linki müvekkilinize gönderin — tarayıcıdan bağlanabilirler, uygulama gerekmez.
+                        Bu bağlantıyı müvekkilinize gönderin — tarayıcıdan bağlanabilirler, uygulama gerekmez.
                     </div>
                 </div>
             )}

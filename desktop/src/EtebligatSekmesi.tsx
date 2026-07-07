@@ -203,7 +203,7 @@ function TebligatKart({
                             onClick={() => onSiniflandir(tebligat.id)}
                             className="text-xs px-3 py-1 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white inline-flex items-center gap-1"
                         >
-                            <Ikon name="ai" size={13} /> AI Sınıflandır
+                            <Ikon name="ai" size={13} /> Yapay Zeka ile Sınıflandır
                         </button>
                     )}
                     {tebligat.ptt_id && (
@@ -308,7 +308,7 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
 // ---------------------------------------------------------------------------
 
 const ETEBLIGAT_ACIKLAMALAR: Record<"gelen" | "giden" | "gonder", [string, string]> = {
-    gelen:  ["Gelen Tebligatlar",  "PTT e-tebligatlarını gör, HMK/İİK süre takibi yap, AI ile sınıflandır"],
+    gelen:  ["Gelen Tebligatlar",  "PTT e-tebligat yönetimi, HMK/İİK süre takibi ve yapay zeka sınıflandırması"],
     giden:  ["Giden Tebligatlar",  "Gönderdiğiniz tebligatların durumunu ve teslimat bilgilerini takip edin"],
     gonder: ["Tebligat Gönder",    "Yeni PTT e-tebligatı oluştur ve gönder"],
 };

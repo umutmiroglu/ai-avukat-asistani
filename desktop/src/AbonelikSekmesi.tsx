@@ -30,7 +30,7 @@ const PLANLAR = [
         fiyat: "1.500 ₺/ay",
         limit: "150 dava/ay",
         renk:  "var(--gold)",
-        ozellikler: ["Tüm Stajyer özellikleri", "Dava Kasası (5 GB)", "Hukuki Asistan (RAG)", "Dava Ekonomisi", "Zamanaşımı alarmları"],
+        ozellikler: ["Tüm Stajyer özellikleri", "Dava Kasası (5 GB)", "Mevzuat bazlı hukuki asistan", "Dava Ekonomisi", "Zamanaşımı alarmları"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_SOLO_PRO as string | undefined) ?? "#",
     },
     {

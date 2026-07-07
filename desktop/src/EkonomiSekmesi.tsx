@@ -572,14 +572,14 @@ function AdaletMaliyetiRaporu() {
                                 <div style={{ display: "flex", gap: "0.5rem" }}>
                                     <button onClick={() => kopyala(paylasLink)}
                                         style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.78rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-                                        {linkKopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="kopyala" size={13} /> Linki Kopyala</>}
+                                        {linkKopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="kopyala" size={13} /> Bağlantıyı Kopyala</>}
                                     </button>
                                     <button onClick={() => window.open(paylasLink, "_blank")}
                                         style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: "var(--muted)", fontSize: "0.78rem" }}>
                                         Önizle
                                     </button>
                                 </div>
-                                <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>30 gün geçerli. Müvekkil linki açınca otomatik kaydedilir.</p>
+                                <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>30 gün geçerli. Müvekkil bağlantıyı açınca otomatik kaydedilir.</p>
                             </div>
                         )}
                     </div>

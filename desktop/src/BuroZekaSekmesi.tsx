@@ -3,7 +3,7 @@
  *
  * 2 alt sekme:
  *   dashboard  — Anlık metrikler (finans + kazanma + skill + aktivite)
- *   insight    — AI Koç haftalık brifing
+ *   insight    — Yapay zeka koç haftalık brifing
  */
 
 import { useState, useEffect } from "react";
@@ -91,7 +91,7 @@ function MetrikKart({ baslik, deger, renk, alt }: {
 /* ── Ana bileşen ─────────────────────────────────────────────────────────── */
 const BURO_ZEKA_ACIKLAMALAR: Record<AltSekme, [string, string]> = {
     dashboard: ["Büro Metrikleri",  "Finans, kazanma oranı, beceri kullanımı ve aktivite özeti"],
-    insight:   ["AI Koç Analizi",   "Haftalık brifing, riskler, fırsatlar ve önerilen aksiyonlar"],
+    insight:   ["Yapay Zeka Koç Analizi", "Haftalık brifing, riskler, fırsatlar ve önerilen aksiyonlar"],
 };
 
 export default function BuroZekaSekmesi() {
@@ -189,7 +189,7 @@ export default function BuroZekaSekmesi() {
             {/* Alt sekme nav */}
             <div data-tur="buro_zeka-nav" style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
                 <button style={tabBtn("dashboard")} onClick={() => { setAltSekme("dashboard"); goster(...BURO_ZEKA_ACIKLAMALAR.dashboard); }}>Büro Metrikleri</button>
-                <button data-tur="buro_zeka-insight" data-tur-tetik="buro_zeka:insight" style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>AI Koç Analizi</button>
+                <button data-tur="buro_zeka-insight" data-tur-tetik="buro_zeka:insight" style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>Yapay Zeka Koç Analizi</button>
             </div>
 
             {/* ═══ DASHBOARD ════════════════════════════════════════════════ */}
@@ -238,7 +238,7 @@ export default function BuroZekaSekmesi() {
                                         deger={ozet.kazanma?.toplam ? `%${ozet.kazanma.oran}` : "—"}
                                         renk={(ozet.kazanma?.oran ?? 0) >= 60 ? "var(--success)" : "var(--gold)"}
                                         alt={`${ozet.kazanma?.dogru ?? 0}/${ozet.kazanma?.toplam ?? 0} tahmin`} />
-                                    <MetrikKart baslik="AI Analizi (30 gün)"
+                                    <MetrikKart baslik="Yapay Zeka Analizi (30 gün)"
                                         deger={String(ozet.aktivite?.son_30_gun_job ?? 0)}
                                         alt="yapılan analiz sayısı" />
                                 </div>
@@ -303,7 +303,7 @@ export default function BuroZekaSekmesi() {
                             <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
                                 {insightYuk
                                     ? <><Ikon name="bekle" size={14} /> Analiz yapılıyor...</>
-                                    : <><Ikon name="ai"    size={14} /> AI Koç Analizi Başlat</>}
+                                    : <><Ikon name="ai"    size={14} /> Yapay Zeka Koç Analizi Başlat</>}
                             </span>
                         </button>
                         {insight && (
