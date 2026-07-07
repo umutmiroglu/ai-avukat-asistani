@@ -64,12 +64,16 @@ def verify_token_tier(token: str) -> dict:
         deneme_bitis = payload.get("deneme_bitis")
         # Tembel düşürme: deneme süresi geçmişse istek stajyer olarak işlenir.
         # Kalıcı DB düşürmesi login sırasında yapılır (app.py).
-        if tier == "deneme" and deneme_bitis:
-            try:
-                if datetime.fromisoformat(deneme_bitis) < datetime.now(timezone.utc):
-                    tier = "stajyer"
-            except ValueError:
-                pass
+        if tier == "deneme":
+            if not deneme_bitis:
+                # Bitiş tarihi taşımayan deneme token'ına güvenilmez
+                tier = "stajyer"
+            else:
+                try:
+                    if datetime.fromisoformat(deneme_bitis) < datetime.now(timezone.utc):
+                        tier = "stajyer"
+                except (ValueError, TypeError):
+                    pass
         return {
             "sub": sub,
             "tier": tier,
@@ -133,7 +137,7 @@ async def require_auth_info(
     request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
 ) -> dict:
-    """FastAPI dependency — {'sub': username, 'tier': tier} döner."""
+    """FastAPI dependency — {'sub', 'tier', 'iat', 'deneme_bitis'} dict'i döner."""
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -43,3 +43,10 @@ def test_bozuk_deneme_bitis_tieri_dusurmez():
     token = create_token("ali@ornek.com", "deneme", deneme_bitis="bozuk-tarih")
     info = verify_token_tier(token)
     assert info["tier"] == "deneme"
+
+
+def test_deneme_bitis_olmayan_deneme_stajyere_duser():
+    """deneme tier'lı ama bitiş tarihi taşımayan token'a güvenilmez."""
+    token = create_token("ali@ornek.com", "deneme")
+    info = verify_token_tier(token)
+    assert info["tier"] == "stajyer"
