@@ -3885,10 +3885,12 @@ def _web_dosya_coz(tam_yol: str) -> Optional[str]:
     Kök dizin dışına çıkma (path traversal) denemeleri fallback'e düşer.
     Dist dizini yoksa None döner (web build bu sunucuda yok).
     """
-    kok = os.path.abspath(WEB_DIST_DIR)
+    # realpath: symlink hedeflerini de çözer — web_dist içine gizlenmiş bir
+    # sembolik bağ kök dışına işaret ediyorsa traversal kontrolüne takılır.
+    kok = os.path.realpath(WEB_DIST_DIR)
     if not os.path.isdir(kok):
         return None
-    aday = os.path.abspath(os.path.join(kok, tam_yol.lstrip("/")))
+    aday = os.path.realpath(os.path.join(kok, tam_yol.lstrip("/")))
     if aday != kok and not aday.startswith(kok + os.sep):
         return os.path.join(kok, "index.html")
     if os.path.isfile(aday):
