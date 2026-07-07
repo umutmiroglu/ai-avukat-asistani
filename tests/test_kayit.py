@@ -151,6 +151,16 @@ class SahteDb:
     def update_password(self, username, yeni_sifre):
         self.sifre_guncellemeleri.append((username, yeni_sifre))
 
+    def davet_kodu_gecerli_mi(self, kod):
+        return kod in getattr(self, "gecerli_kodlar", {"BETA1234"}) and kod not in getattr(self, "kullanilan_kodlar", set())
+
+    def davet_kodu_kullan(self, kod, kullanan):
+        self.__dict__.setdefault("kullanilan_kodlar", set())
+        if kod in self.kullanilan_kodlar:
+            return False
+        self.kullanilan_kodlar.add(kod)
+        return True
+
 
 @pytest.fixture()
 def kayit_client(monkeypatch):
@@ -178,7 +188,7 @@ def kayit_client(monkeypatch):
 
 def test_kayit_kod_gonderir(kayit_client):
     r = kayit_client.post("/api/auth/kayit",
-                          json={"email": "Ali@Ornek.com", "sifre": "gizli1234"})
+                          json={"email": "Ali@Ornek.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
     assert r.status_code == 200
     assert len(kayit_client.gonderilenler) == 1
     alici, govde = kayit_client.gonderilenler[0]
@@ -188,26 +198,26 @@ def test_kayit_kod_gonderir(kayit_client):
 
 def test_kayit_gecersiz_eposta_400(kayit_client):
     r = kayit_client.post("/api/auth/kayit",
-                          json={"email": "bozuk-adres", "sifre": "gizli1234"})
+                          json={"email": "bozuk-adres", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
     assert r.status_code == 400
 
 
 def test_kayit_kisa_sifre_400(kayit_client):
     r = kayit_client.post("/api/auth/kayit",
-                          json={"email": "ali@ornek.com", "sifre": "kisa"})
+                          json={"email": "ali@ornek.com", "sifre": "kisa", "davet_kodu": "BETA1234"})
     assert r.status_code == 400
 
 
 def test_kayit_mevcut_kullanici_409(kayit_client):
     kayit_client.sahte_db.kullanicilar["ali@ornek.com"] = {"username": "ali@ornek.com"}
     r = kayit_client.post("/api/auth/kayit",
-                          json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+                          json={"email": "ali@ornek.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
     assert r.status_code == 409
 
 
 def test_dogrula_dogru_kod_hesap_acar_ve_token_doner(kayit_client):
     kayit_client.post("/api/auth/kayit",
-                      json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+                      json={"email": "ali@ornek.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
     kod = kayit_client.sahte_redis.veri["kayit:ali@ornek.com"]["kod"]
     r = kayit_client.post("/api/auth/dogrula",
                           json={"email": "ali@ornek.com", "kod": kod})
@@ -225,7 +235,7 @@ def test_dogrula_dogru_kod_hesap_acar_ve_token_doner(kayit_client):
 
 def test_dogrula_yanlis_kod_400(kayit_client):
     kayit_client.post("/api/auth/kayit",
-                      json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+                      json={"email": "ali@ornek.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
     r = kayit_client.post("/api/auth/dogrula",
                           json={"email": "ali@ornek.com", "kod": "000000"})
     assert r.status_code == 400
@@ -241,9 +251,9 @@ def test_dogrula_kod_yoksa_400(kayit_client):
 def test_kayit_ip_limiti_429(kayit_client):
     for _ in range(5):
         kayit_client.post("/api/auth/kayit",
-                          json={"email": "bozuk", "sifre": "x"})
+                          json={"email": "bozuk", "sifre": "x", "davet_kodu": "BETA1234"})
     r = kayit_client.post("/api/auth/kayit",
-                          json={"email": "ali@ornek.com", "sifre": "gizli1234"})
+                          json={"email": "ali@ornek.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
     assert r.status_code == 429
 
 
@@ -329,3 +339,26 @@ def test_web_dosya_coz_dist_yoksa_none(tmp_path, monkeypatch):
     import app as app_mod
     monkeypatch.setattr(app_mod, "WEB_DIST_DIR", str(tmp_path / "yok"))
     assert app_mod._web_dosya_coz("/") is None
+
+
+# ── Davet kodu doğrulama + tüketim ──────────────────────────────────────────
+
+def test_kayit_gecersiz_davet_kodu_400(kayit_client):
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "a@b.com", "sifre": "gizli1234", "davet_kodu": "YANLIS"})
+    assert r.status_code == 400
+
+
+def test_kayit_gecerli_davet_kodu_200(kayit_client):
+    r = kayit_client.post("/api/auth/kayit",
+                          json={"email": "a@b.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
+    assert r.status_code == 200
+
+
+def test_dogrula_davet_kodunu_tuketir(kayit_client):
+    kayit_client.post("/api/auth/kayit",
+                      json={"email": "a@b.com", "sifre": "gizli1234", "davet_kodu": "BETA1234"})
+    kod = kayit_client.sahte_redis.veri["kayit:a@b.com"]["kod"]
+    r = kayit_client.post("/api/auth/dogrula", json={"email": "a@b.com", "kod": kod})
+    assert r.status_code == 200
+    assert "BETA1234" in kayit_client.sahte_db.kullanilan_kodlar

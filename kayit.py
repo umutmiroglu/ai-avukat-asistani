@@ -39,6 +39,7 @@ DENEME_GUN = 14
 class KayitGirdi(BaseModel):
     email: str
     sifre: str
+    davet_kodu: str
 
 
 class DogrulaGirdi(BaseModel):
@@ -104,6 +105,16 @@ async def kayit(girdi: KayitGirdi, request: Request):
     if len(girdi.sifre) < 8:
         raise HTTPException(status_code=400, detail="Şifre en az 8 karakter olmalı.")
 
+    kod = girdi.davet_kodu.strip().upper()
+    try:
+        if not _db.davet_kodu_gecerli_mi(kod):
+            raise HTTPException(status_code=400, detail="Geçersiz veya kullanılmış davet kodu.")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Davet kodu kontrolü başarısız")
+        raise HTTPException(status_code=503, detail="Kayıt şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.")
+
     try:
         mevcut = _db.get_user(email)
     except Exception:
@@ -119,11 +130,11 @@ async def kayit(girdi: KayitGirdi, request: Request):
         )
 
     r = request.app.state.redis
-    kod = _kod_uret()
+    dogrulama_kodu = _kod_uret()
     # Şifre Redis'te yalnızca bcrypt hash olarak bekletilir
     sifre_hash = bcrypt.hashpw(girdi.sifre.encode(), bcrypt.gensalt()).decode()
     try:
-        await r.hset(f"kayit:{email}", mapping={"kod": kod, "sifre_hash": sifre_hash})
+        await r.hset(f"kayit:{email}", mapping={"kod": dogrulama_kodu, "sifre_hash": sifre_hash, "davet_kodu": kod})
         await r.expire(f"kayit:{email}", KOD_TTL)
     except Exception:
         logger.exception("Kayıt Redis yazımı başarısız")
@@ -135,7 +146,7 @@ async def kayit(girdi: KayitGirdi, request: Request):
     _eposta.gonder(
         email,
         "Jussi doğrulama kodunuz",
-        f"Jussi kayıt doğrulama kodunuz: {kod}\nKod 15 dakika geçerlidir.",
+        f"Jussi kayıt doğrulama kodunuz: {dogrulama_kodu}\nKod 15 dakika geçerlidir.",
     )
     return {"mesaj": "Doğrulama kodu e-posta adresinize gönderildi."}
 
@@ -155,6 +166,10 @@ async def dogrula(girdi: DogrulaGirdi, request: Request):
         )
     if not secrets.compare_digest(kayit_verisi.get("kod", ""), girdi.kod.strip()):
         raise HTTPException(status_code=400, detail="Kod hatalı.")
+
+    davet_kodu = kayit_verisi.get("davet_kodu", "")
+    if davet_kodu and not _db.davet_kodu_kullan(davet_kodu, email):
+        raise HTTPException(status_code=409, detail="Davet kodu bu sırada kullanıldı. Yeni bir kod isteyin.")
 
     try:
         kullanici = _db.create_deneme_kullanici(email, kayit_verisi["sifre_hash"])
