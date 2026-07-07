@@ -434,7 +434,7 @@ export default function ComputableLawSekmesi() {
                             <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 4 }}>
                                 Kanun
                             </label>
-                            <select value={kanun} onChange={e => setKanun(e.target.value)} style={inp}>
+                            <select data-tur="computable_law-kanun" value={kanun} onChange={e => setKanun(e.target.value)} style={inp}>
                                 {["TBK", "HMK", "TTK", "TMK", "TCK", "CMK", "İİK", "TKHK", "KMK", "Diğer"].map(k => (
                                     <option key={k} value={k}>{k}</option>
                                 ))}
@@ -461,6 +461,7 @@ export default function ComputableLawSekmesi() {
                             Kanun Maddesi Tam Metni
                         </label>
                         <textarea
+                            data-tur="computable_law-metin"
                             value={maddeMetni}
                             onChange={e => setMaddeMetni(e.target.value)}
                             rows={6}
@@ -477,6 +478,7 @@ export default function ComputableLawSekmesi() {
                     )}
 
                     <button
+                        data-tur="computable_law-olustur"
                         onClick={analizBaslat}
                         disabled={yukleniyor || maddeMetni.trim().length < 20}
                         style={{

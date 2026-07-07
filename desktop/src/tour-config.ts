@@ -84,4 +84,50 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="arbkoc-talep"]', baslik: "Müvekkil Talebi", aciklama: "Müvekkilin istediği tutarı TL cinsinden girin. Bu değer ZOPA aralığının üst sınırını belirler ve önerilen ilk teklifi etkiler." },
         { hedef: '[data-tur="arbkoc-hesapla"]', baslik: "BATNA/ZOPA Hesapla", aciklama: "Analiz tamamlandıktan sonra Simülasyon sekmesine geçerek karşı taraf tepkilerini tur tur simüle edebilir, Strateji Raporu sekmesinde taktikler ve karşı taraf analizini görebilirsiniz." },
     ],
+    skills: [
+        { hedef: '[data-tur="skills-baslik"]', baslik: "Beceri Kütüphanesi", aciklama: "Tekrar kullandığınız hukuki iş akışlarını skill olarak kaydedin — AI prompt, parametre şablonu veya büro kuralı olarak tanımlayabilirsiniz. İpucu: sık kullandığınız dava analiz promptlarını skill'e dönüştürün, tek tıkla çalıştırın." },
+        { hedef: '[data-tur="skills-yeni"]', baslik: "Yeni Skill Oluştur", aciklama: "Skill adı, tipi (AI Prompt / Şablon / Kural) ve prompt şablonunu girerek yeni bir iş akışı tanımlayın. {parametre} sözdizimi ile değişken alanlar ekleyebilirsiniz; çalıştırma sırasında her parametre için değer istenir." },
+    ],
+    kazanma: [
+        { hedef: '[data-tur="kazanma-ozet"]', baslik: "Dava Özeti", aciklama: "Davanın taraflarını, olayı ve hukuki dayanağını özetleyin; en az 30 karakter olması gerekir. İpucu: ne kadar detaylı olursa AI analizi o kadar isabetli olur." },
+        { hedef: '[data-tur="kazanma-tur"]', baslik: "Dava Türü", aciklama: "İş, kira, ticaret, tazminat gibi dava türünü girin — model bu alana göre ilgili içtihadı ve risk faktörlerini önceliklendirir." },
+        { hedef: '[data-tur="kazanma-delil"]', baslik: "Delil Durumu", aciklama: "Sözleşme, fatura, yazışma, tanık gibi elinizdeki delilleri listeleyin. Somut deliller skoru keskinleştirir; eksik deliller risk faktörü olarak işaretlenir." },
+        { hedef: '[data-tur="kazanma-baslat"]', baslik: "Analizi Başlat", aciklama: "AI pipeline başlar; kazanma olasılığı (0–100%), güven aralığı, kritik faktörler ve benzer içtihat referansları üretilir. Sonuçları Geçmiş sekmesine kaydedip gerçek dava sonucuyla karşılaştırabilirsiniz." },
+    ],
+    computable_law: [
+        { hedef: '[data-tur="computable_law-kanun"]', baslik: "Kanun Seçin", aciklama: "TBK, HMK, TTK gibi kanunlardan birini seçin; AI tarafından üretilen ağaç otomatik olarak bu kanuna atıfla etiketlenir." },
+        { hedef: '[data-tur="computable_law-metin"]', baslik: "Kanun Maddesi", aciklama: "Karar ağacına dönüştürmek istediğiniz kanun maddesinin tam metnini yapıştırın. AI maddeyi evet/hayır dallarına ayırır ve her kola farklı hukuki sonuç bağlar." },
+        { hedef: '[data-tur="computable_law-olustur"]', baslik: "Ağaç Oluştur", aciklama: "R1 modeli maddeyi analiz eder, görsel React Flow karar ağacı üretir ve kütüphaneye kaydeder. Ağacı Dava Değerlendir sekmesinde gerçek bir davaya uygulayarak adım adım hukuki sonuca ulaşabilirsiniz." },
+    ],
+    muvekkil_portal: [
+        { hedef: '[data-tur="muvekkil_portal-nav"]', baslik: "Portal Sekmeleri", aciklama: "Müvekkiller / Davalar / Belgeler sekmelerini kullanarak müvekkil yönetimini merkezi olarak yürütün. Müvekkiller sekmesinde bir müvekkil seçildiğinde dava ve belgeler otomatik filtrelenir." },
+        { hedef: '[data-tur="muvekkil_portal-davet"]', baslik: "Müvekkil Davet Et", aciklama: "İsim ve e-posta girerek tek kullanımlık davet linki oluşturun. Müvekkil linke tıklayarak tarayıcıdan portala erişir — uygulama indirmesi gerekmez." },
+        { hedef: '[data-tur="muvekkil_portal-isim"]', baslik: "Müvekkil Adı", aciklama: "Müvekkilin adını ve e-posta adresini girin. JWT magic link 30 gün geçerlidir ve KVKK kapsamında güvenli erişim sağlar; link tek kullanımlıktır." },
+    ],
+    etebligat: [
+        { hedef: '[data-tur="etebligat-baslik"]', baslik: "E-Tebligat Yönetimi", aciklama: "PTT e-tebligat entegrasyonu ile gelen ve giden tebligatlarınızı takip edin. HMK/İİK süre hesaplamaları otomatik çalışır; kritik sürelere yaklaşıldığında renk kodlu uyarılar görünür." },
+        { hedef: '[data-tur="etebligat-nav"]', baslik: "Tebligat Sekmeleri", aciklama: "Gelen tebligatları görüntüleyin, süre uyarılarını takip edin veya Gönder sekmesinden yeni PTT e-tebligatı oluşturun. AI Sınıflandır butonu ile hukuki kategori otomatik atanır." },
+        { hedef: '[data-tur="etebligat-alici"]', baslik: "Alıcı TC/VKN", aciklama: "Tebligat gönderilecek kişinin TC kimlik numarasını veya vergi kimlik numarasını girin. PTT API anahtarı tanımlı değilse stub modda çalışır — gerçek gönderim yapılmaz." },
+        { hedef: '[data-tur="etebligat-gonder"]', baslik: "PTT ile Gönder", aciklama: "Alıcı, konu ve içerik doldurulduktan sonra tıklayın. Başarılı gönderimde PTT ID alırsınız ve tebligat Giden listesinde durumu otomatik takip edilir." },
+    ],
+    buro_zeka: [
+        { hedef: '[data-tur="buro_zeka-nav"]', baslik: "Büro Metrikleri", aciklama: "Dashboard sekmesinde finans özeti, kazanma oranı ve aktif skill istatistiklerinizi tek ekranda görün. Veriler her sekme açılışında otomatik güncellenir." },
+        { hedef: '[data-tur="buro_zeka-insight"]', baslik: "AI Koç Analizi", aciklama: "AI Koç sekmesine geçerek haftalık brifing, risk ve fırsat analizi ile öncelikli aksiyon listesi alın. Sonuçlar finans, kazanma modeli ve aktivite verilerinize göre kişiselleştirilir." },
+        { hedef: '[data-tur="buro_zeka-baslat"]', baslik: "Analizi Başlat", aciklama: "Tıklandığında R1 tüm büro verilerinizi analiz eder; Sonnet yapılandırılmış brifing üretir. İşlem ~30 saniye sürer ve son sonuç otomatik kaydedilir — her ziyarette yeniden başlatmanıza gerek yoktur." },
+    ],
+    uyap_zeka: [
+        { hedef: '[data-tur="uyap_zeka-baslik"]', baslik: "UYAP Zeka", aciklama: "Chrome extension UYAP'ta gezinirken duruşma ve karar olaylarını otomatik tespit eder ve buraya gönderir. Extension yüklü değilse chrome-extension/ klasöründen yükleyin ve UYAP'ta birkaç sayfaya girin." },
+        { hedef: '[data-tur="uyap_zeka-yenile"]', baslik: "Yenile", aciklama: "Aktivite listesi 30 saniyede bir otomatik güncellenir; acil kontrol için Yenile butonuna tıklayın. Her aktiviteye tıkladığınızda sağ panelde AI tarafından hazırlanan duruşma veya karar raporu görünür." },
+        { hedef: '[data-tur="uyap_zeka-liste"]', baslik: "Aktivite Listesi", aciklama: "UYAP'ta gerçekleşen yeni dava, duruşma ve karar olayları burada listelenir. Duruşma ve karar tipindeki aktiviteleri seçtiğinizde AI hazırlık raporu ~30–60 saniyede otomatik oluşturulur." },
+    ],
+    dava_dna: [
+        { hedef: '[data-tur="dava_dna-davaid"]', baslik: "Dava ID", aciklama: "Esas numarasını (örn. 2024/1234) girin; DNA haritası bu kimlikle kaydedilir ve sonraki açılışlarda sol paneldeki Kayıtlı sekmesinden erişilir." },
+        { hedef: '[data-tur="dava_dna-belge"]', baslik: "Belge Yükle", aciklama: "PDF, DOCX veya TXT formatında belgeler yükleyin — dilekçe, tanık ifadesi, sözleşme ve mahkeme kararını birlikte karşılaştırabilirsiniz. Çoklu seçim desteklenir; her belge ayrı analiz edilir." },
+        { hedef: '[data-tur="dava_dna-cikart"]', baslik: "DNA Haritası Çıkar", aciklama: "AI belgeleri analiz eder; Zaman Çizelgesi (kronoloji), Taraf Ağı (rol bazlı ilişki haritası) ve Delil Haritası (iddia→delil→güç skoru) otomatik üretilir. İşlem ~30–90 saniye sürer." },
+    ],
+    whatsapp: [
+        { hedef: '[data-tur="whatsapp-durum"]', baslik: "Bağlantı Durumu", aciklama: "WhatsApp bağlantı durumunu buradan izleyin. Bağlanmak için Meta Business API kimlik bilgilerini .env dosyasına ekleyin: WHATSAPP_TOKEN, WHATSAPP_PHONE_ID ve WHATSAPP_APP_SECRET." },
+        { hedef: '[data-tur="whatsapp-otomod"]', baslik: "Otomatik Mod", aciklama: "Otomatik Mod açıkken gelen mesajlara AI yanıtları otomatik gönderilir. Kapalıyken önce sizin onayınızı bekler — önerilen yanıtı düzenleyip Gönder'e tıklarsınız. Başlangıçta kapalı tutulması önerilir." },
+        { hedef: '[data-tur="whatsapp-listesi"]', baslik: "Konuşma Listesi", aciklama: "Sol panelden bir müvekkil konuşması seçin; sağ panelde mesaj geçmişi ve bekleyen AI önerileri görünür. Bekleyen önerileri onaylayabilir, düzenleyebilir veya iptal edebilirsiniz." },
+    ],
 };

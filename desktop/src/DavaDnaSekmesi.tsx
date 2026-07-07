@@ -613,6 +613,7 @@ export default function DavaDnaSekmesi() {
                                 DAVA ID *
                             </label>
                             <input
+                                data-tur="dava_dna-davaid"
                                 value={davaId}
                                 onChange={e => setDavaId(e.target.value)}
                                 placeholder="örn. 2024/1234"
@@ -665,6 +666,7 @@ export default function DavaDnaSekmesi() {
                                     onChange={belgeYukle}
                                 />
                                 <button
+                                    data-tur="dava_dna-belge"
                                     onClick={() => fileRef.current?.click()}
                                     disabled={belgeYukleniyor}
                                     style={{
@@ -736,6 +738,7 @@ export default function DavaDnaSekmesi() {
                         )}
 
                         <button
+                            data-tur="dava_dna-cikart"
                             onClick={analizBaslat}
                             disabled={analizediliyor || !belgeler.length || !davaId.trim()}
                             style={{

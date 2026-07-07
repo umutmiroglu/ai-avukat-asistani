@@ -260,6 +260,7 @@ export default function WhatsAppSekmesi() {
             >
                 {/* Bağlantı durumu */}
                 <div
+                    data-tur="whatsapp-durum"
                     style={{
                         padding: "14px 16px",
                         borderBottom: "1px solid var(--border)",
@@ -299,6 +300,7 @@ export default function WhatsAppSekmesi() {
 
                 {/* Otomatik Mod toggle */}
                 <div
+                    data-tur="whatsapp-otomod"
                     style={{
                         padding: "10px 16px",
                         borderBottom: "1px solid var(--border-subtle)",
@@ -340,7 +342,7 @@ export default function WhatsAppSekmesi() {
                 </div>
 
                 {/* Konuşma listesi */}
-                <div style={{ flex: 1, overflowY: "auto" }}>
+                <div data-tur="whatsapp-listesi" style={{ flex: 1, overflowY: "auto" }}>
                     {konusmalar.length === 0 ? (
                         <div
                             style={{

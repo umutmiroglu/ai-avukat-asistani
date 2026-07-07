@@ -142,6 +142,7 @@ function MuvekkillerSekmesi({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
                     <span style={{ fontWeight: 600, color: "var(--gold)", fontSize: "0.88rem" }}>Yeni Müvekkil Davet Et</span>
                     <button
+                        data-tur="muvekkil_portal-davet"
                         onClick={() => { setDavetFormu(v => !v); setDavetLink(""); }}
                         style={{
                             background: davetFormu ? "var(--blue)" : "transparent",
@@ -156,6 +157,7 @@ function MuvekkillerSekmesi({
                 {davetFormu && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                         <input
+                            data-tur="muvekkil_portal-isim"
                             value={isim} onChange={e => setIsim(e.target.value)}
                             placeholder="Müvekkil adı soyadı"
                             style={{
@@ -582,7 +584,7 @@ export default function MuvekkilPortalSekmesi() {
     return (
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
             {/* Sekme barı */}
-            <div style={{
+            <div data-tur="muvekkil_portal-nav" style={{
                 display: "flex", borderBottom: "1px solid var(--border)",
                 marginBottom: "1.25rem", gap: "0.25rem",
             }}>

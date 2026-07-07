@@ -187,9 +187,9 @@ export default function BuroZekaSekmesi() {
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {/* Alt sekme nav */}
-            <div style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
+            <div data-tur="buro_zeka-nav" style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
                 <button style={tabBtn("dashboard")} onClick={() => { setAltSekme("dashboard"); goster(...BURO_ZEKA_ACIKLAMALAR.dashboard); }}>Büro Metrikleri</button>
-                <button style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>AI Koç Analizi</button>
+                <button data-tur="buro_zeka-insight" style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>AI Koç Analizi</button>
             </div>
 
             {/* ═══ DASHBOARD ════════════════════════════════════════════════ */}
@@ -289,6 +289,7 @@ export default function BuroZekaSekmesi() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                         <button
+                            data-tur="buro_zeka-baslat"
                             onClick={insightBaslat}
                             disabled={insightYuk}
                             style={{

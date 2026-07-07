@@ -257,6 +257,7 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
             <div>
                 <label className="text-xs text-[var(--text-2)] block mb-1">Alıcı (TC kimlik no veya vergi no)</label>
                 <input
+                    data-tur="etebligat-alici"
                     value={form.alici}
                     onChange={e => setForm(f => ({ ...f, alici: e.target.value }))}
                     placeholder="12345678901"
@@ -288,6 +289,7 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
                 </p>
             )}
             <button
+                data-tur="etebligat-gonder"
                 onClick={gonder}
                 disabled={yukleniyor}
                 className="self-start px-4 py-2 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 text-white text-sm font-medium inline-flex items-center gap-1"
@@ -367,7 +369,7 @@ export default function EtebligatSekmesi() {
             {/* Başlık */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-semibold text-[var(--text)]">E-Tebligat Yönetimi</h2>
+                    <h2 data-tur="etebligat-baslik" className="text-lg font-semibold text-[var(--text)]">E-Tebligat Yönetimi</h2>
                     <p className="text-xs text-[var(--text-muted)]">PTT E-tebligat entegrasyonu · HMK/İİK süre takibi</p>
                 </div>
                 {(altSekme === "gelen" || altSekme === "giden") && (
@@ -384,7 +386,7 @@ export default function EtebligatSekmesi() {
             {altSekme === "gelen" && <BekleyenUyarilar onRefresh={refreshSay} />}
 
             {/* Alt sekme bar */}
-            <div className="flex gap-1 border-b border-[var(--border)]">
+            <div data-tur="etebligat-nav" className="flex gap-1 border-b border-[var(--border)]">
                 {SEKMELER.map(s => (
                     <button
                         key={s.id}

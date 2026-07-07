@@ -250,6 +250,7 @@ export default function KazanmaSekmesi() {
                                 Dava Özeti *
                             </label>
                             <textarea
+                                data-tur="kazanma-ozet"
                                 rows={4}
                                 value={davaOzeti}
                                 onChange={e => setDavaOzeti(e.target.value)}
@@ -262,7 +263,7 @@ export default function KazanmaSekmesi() {
                                 <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                                     Dava Türü
                                 </label>
-                                <input value={davaTuru} onChange={e => setDavaTuru(e.target.value)} placeholder="Kira / İş / Ticaret / Tazminat…" style={INP} />
+                                <input data-tur="kazanma-tur" value={davaTuru} onChange={e => setDavaTuru(e.target.value)} placeholder="Kira / İş / Ticaret / Tazminat…" style={INP} />
                             </div>
                             <div>
                                 <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
@@ -276,6 +277,7 @@ export default function KazanmaSekmesi() {
                                 Delil Durumu
                             </label>
                             <textarea
+                                data-tur="kazanma-delil"
                                 rows={2}
                                 value={deliller}
                                 onChange={e => setDeliller(e.target.value)}
@@ -285,6 +287,7 @@ export default function KazanmaSekmesi() {
                         </div>
                         {jobState.hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{jobState.hata}</p>}
                         <button
+                            data-tur="kazanma-baslat"
                             onClick={analizBaslat}
                             disabled={yukleniyor || davaOzeti.trim().length < 30}
                             style={{

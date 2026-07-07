@@ -236,7 +236,7 @@ export default function SkillsSekmesi() {
             {/* Başlık */}
             <div style={{ marginBottom: "20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
-                    <h2 style={{ color: "var(--gold)", fontSize: "1.25rem", fontWeight: 600, margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                    <h2 data-tur="skills-baslik" style={{ color: "var(--gold)", fontSize: "1.25rem", fontWeight: 600, margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
                         <Ikon name="ai" size={16} /> Skills — Beceri Kütüphanesi
                     </h2>
                     <p style={{ color: "var(--silver-dim)", fontSize: "0.85rem", marginTop: 4 }}>
@@ -245,6 +245,7 @@ export default function SkillsSekmesi() {
                 </div>
                 {gorunum === "liste" && (
                     <button
+                        data-tur="skills-yeni"
                         onClick={yeniForm}
                         style={{
                             background: "var(--gold-dim)", color: "var(--bg)",

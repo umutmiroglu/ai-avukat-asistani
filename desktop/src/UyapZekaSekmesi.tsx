@@ -171,7 +171,7 @@ export default function UyapZekaSekmesi() {
                     alignItems: "center",
                     justifyContent: "space-between",
                 }}>
-                    <div>
+                    <div data-tur="uyap_zeka-baslik">
                         <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", display: "flex", alignItems: "center", gap: 6 }}>
                             <Ikon name="baglanti" size={15} /> UYAP Zeka
                         </div>
@@ -180,6 +180,7 @@ export default function UyapZekaSekmesi() {
                         </div>
                     </div>
                     <button
+                        data-tur="uyap_zeka-yenile"
                         onClick={aktiviteleriYukle}
                         disabled={yukleniyor}
                         style={{
@@ -197,7 +198,7 @@ export default function UyapZekaSekmesi() {
                 </div>
 
                 {/* Liste */}
-                <div style={{ flex: 1, overflowY: "auto" }}>
+                <div data-tur="uyap_zeka-liste" style={{ flex: 1, overflowY: "auto" }}>
                     {hata && (
                         <div style={{ padding: 16, color: "var(--red, var(--error-text))", fontSize: 13 }}>
                             {hata}
