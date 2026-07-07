@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets as _secrets
 from contextlib import contextmanager
 from typing import Optional
 
@@ -99,6 +100,14 @@ CREATE TABLE IF NOT EXISTS job_history (
     user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
     job_id      VARCHAR(36) NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS davet_kodlari (
+    kod          VARCHAR(20)  PRIMARY KEY,
+    olusturan    VARCHAR(50),
+    kullanan     VARCHAR(255),
+    kullanildi   TIMESTAMPTZ,
+    olusturuldu  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_job_history_user ON job_history(user_id);
@@ -282,3 +291,66 @@ def aylik_kullanim(username: str) -> int:
                 (username,),
             )
             return cur.fetchone()[0]
+
+
+# ── Davet Kodları (kapalı beta) ────────────────────────────────────────────────
+
+def davet_kodu_uret(adet: int, olusturan: str) -> list[str]:
+    """`adet` adet benzersiz tek kullanımlık davet kodu üretir ve döner."""
+    adet = max(1, min(adet, 100))
+    kodlar = []
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            for _ in range(adet):
+                for _deneme in range(5):
+                    kod = _secrets.token_hex(4).upper()  # 8 hane, örn. "A3F9C1B2"
+                    try:
+                        cur.execute(
+                            "INSERT INTO davet_kodlari (kod, olusturan) VALUES (%s, %s)",
+                            (kod, olusturan),
+                        )
+                        kodlar.append(kod)
+                        break
+                    except psycopg2.errors.UniqueViolation:
+                        conn.rollback()  # çakışma — yeniden dene
+                        continue
+    return kodlar
+
+
+def davet_kodu_gecerli_mi(kod: str) -> bool:
+    """Kod var ve henüz kullanılmadıysa True."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM davet_kodlari WHERE kod = %s AND kullanan IS NULL",
+                (kod,),
+            )
+            return cur.fetchone() is not None
+
+
+def davet_kodu_kullan(kod: str, kullanan: str) -> bool:
+    """Kodu atomik olarak tüketir. Bir satır güncellendiyse True (yarış-güvenli)."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE davet_kodlari SET kullanan = %s, kullanildi = NOW() "
+                "WHERE kod = %s AND kullanan IS NULL RETURNING kod",
+                (kullanan, kod),
+            )
+            return cur.fetchone() is not None
+
+
+def davet_kodlari_listele() -> list[dict]:
+    """Tüm kodları durumuyla döner (yeni üretilen üstte)."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT kod, olusturan, kullanan, kullanildi, olusturuldu "
+                "FROM davet_kodlari ORDER BY olusturuldu DESC"
+            )
+            rows = cur.fetchall()
+    return [{
+        "kod": r[0], "olusturan": r[1], "kullanan": r[2],
+        "kullanildi": r[3].isoformat() if r[3] else None,
+        "olusturuldu": r[4].isoformat() if r[4] else "",
+    } for r in rows]
