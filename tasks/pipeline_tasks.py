@@ -32,10 +32,10 @@ _GOREV_ACIKLAMALARI: dict[str, tuple[str, str, str]] = {
     #  task_type         başlangıç mesajı                   bitti mesajı
     "analiz":         ("Hukuki analiz yapılıyor...",        "Analiz tamamlandı."),
     "risk":           ("Risk analizi yapılıyor...",         "Risk raporu hazır."),
-    "simulasyon":     ("Adversarial simülasyon...",         "Simülasyon tamamlandı."),
+    "simulasyon":     ("Dava simülasyonu yürütülüyor...",         "Simülasyon tamamlandı."),
     "sozlesme_risk":  ("Sözleşme maddeleri inceleniyor...", "Sözleşme analizi hazır."),
     "celiski":        ("Belgeler karşılaştırılıyor...",     "Çelişki raporu hazır."),
-    "adversarial":         ("Karşı taraf argümanları üretiliyor...", "Adversarial analiz tamamlandı."),
+    "adversarial":         ("Karşı taraf argümanları üretiliyor...", "Simülasyon analizi tamamlandı."),
     "arabuluculuk_koc":    ("BATNA/ZOPA hesaplanıyor...",          "Müzakere analizi hazır."),
     "arabuluculuk_simule": ("Karşı taraf tepkisi simüle ediliyor...", "Simülasyon tamamlandı."),
     "skill":               ("Skill çalıştırılıyor...",             "Skill tamamlandı."),

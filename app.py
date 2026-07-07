@@ -392,7 +392,7 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
 def _sahiplik_dogrula(job_kullanici: Optional[str], mevcut: str, job_id: str) -> None:
     """Job sahibini doğrular; eşleşmezse 404 fırlatır (varlığı sızdırmamak için 403 değil)."""
     if job_kullanici is None or job_kullanici != mevcut:
-        raise HTTPException(status_code=404, detail="Dava bulunamadi.")
+        raise HTTPException(status_code=404, detail="Dava bulunamadı.")
 
 
 _LOGIN_LIMIT = LOGIN_LIMIT
@@ -3767,7 +3767,7 @@ async def arabuluculuk_durum(
     r = request.app.state.redis
     veri = await r.hgetall(f"arb:{job_id}")
     if not veri:
-        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+        raise HTTPException(status_code=404, detail="İş bulunamadı.")
     normalized = {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
                   for k, v in veri.items()}
     _sahiplik_dogrula(normalized.get("kullanici"), kullanici, job_id)
@@ -3818,7 +3818,7 @@ async def icra_durum(
     r = request.app.state.redis
     veri = await r.hgetall(f"icra:{job_id}")
     if not veri:
-        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+        raise HTTPException(status_code=404, detail="İş bulunamadı.")
     normalized = {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
                   for k, v in veri.items()}
     _sahiplik_dogrula(normalized.get("kullanici"), kullanici, job_id)

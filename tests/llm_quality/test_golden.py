@@ -61,7 +61,7 @@ def test_golden_case(vaka):
     )
 
     # (e) _risk_tieri_cikar None donmuyor — callback mesajlarindan cikar
-    #     (router.kickoff icinde risk tieri sadece adim_callback'e "Risk Tieri: X (%Y)"
+    #     (router.kickoff icinde risk tieri sadece adim_callback'e "Risk Seviyesi: X (%Y)"
     #     seklinde yazilir, dossier stringine degil — bkz. app.py process_job)
     tum_mesajlar = "\n".join(mesajlar)
     risk = _risk_tieri_cikar(tum_mesajlar)

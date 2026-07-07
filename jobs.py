@@ -141,7 +141,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
 
         nihai = await loop.run_in_executor(None, _kos_nihai)
 
-        await adim_ekle("Hukuki dossier oluşturuluyor...")
+        await adim_ekle("Hukuki dosya oluşturuluyor...")
         _nihai_val = nihai
         _dal_dilekce = bas.dal
 
@@ -289,11 +289,12 @@ async def process_toplu_sorgu(
                         "hata": rapor.get("hata") or "Karar bulunamadı.",
                     })
             except Exception as exc:
+                logger.warning("Toplu sorgu satırı başarısız: esas_no=%s hata=%s", esas_no, exc)
                 sonuclar.append({
                     "esas_no": esas_no,
                     "karar_no": "", "daire": "", "karar_tarihi": "",
                     "ozet": "", "orijinal_link": "",
-                    "hata": f"{type(exc).__name__}: {exc}",
+                    "hata": "Sorgu sırasında beklenmedik bir hata oluştu.",
                 })
 
             await r.hset(f"toplu:{job_id}", "tamamlanan", str(i))

@@ -231,7 +231,7 @@ async def ceviri_docx(ceviri_id: str, request: Request):
         r = request.app.state.redis
         veri_ham = await r.get(f"ceviri:{ceviri_id}")
     except Exception:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     if not veri_ham:
         raise HTTPException(status_code=404, detail="Çeviri bulunamadı veya süresi doldu.")

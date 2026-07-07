@@ -154,7 +154,7 @@ async def arb_koc_durum(job_id: str, request: Request):
     """
     redis = getattr(request.app.state, "redis", None)
     if redis is None:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     veri = await redis.hgetall(f"pipe:{job_id}")
     if not veri:
@@ -220,7 +220,7 @@ async def arb_koc_sim_durum(job_id: str, request: Request):
     """Simülasyon sonucunu döndürür."""
     redis = getattr(request.app.state, "redis", None)
     if redis is None:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     veri = await redis.hgetall(f"pipe:{job_id}")
     if not veri:
