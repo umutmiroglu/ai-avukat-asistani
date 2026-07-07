@@ -66,7 +66,7 @@ def _conn():
 
 # ── Şema ──────────────────────────────────────────────────────────────────────
 
-TIERS = ("stajyer", "solo_pro", "buro_standard", "buro_pro")
+TIERS = ("stajyer", "solo_pro", "buro_standard", "buro_pro", "deneme")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 -- Mevcut tablolara is_admin sütununu ekle (yeni kurulumda zaten var)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deneme_bitis TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS paddle_subscriptions (
     id                      SERIAL PRIMARY KEY,
@@ -118,7 +119,7 @@ def get_user(username: str) -> Optional[dict]:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, username, email, password_hash, tier, is_active, is_admin, created_at "
+                "SELECT id, username, email, password_hash, tier, is_active, is_admin, created_at, deneme_bitis "
                 "FROM users WHERE username = %s",
                 (username,),
             )
@@ -129,6 +130,7 @@ def get_user(username: str) -> Optional[dict]:
         "id": row[0], "username": row[1], "email": row[2],
         "password_hash": row[3], "tier": row[4], "is_active": row[5],
         "is_admin": row[6], "created_at": row[7].isoformat() if row[7] else "",
+        "deneme_bitis": row[8].isoformat() if row[8] else None,
     }
 
 
@@ -167,6 +169,39 @@ def set_admin(username: str, is_admin: bool) -> None:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute("UPDATE users SET is_admin = %s WHERE username = %s", (is_admin, username))
+
+
+def create_deneme_kullanici(email: str, password_hash: str) -> dict:
+    """14 günlük deneme hesabı açar; e-posta hem username hem email olur.
+
+    password_hash bcrypt ile önceden hash'lenmiş olmalıdır (kayıt akışında
+    şifre Redis'te yalnızca hash olarak bekletilir).
+    """
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            try:
+                cur.execute(
+                    "INSERT INTO users (username, email, password_hash, tier, deneme_bitis) "
+                    "VALUES (%s, %s, %s, 'deneme', NOW() + INTERVAL '14 days') "
+                    "RETURNING id, deneme_bitis",
+                    (email, email, password_hash),
+                )
+                row = cur.fetchone()
+            except psycopg2.errors.UniqueViolation:
+                raise ValueError(f"E-posta zaten kayıtlı: {email}")
+    return {"id": row[0], "username": email, "tier": "deneme",
+            "deneme_bitis": row[1].isoformat()}
+
+
+def update_password(username: str, yeni_sifre: str) -> None:
+    """Kullanıcının şifresini günceller (şifre sıfırlama akışı)."""
+    pw_hash = bcrypt.hashpw(yeni_sifre.encode(), bcrypt.gensalt()).decode()
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET password_hash = %s WHERE username = %s",
+                (pw_hash, username),
+            )
 
 
 # ── Paddle Abonelik ───────────────────────────────────────────────────────────
