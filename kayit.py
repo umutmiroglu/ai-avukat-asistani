@@ -8,7 +8,7 @@ Akış:
   POST /api/auth/sifre-sifirla       → kod + yeni şifre
 
 Redis anahtarları:
-  kayit:{email}   hash {kod, sifre_hash}   TTL 15 dk
+  kayit:{email}   hash {kod, sifre_hash, davet_kodu}   TTL 15 dk
   sifre:{email}   string kod               TTL 15 dk
   kayit_ip:{kova}:{ip}   sayaç             TTL 1 saat
 
