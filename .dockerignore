@@ -20,7 +20,9 @@ venv/
 tests/
 
 # Frontend kaynak kodları (Tauri build artifact değil)
-desktop/
+desktop/node_modules/
+desktop/src-tauri/
+desktop/dist/
 mobile/
 chrome-extension/
 
