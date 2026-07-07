@@ -277,3 +277,23 @@ def test_sifre_sifirla_yanlis_kod_400(kayit_client):
                           json={"email": "ali@ornek.com", "kod": "000000",
                                 "yeni_sifre": "yeni-gizli-123"})
     assert r.status_code == 400
+
+
+def test_dogrula_ip_limiti_429(kayit_client):
+    for _ in range(5):
+        kayit_client.post("/api/auth/dogrula",
+                          json={"email": "ali@ornek.com", "kod": "000000"})
+    r = kayit_client.post("/api/auth/dogrula",
+                          json={"email": "ali@ornek.com", "kod": "000000"})
+    assert r.status_code == 429
+
+
+def test_sifre_sifirla_ip_limiti_429(kayit_client):
+    for _ in range(5):
+        kayit_client.post("/api/auth/sifre-sifirla",
+                          json={"email": "ali@ornek.com", "kod": "000000",
+                                "yeni_sifre": "yeni-gizli-123"})
+    r = kayit_client.post("/api/auth/sifre-sifirla",
+                          json={"email": "ali@ornek.com", "kod": "000000",
+                                "yeni_sifre": "yeni-gizli-123"})
+    assert r.status_code == 429

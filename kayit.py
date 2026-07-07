@@ -10,7 +10,7 @@ Akış:
 Redis anahtarları:
   kayit:{email}   hash {kod, sifre_hash}   TTL 15 dk
   sifre:{email}   string kod               TTL 15 dk
-  kayit_ip:{ip}   sayaç                    TTL 1 saat
+  kayit_ip:{kova}:{ip}   sayaç             TTL 1 saat
 
 Not: Bu yollar RateLimitMiddleware'den muaftır (/api/auth/ prefix'i);
 kötüye kullanım koruması buradaki IP limitiyle sağlanır (login'deki desen).
@@ -69,13 +69,16 @@ def _s(v) -> str:
     return v.decode() if isinstance(v, (bytes, bytearray)) else v
 
 
-async def _ip_limiti(request: Request) -> None:
-    """IP başına saatlik deneme sınırı (login'deki desenle; Redis yoksa fail open)."""
+async def _ip_limiti(request: Request, kova: str = "kayit") -> None:
+    """IP başına saatlik deneme sınırı (login'deki desenle; Redis yoksa fail open).
+
+    kova: akış adı — her akış kendi sayacını taşır (kayit/dogrula/sifre/sifre-istek).
+    """
     r = getattr(request.app.state, "redis", None)
     if r is None:
         return
     ip = request.client.host if request.client else "unknown"
-    key = f"kayit_ip:{ip}"
+    key = f"kayit_ip:{kova}:{ip}"
     try:
         n = int(await r.incr(key))
         if n == 1:
@@ -119,8 +122,15 @@ async def kayit(girdi: KayitGirdi, request: Request):
     kod = _kod_uret()
     # Şifre Redis'te yalnızca bcrypt hash olarak bekletilir
     sifre_hash = bcrypt.hashpw(girdi.sifre.encode(), bcrypt.gensalt()).decode()
-    await r.hset(f"kayit:{email}", mapping={"kod": kod, "sifre_hash": sifre_hash})
-    await r.expire(f"kayit:{email}", KOD_TTL)
+    try:
+        await r.hset(f"kayit:{email}", mapping={"kod": kod, "sifre_hash": sifre_hash})
+        await r.expire(f"kayit:{email}", KOD_TTL)
+    except Exception:
+        logger.exception("Kayıt Redis yazımı başarısız")
+        raise HTTPException(
+            status_code=503,
+            detail="Kayıt şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.",
+        )
 
     _eposta.gonder(
         email,
@@ -133,6 +143,7 @@ async def kayit(girdi: KayitGirdi, request: Request):
 @router.post("/api/auth/dogrula")
 async def dogrula(girdi: DogrulaGirdi, request: Request):
     """Kod doğruysa 14 günlük deneme hesabı açar ve JWT ile otomatik giriş yapar."""
+    await _ip_limiti(request, "dogrula")
     email = _norm(girdi.email)
     r = request.app.state.redis
     kayit_verisi = await r.hgetall(f"kayit:{email}")
@@ -166,7 +177,7 @@ async def dogrula(girdi: DogrulaGirdi, request: Request):
 @router.post("/api/auth/sifre-sifirla-istek")
 async def sifre_sifirla_istek(girdi: SifirlaIstekGirdi, request: Request):
     """Sıfırlama kodu gönderir. Hesap var/yok bilgisi sızdırılmaz."""
-    await _ip_limiti(request)
+    await _ip_limiti(request, "sifre-istek")
     email = _norm(girdi.email)
     GENEL_YANIT = {"mesaj": "Bu e-posta kayıtlıysa sıfırlama kodu gönderildi."}
     try:
@@ -190,6 +201,7 @@ async def sifre_sifirla_istek(girdi: SifirlaIstekGirdi, request: Request):
 @router.post("/api/auth/sifre-sifirla")
 async def sifre_sifirla(girdi: SifirlaGirdi, request: Request):
     """Kod doğruysa şifreyi günceller."""
+    await _ip_limiti(request, "sifre")
     email = _norm(girdi.email)
     if len(girdi.yeni_sifre) < 8:
         raise HTTPException(status_code=400, detail="Şifre en az 8 karakter olmalı.")
