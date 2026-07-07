@@ -389,13 +389,13 @@ export default function EtebligatSekmesi() {
                     <button
                         key={s.id}
                         onClick={() => { setAltSekme(s.id); goster(...ETEBLIGAT_ACIKLAMALAR[s.id]); }}
-                        className={`px-4 py-2 text-sm rounded-t transition-colors inline-flex items-center gap-1 ${
+                        className={`px-5 py-3 text-[0.95rem] font-medium rounded-t transition-colors inline-flex items-center gap-2 ${
                             altSekme === s.id
                                 ? "bg-[var(--blue-surface)] text-[var(--blue)] border-b-2 border-[var(--blue)]"
                                 : "text-[var(--text-2)] hover:text-[var(--text)]"
                         }`}
                     >
-                        <Ikon name={s.ikon} size={13} /> {s.label}
+                        <Ikon name={s.ikon} size={16} /> {s.label}
                     </button>
                 ))}
             </div>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { Ikon } from "./icons";
 import { useModulBanner } from "./BannerContext";
 
 const ICRA_ACIKLAMALAR = [
@@ -130,9 +131,10 @@ export default function IcraSekmesi() {
             <button
                 onClick={gonder}
                 disabled={yukleniyor}
-                className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
+                className="btn-primary"
+                style={{ padding: "0.7rem 1.6rem", fontSize: "0.95rem" }}
             >
-                {yukleniyor ? "Hazırlanıyor..." : "İcra Belgelerini Oluştur"}
+                {yukleniyor ? "Hazırlanıyor..." : <><Ikon name="ai" size={16} /> İcra Belgelerini Oluştur</>}
             </button>
 
             {sonuc && (

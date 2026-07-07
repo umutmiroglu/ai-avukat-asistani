@@ -204,27 +204,26 @@ export default function PolitikaSekmesi() {
         <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
 
             {/* Alt Sekme Tab Bar */}
-            <div className="flex gap-2 mb-4 border-b pb-2">
-                <button
-                    onClick={() => setAltSekme("politika")}
-                    className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
-                        altSekme === "politika"
-                            ? "bg-[var(--blue)] text-white"
-                            : "text-[var(--text-muted)] hover:text-[var(--text-2)]"
-                    }`}
-                >
-                    Büro Politikaları
-                </button>
-                <button
-                    onClick={() => setAltSekme("buro")}
-                    className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
-                        altSekme === "buro"
-                            ? "bg-[var(--blue)] text-white"
-                            : "text-[var(--text-muted)] hover:text-[var(--text-2)]"
-                    }`}
-                >
-                    Büro Kimliği
-                </button>
+            <div style={{ display: "flex", gap: "0.25rem", borderBottom: "1px solid var(--border)", marginBottom: "1rem" }}>
+                {([["politika", "Büro Politikaları"], ["buro", "Büro Kimliği"]] as const).map(([id, label]) => (
+                    <button
+                        key={id}
+                        onClick={() => setAltSekme(id)}
+                        style={{
+                            padding: "0.5rem 1rem",
+                            fontSize: "0.85rem",
+                            fontWeight: 600,
+                            background: "transparent",
+                            border: "none",
+                            borderBottom: altSekme === id ? "2px solid var(--gold)" : "2px solid transparent",
+                            color: altSekme === id ? "var(--gold)" : "var(--muted)",
+                            cursor: "pointer",
+                            transition: "color 0.15s, border-color 0.15s",
+                        }}
+                    >
+                        {label}
+                    </button>
+                ))}
             </div>
 
             {altSekme === "politika" && (<>
