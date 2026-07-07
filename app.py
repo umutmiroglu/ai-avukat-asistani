@@ -501,7 +501,7 @@ def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
-        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadı veya henüz tamamlanmadı."})
     _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     from fpdf import FPDF
@@ -536,7 +536,7 @@ def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_aut
 
     pdf.add_page()
     _set_font(bold=True, size=16)
-    pdf.cell(0, 10, "JUSSI - HUKUKI DOSSIER", ln=True, align="C")
+    pdf.cell(0, 10, "JUSSİ — HUKUKİ DOSYA", ln=True, align="C")
     _set_font(size=9)
     pdf.cell(0, 6, f"Tarih: {(job.get('bitis') or '')[:10]}", ln=True, align="C")
     pdf.ln(6)
@@ -575,7 +575,7 @@ def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=dossier-{job_id[:8]}.pdf"},
+        headers={"Content-Disposition": f"attachment; filename=hukuki-dosya-{job_id[:8]}.pdf"},
     )
 
 
@@ -585,7 +585,7 @@ def dava_docx(job_id: str, request: Request, kullanici: str = Depends(require_au
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
-        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadı veya henüz tamamlanmadı."})
     _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     from crews.dilekce import dossier_to_docx
@@ -593,7 +593,7 @@ def dava_docx(job_id: str, request: Request, kullanici: str = Depends(require_au
     return StreamingResponse(
         io.BytesIO(docx_bytes),
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f"attachment; filename=hukuki_dossier_{job_id[:8]}.docx"},
+        headers={"Content-Disposition": f"attachment; filename=hukuki_dosya_{job_id[:8]}.docx"},
     )
 
 
@@ -629,7 +629,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
-        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadı veya henüz tamamlanmadı."})
     _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     sonuc = job.get("sonuc") or ""
@@ -640,7 +640,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     root.set("olusturma_tarihi", __import__("datetime").datetime.now().strftime("%Y-%m-%dT%H:%M:%S"))
 
     meta = _ET.SubElement(root, "Meta")
-    _ET.SubElement(meta, "Baslik").text = "Hukuki Dossier"
+    _ET.SubElement(meta, "Baslik").text = "Hukuki Dosya"
     _ET.SubElement(meta, "Kaynak").text = "Jussi AI Hukuk Konseyi"
     _ET.SubElement(meta, "JobId").text = job_id
 
@@ -661,7 +661,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     return StreamingResponse(
         io.BytesIO(xml_bytes),
         media_type="application/xml",
-        headers={"Content-Disposition": f"attachment; filename=dossier_{job_id[:8]}.udf"},
+        headers={"Content-Disposition": f"attachment; filename=hukuki_dosya_{job_id[:8]}.udf"},
     )
 
 
@@ -3292,7 +3292,7 @@ def muvekkil_rapor_goruntule(link_id: str):
 <div class="shell">
   <header>
     <div class="wordmark">JUSSI</div>
-    <div class="tagline">Hukuk AI · Dava Ekonomisi Raporu · {tarih_str}</div>
+    <div class="tagline">Yapay Zeka Hukuk Asistanı · Dava Ekonomisi Raporu · {tarih_str}</div>
   </header>
 
   <div class="card">
@@ -4271,7 +4271,7 @@ HTML_FORM = """<!DOCTYPE html>
         <span class="modul-badge">Yakında</span>
         <span class="modul-ikon">&#128269;</span>
         <div class="modul-ad">İçtihat Arama</div>
-        <div class="modul-aciklama">Yargıtay, Danıştay ve UYAP Emsal kararlarında anlık arama — yargi-mcp entegrasyonu.</div>
+        <div class="modul-aciklama">Yargıtay, Danıştay ve UYAP Emsal kararlarında anlık arama — resmî içtihat kaynaklarına doğrudan bağlantı.</div>
       </div>
       <div class="modul-kart">
         <span class="modul-badge">Yakında</span>
@@ -4296,7 +4296,7 @@ HTML_FORM = """<!DOCTYPE html>
 
   </div><!-- /main-content -->
 
-  <footer>Jussi &mdash; Together AI / Llama-3.3-70B &mdash; CrewAI &mdash; ChromaDB &mdash; Yargı MCP</footer>
+  <footer>Jussi &mdash; Otonom Yapay Zeka Hukuk Konseyi</footer>
 
   <script>
     // --- Auth yönetimi ---

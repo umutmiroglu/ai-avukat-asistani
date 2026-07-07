@@ -68,7 +68,7 @@ def test_dossier_to_docx_gecerli_bytes_doner():
     paragraflar = [p.text for p in doc.paragraphs if p.text.strip()]
 
     # Ana başlık var mı?
-    assert any("JUS DİGİTALİS" in p for p in paragraflar)
+    assert any("JUSSİ" in p for p in paragraflar)
 
     # 4 bölüm başlığı var mı?
     for n in range(1, 5):

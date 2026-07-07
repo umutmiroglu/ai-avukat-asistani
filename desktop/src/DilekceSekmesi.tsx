@@ -305,7 +305,7 @@ export default function DilekceSekmesi() {
             const blobUrl = URL.createObjectURL(blob);
             const a       = document.createElement("a");
             a.href        = blobUrl;
-            a.download    = `jussi-dossier.${tip}`;
+            a.download    = `jussi-hukuki-dosya.${tip}`;
             a.click();
             URL.revokeObjectURL(blobUrl);
         } catch (err) {

@@ -61,7 +61,7 @@ def dossier_to_docx(dossier_text: str) -> bytes:
     doc = Document()
 
     # Ana başlık
-    baslik = doc.add_heading("JUS DİGİTALİS — HUKUKİ DOSSİER", level=1)
+    baslik = doc.add_heading("JUSSİ — HUKUKİ DOSYA", level=1)
     baslik.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     # Dossier'i bölümlere ayır: "## BÖLÜM N — BAŞLIK\nİçerik"
@@ -249,14 +249,14 @@ def _emsal_bolumu_olustur(
     BASLIK = "## BÖLÜM 4 — EMSAL KARARLAR"
 
     if not yargi_araclar:
-        return f"{BASLIK}\n\nEmsal karar servisi (yargi-mcp) bu oturumda baglanti kuramadi."
+        return f"{BASLIK}\n\nEmsal karar servisi bu oturumda bağlantı kuramadı."
 
     bedesten = next(
         (t for t in yargi_araclar if "bedesten" in t.name.lower()),
         None,
     )
     if bedesten is None:
-        return f"{BASLIK}\n\nBedesten araci bu oturumda mevcut degil."
+        return f"{BASLIK}\n\nEmsal karar arama aracı bu oturumda kullanılamadı."
 
     sorgular = _sorgular_olustur(dava_metni, nihai_karar, dal)
     print(f"[Emsal] {len(sorgular)} sorgu deneniyor: {sorgular}")
