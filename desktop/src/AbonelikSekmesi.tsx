@@ -35,7 +35,7 @@ const PLANLAR = [
     },
     {
         id:    "buro_standard",
-        ad:    "Büro Standard",
+        ad:    "Büro Standart",
         fiyat: "4.500 ₺/ay/seat",
         limit: "300 dava/ay",
         renk:  "var(--blue)",
@@ -48,7 +48,7 @@ const PLANLAR = [
         fiyat: "6.000 ₺/ay/seat",
         limit: "Sınırsız",
         renk:  "var(--purple)",
-        ozellikler: ["Tüm Büro Standard özellikleri", "Sınırsız dava", "API erişimi", "Özel entegrasyon desteği"],
+        ozellikler: ["Tüm Büro Standart özellikleri", "Sınırsız dava", "API erişimi", "Özel entegrasyon desteği"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_BURO_PRO as string | undefined) ?? "#",
     },
 ];
@@ -90,7 +90,7 @@ export default function AbonelikSekmesi() {
                         </p>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                        <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Bu Ay Kullanım</p>
+                        <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Bu Ayki Kullanım</p>
                         <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text)" }}>
                             {bilgi.aylik_kullanim} / {bilgi.aylik_limit === 9999 ? "∞" : bilgi.aylik_limit}
                         </p>

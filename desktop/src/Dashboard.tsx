@@ -245,7 +245,7 @@ const TIER_CLASS: Record<string, string> = {
 const TIER_AD: Record<string, string> = {
     stajyer:       "Stajyer",
     solo_pro:      "Solo Pro",
-    buro_standard: "Büro Standard",
+    buro_standard: "Büro Standart",
     buro_pro:      "Büro Pro",
 };
 

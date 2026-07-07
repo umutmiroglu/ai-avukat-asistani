@@ -39,7 +39,7 @@ export default class ErrorBoundary extends Component<Props, State> {
                         Bu sekme görüntülenirken bir hata oluştu
                     </h3>
                     <p style={{ fontSize: "0.85rem", color: "var(--muted)", lineHeight: 1.6 }}>
-                        Başka bir sekmeye geçebilir veya buraya tekrar dönebilirsin.
+                        Başka bir sekmeye geçebilir veya buraya tekrar dönebilirsiniz.
                     </p>
                     <pre style={{
                         marginTop: "1rem",

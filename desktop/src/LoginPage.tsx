@@ -35,7 +35,7 @@ export default function LoginPage() {
             <div className="login-card">
                 <Wordmark className="login-mark" />
                 <p className="login-tagline">
-                    Türk hukukuna özel çok ajanlı yapay zekâ hukuk asistanı
+                    Türk hukukuna özel çok ajanlı yapay zeka hukuk asistanı
                 </p>
 
                 <form className="login-form" onSubmit={handleSubmit}>

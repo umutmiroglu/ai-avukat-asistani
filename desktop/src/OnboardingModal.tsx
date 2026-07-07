@@ -136,12 +136,12 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 <br /><br />
                                 <strong style={{ color: "var(--text)" }}>İşlenen Kişisel Veriler:</strong>
                                 <br />• Hesap bilgileri (kullanıcı adı)
-                                <br />• Dava ve dilekçe içerikleri (AI işleme tabi tutulur)
+                                <br />• Dava ve dilekçe içerikleri (yapay zeka tarafından işlenir)
                                 <br />• Kullanım istatistikleri (dava sayısı, abonelik durumu)
                                 <br /><br />
                                 <strong style={{ color: "var(--text)" }}>İşleme Amaçları:</strong>
                                 <br />• Hizmetin sunulması ve teknik altyapının çalıştırılması
-                                <br />• Tier ve abonelik yönetimi
+                                <br />• Plan ve abonelik yönetimi
                                 <br />• Yasal zorunlulukların yerine getirilmesi
                                 <br /><br />
                                 <strong style={{ color: "var(--text)" }}>Veri Güvenliği:</strong>{" "}
