@@ -149,6 +149,7 @@ export default function RadarSekmesi() {
             {/* Takip Ekle */}
             <div className="flex gap-2">
                 <input
+                    data-tur="radar-madde"
                     className="flex-1 rounded px-3 py-2 text-sm"
                     placeholder="örn: İş Kanunu md.17, TBK md.125, TKHK md.11"
                     value={yeniMadde}
@@ -156,6 +157,7 @@ export default function RadarSekmesi() {
                     onKeyDown={(e) => e.key === "Enter" && ekle()}
                 />
                 <button
+                    data-tur="radar-ekle"
                     onClick={ekle}
                     className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white px-4 py-2 rounded text-sm font-medium transition-colors"
                 >

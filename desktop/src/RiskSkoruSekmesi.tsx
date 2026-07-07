@@ -280,6 +280,7 @@ export default function RiskSkoruSekmesi() {
                     </div>
 
                     <textarea
+                        data-tur="risk-metin"
                         value={metin}
                         onChange={e => { setMetin(e.target.value); setDosya(null); setDosyaAdi(""); }}
                         placeholder="Sözleşme metnini buraya yapıştırın..."
@@ -307,6 +308,7 @@ export default function RiskSkoruSekmesi() {
                             </button>
                         )}
                         <button
+                            data-tur="risk-analiz"
                             onClick={analizBaslat}
                             disabled={yukleniyor || (!metin.trim() && !dosya)}
                             style={{

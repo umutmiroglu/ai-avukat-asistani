@@ -257,6 +257,7 @@ export default function AdversarialSekmesi() {
                         DAVA ÖZETİ <span style={{ color: "var(--red,var(--error-text))" }}>*</span>
                     </label>
                     <textarea
+                        data-tur="adversarial-ozet"
                         value={davaOzeti}
                         onChange={e => setDavaOzeti(e.target.value)}
                         rows={4}
@@ -271,6 +272,7 @@ export default function AdversarialSekmesi() {
                         AVUKATIN ARGÜMANLARI <span style={{ color: "var(--red,var(--error-text))" }}>*</span>
                     </label>
                     <textarea
+                        data-tur="adversarial-argumanlar"
                         value={argumanlar}
                         onChange={e => setArgumanlar(e.target.value)}
                         rows={5}
@@ -280,6 +282,7 @@ export default function AdversarialSekmesi() {
                 </div>
 
                 <button
+                    data-tur="adversarial-baslat"
                     onClick={simulasyonBaslat}
                     disabled={!davaOzeti.trim() || !argumanlar.trim()}
                     style={{

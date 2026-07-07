@@ -86,6 +86,7 @@ export default function ArabuluculukSekmesi() {
                     <div>
                         <label className="text-xs text-[var(--text-2)] mb-1 block">Başvurucu Taraf</label>
                         <input
+                            data-tur="arabuluculuk-taraf"
                             className="w-full rounded px-3 py-2 text-sm"
                             placeholder="Ali Yılmaz"
                             value={taraf1}
@@ -106,6 +107,7 @@ export default function ArabuluculukSekmesi() {
                 <div>
                     <label className="text-xs text-[var(--text-2)] mb-1 block">Hukuk Dalı</label>
                     <select
+                        data-tur="arabuluculuk-dal"
                         className="rounded px-3 py-2 text-sm"
                         value={dal}
                         onChange={(e) => setDal(e.target.value)}
@@ -120,6 +122,7 @@ export default function ArabuluculukSekmesi() {
                 <div>
                     <label className="text-xs text-[var(--text-2)] mb-1 block">Anlaşmazlık Konusu</label>
                     <textarea
+                        data-tur="arabuluculuk-anlasmazlik"
                         className="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm text-white h-28 resize-none focus:outline-none focus:border-[var(--blue)]"
                         placeholder="Anlaşmazlık konusunu, talep edilen tutarı ve arka planı açıklayın..."
                         value={anlasmazlik}
@@ -132,6 +135,7 @@ export default function ArabuluculukSekmesi() {
                 )}
 
                 <button
+                    data-tur="arabuluculuk-gonder"
                     onClick={gonder}
                     disabled={yukleniyor}
                     className="btn-primary"

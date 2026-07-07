@@ -163,6 +163,7 @@ export default function VideoKonferansSekmesi() {
                     <div style={formSatirStyle}>
                         <label style={etiketStyle}>Başlık</label>
                         <input
+                            data-tur="video-baslik"
                             value={baslik}
                             onChange={e => setBaslik(e.target.value)}
                             placeholder="Hukuki Görüşme"
@@ -172,6 +173,7 @@ export default function VideoKonferansSekmesi() {
                     <div style={formSatirStyle}>
                         <label style={etiketStyle}>Müvekkil <span style={{ color: "var(--muted)" }}>(opsiyonel)</span></label>
                         <input
+                            data-tur="video-muvekkil"
                             value={muvekkil}
                             onChange={e => setMuvekkil(e.target.value)}
                             placeholder="Müvekkil adı"
@@ -180,6 +182,7 @@ export default function VideoKonferansSekmesi() {
                     </div>
 
                     <button
+                        data-tur="video-baslat"
                         onClick={toplantiBaşlat}
                         disabled={yukleniyor}
                         style={{ ...btnPrimaryStyle, alignSelf: "flex-start", opacity: yukleniyor ? 0.5 : 1 }}

@@ -200,6 +200,7 @@ export default function CeviriSekmesi() {
                         Kaynak Dil
                     </label>
                     <select
+                        data-tur="ceviri-kaynak"
                         value={kaynakDil}
                         onChange={e => setKaynakDil(e.target.value)}
                         style={selectStyle}
@@ -230,6 +231,7 @@ export default function CeviriSekmesi() {
                         Hedef Dil
                     </label>
                     <select
+                        data-tur="ceviri-hedef"
                         value={hedefDil}
                         onChange={e => setHedefDil(e.target.value)}
                         style={selectStyle}
@@ -242,6 +244,7 @@ export default function CeviriSekmesi() {
 
                 {/* Çevir butonu */}
                 <button
+                    data-tur="ceviri-cevir"
                     onClick={ceviriYap}
                     disabled={yukleniyor || !metin.trim() || asimVar}
                     style={{
@@ -270,6 +273,7 @@ export default function CeviriSekmesi() {
                         </span>
                     </div>
                     <textarea
+                        data-tur="ceviri-metin"
                         value={metin}
                         onChange={e => setMetin(e.target.value)}
                         onKeyDown={handleKeyDown}

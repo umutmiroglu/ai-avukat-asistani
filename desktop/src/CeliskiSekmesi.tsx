@@ -268,6 +268,7 @@ export default function CeliskiSekmesi() {
                     {/* Ekle butonu */}
                     {belgeler.length < 10 && (
                         <button
+                            data-tur="celiski-yukle"
                             onClick={() => fileRef.current?.click()}
                             disabled={yukleniyor}
                             style={{
@@ -309,6 +310,7 @@ export default function CeliskiSekmesi() {
                                 Temizle
                             </button>
                             <button
+                                data-tur="celiski-analiz"
                                 onClick={analizBaslat}
                                 disabled={analizEdiliyor}
                                 style={{

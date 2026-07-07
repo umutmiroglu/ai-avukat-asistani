@@ -281,7 +281,7 @@ export default function ArabuluculukKocSekmesi() {
                             {/* Form */}
                             <div style={{ marginBottom: "1rem" }}>
                                 <label style={labelStyle}>DAVA ÖZETİ *</label>
-                                <textarea value={davaOzeti} onChange={e => setDavaOzeti(e.target.value)} rows={3}
+                                <textarea data-tur="arbkoc-ozet" value={davaOzeti} onChange={e => setDavaOzeti(e.target.value)} rows={3}
                                     placeholder="Anlaşmazlığın tarafları, konusu ve mevcut durum..."
                                     style={{ ...inputStyle, resize: "vertical" }} />
                             </div>
@@ -289,7 +289,7 @@ export default function ArabuluculukKocSekmesi() {
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
                                 <div>
                                     <label style={labelStyle}>MÜVEKKİL TALEBİ (TL) *</label>
-                                    <input type="number" value={musteriTalep} onChange={e => setMusteriTalep(e.target.value)}
+                                    <input data-tur="arbkoc-talep" type="number" value={musteriTalep} onChange={e => setMusteriTalep(e.target.value)}
                                         placeholder="150000" style={inputStyle} />
                                 </div>
                                 <div>
@@ -323,6 +323,7 @@ export default function ArabuluculukKocSekmesi() {
                             </div>
 
                             <button
+                                data-tur="arbkoc-hesapla"
                                 onClick={analizBaslat}
                                 disabled={analizYukleniyor || !davaOzeti.trim() || !musteriTalep || !musteriMin}
                                 style={{
