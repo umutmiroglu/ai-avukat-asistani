@@ -1,7 +1,7 @@
 /**
  * SifreSifirlaPage.tsx — Şifre sıfırlama: e-posta → kod + yeni şifre.
  */
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { API_BASE } from "./AuthContext";
 import Wordmark from "./components/Wordmark";
@@ -18,6 +18,12 @@ export default function SifreSifirlaPage() {
     const [loading,   setLoading]   = useState(false);
     const [error,     setError]     = useState<string | null>(null);
     const [mesaj,     setMesaj]     = useState<string | null>(null);
+    const yonlendirRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // Başarı sonrası yönlendirme zamanlayıcısını unmount'ta temizle
+    useEffect(() => () => {
+        if (yonlendirRef.current) clearTimeout(yonlendirRef.current);
+    }, []);
 
     async function istekGonder(e: FormEvent) {
         e.preventDefault();
@@ -56,7 +62,7 @@ export default function SifreSifirlaPage() {
                 throw new Error((err as { detail?: string }).detail ?? "Sıfırlama başarısız.");
             }
             setMesaj("Şifreniz güncellendi. Giriş sayfasına yönlendiriliyorsunuz…");
-            setTimeout(() => navigate("/login", { replace: true }), 1500);
+            yonlendirRef.current = setTimeout(() => navigate("/login", { replace: true }), 1500);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Bağlantı hatası.");
         } finally {
