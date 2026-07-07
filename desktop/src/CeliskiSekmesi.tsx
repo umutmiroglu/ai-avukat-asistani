@@ -349,7 +349,7 @@ export default function CeliskiSekmesi() {
                     <div style={{ marginBottom: "0.5rem", color: "var(--silver)" }}><Ikon name="arama" size={32} /></div>
                     <div>{ilerleme || "Belgeler karşılaştırılıyor..."}</div>
                     <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>
-                        DeepSeek R1 belgeleri karşılaştırıyor, Claude Sonnet raporu hazırlıyor...
+                        Yapay zeka belgeleri karşılaştırıyor, rapor hazırlanıyor...
                     </div>
                 </div>
             )}

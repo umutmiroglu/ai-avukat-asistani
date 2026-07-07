@@ -527,7 +527,7 @@ export default function DilekceSekmesi() {
             height: "60vh", gap: "1rem",
         }}>
                         <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
-                Dossier hazır!
+                Hukuki dosyanız hazır!
             </p>
         </div>
     );

@@ -143,7 +143,7 @@ export default function ArabuluculukSekmesi() {
                 >
                     {yukleniyor
                         ? jobState.adimlar.at(-1) ?? "İşleniyor..."
-                        : <><Ikon name="ai" size={16} /> Arabuluculuk Dossieri Oluştur</>}
+                        : <><Ikon name="ai" size={16} /> Arabuluculuk Belgelerini Oluştur</>}
                 </button>
             </div>
 

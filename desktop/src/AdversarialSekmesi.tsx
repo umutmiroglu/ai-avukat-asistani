@@ -1,5 +1,5 @@
 /**
- * AdversarialSekmesi.tsx — B2: Adversarial Dava Simülatörü
+ * AdversarialSekmesi.tsx — B2: Dava Simülatörü
  *
  * Akış:
  *   1. Kurulum: dava özeti + argümanlar + mod seç
@@ -196,10 +196,10 @@ export default function AdversarialSekmesi() {
         return (
             <div style={{ padding: "1.5rem", maxWidth: 780, margin: "0 auto" }}>
                 <h2 style={{ fontSize: "1.15rem", fontWeight: 600, marginBottom: "0.25rem", color: "var(--gold)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <Ikon name="tokmak" size={16} /> Adversarial Dava Simülatörü
+                    <Ikon name="tokmak" size={16} /> Dava Simülatörü
                 </h2>
                 <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "1.5rem" }}>
-                    Karşı tarafın en güçlü itirazlarını öngör. Duruşma öncesi hazırlığını test et.
+                    Karşı tarafın en güçlü itirazlarını öngörün. Duruşma öncesi hazırlığınızı test edin.
                 </p>
 
                 {hata && (
@@ -440,7 +440,7 @@ export default function AdversarialSekmesi() {
                                     <div style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.6 }}>{it.karsi_arguman}</div>
                                 </div>
                                 <div style={{ background: "var(--error-bg)", borderRadius: 6, padding: "0.6rem 0.75rem" }}>
-                                    <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.25rem" }}>SENİN ZAYIF NOKTAN</div>
+                                    <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.25rem" }}>ZAYIF NOKTANIZ</div>
                                     <div style={{ fontSize: "0.83rem", color: "var(--text)", lineHeight: 1.5 }}>{it.zayif_nokta}</div>
                                 </div>
                             </div>

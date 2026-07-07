@@ -463,7 +463,7 @@ export default function DavaKasasiSekmesi() {
                                         <>
                                             <p style={{ marginBottom: "0.3rem" }}><Ikon name="belge" size={24} /></p>
                                             <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-                                                PDF sürükle & bırak veya <span style={{ color: "var(--gold)", cursor: "pointer" }}>dosya seç</span>
+                                                PDF'yi sürükleyip bırakın veya <span style={{ color: "var(--gold)", cursor: "pointer" }}>dosya seçin</span>
                                             </p>
                                         </>
                                     )}
@@ -517,7 +517,7 @@ export default function DavaKasasiSekmesi() {
                                                         return (
                                                             <button
                                                                 onClick={() => belgeIndeksle(dava.id, b.id)}
-                                                                title="Belgeyi AI ile soru sormak için indeksle"
+                                                                title="Belgeye soru sorabilmek için indeksle"
                                                                 style={{
                                                                     padding: "0.25rem 0.6rem", background: "transparent",
                                                                     border: `1px solid ${durum === "hata" ? "var(--error-text)" : "var(--border)"}`,

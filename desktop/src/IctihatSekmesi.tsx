@@ -634,7 +634,7 @@ export default function IctihatSekmesi() {
                                                 const g = gecerlilik[k.karar_no];
                                                 if (!g) return (
                                                     <button onClick={() => gecerlilikKontrol(k)} style={{ padding: "0.15rem 0.55rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: "var(--muted)", fontSize: "0.68rem", cursor: "pointer" }}>
-                                                        Geçerlilik Kontrol
+                                                        Geçerlilik Kontrolü
                                                     </button>
                                                 );
                                                 if (g.yukleniyor) return <span style={{ fontSize: "0.68rem", color: "var(--muted)" }}>Kontrol ediliyor…</span>;

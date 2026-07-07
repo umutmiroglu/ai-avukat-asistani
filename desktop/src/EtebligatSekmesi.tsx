@@ -297,7 +297,7 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
                 {yukleniyor ? "Gönderiliyor..." : <><Ikon name="gonder" size={14} /> PTT ile Gönder</>}
             </button>
             <p className="text-xs text-[var(--text-muted)]">
-                PTT E-tebligat API anahtarı tanımlı değilse stub modda çalışır — gerçek gönderim yapılmaz.
+                PTT E-tebligat API anahtarı tanımlı değilse deneme modunda çalışır — gerçek gönderim yapılmaz.
             </p>
         </div>
     );

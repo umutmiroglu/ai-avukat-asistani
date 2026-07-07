@@ -1,5 +1,5 @@
 /**
- * ArabuluculukKocSekmesi.tsx — B6: Arabuluculuk Koç Modu
+ * ArabuluculukKocSekmesi.tsx — B6: Arabuluculuk Koçu
  *
  * 3 sekme:
  *   1. Hazırlık — BATNA/ZOPA form → hesapla
@@ -254,7 +254,7 @@ export default function ArabuluculukKocSekmesi() {
         <div style={{ padding: "1.5rem", maxWidth: 820, margin: "0 auto" }}>
             {/* Başlık */}
             <h2 style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.2rem" }}>
-                <Ikon name="kisiler" size={16} /> Arabuluculuk Koç Modu
+                <Ikon name="kisiler" size={16} /> Arabuluculuk Koçu
             </h2>
             <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "1.25rem" }}>
                 BATNA/ZOPA hesapla, müzakere stratejisi al, karşı taraf tepkisini simüle et.
@@ -368,7 +368,7 @@ export default function ArabuluculukKocSekmesi() {
                                 <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--text-muted)", marginBottom: "0.5rem" }}>ZOPA — ANLAŞMA ALANI</div>
                                 <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "0.5rem" }}>
                                     <div style={{ textAlign: "center" }}>
-                                        <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>Senin Min.</div>
+                                        <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>Sizin Min.</div>
                                         <div style={{ fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>{tl(analiz.zopa?.musteri_min || 0)}</div>
                                     </div>
                                     <div style={{ flex: 1, height: 6, background: "var(--bg-2)", borderRadius: 3, position: "relative" }}>

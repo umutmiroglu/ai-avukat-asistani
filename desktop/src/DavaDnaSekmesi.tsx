@@ -237,7 +237,7 @@ export default function DavaDnaSekmesi() {
     // DNA analizi başlat
     const analizBaslat = async () => {
         if (!belgeler.length) { setHata("En az 1 belge yükleyin."); return; }
-        if (!davaId.trim()) { setHata("Dava ID girin."); return; }
+        if (!davaId.trim()) { setHata("Dava numarası girin."); return; }
 
         setAnalizEdiliyor(true);
         setHata("");
@@ -610,7 +610,7 @@ export default function DavaDnaSekmesi() {
                         {/* Dava Bilgileri */}
                         <div style={{ marginBottom: 16 }}>
                             <label style={{ fontSize: 11, color: "var(--silver)", display: "block", marginBottom: 4 }}>
-                                DAVA ID *
+                                DAVA NO *
                             </label>
                             <input
                                 data-tur="dava_dna-davaid"

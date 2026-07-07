@@ -173,10 +173,10 @@ export default function UyapZekaSekmesi() {
                 }}>
                     <div data-tur="uyap_zeka-baslik">
                         <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", display: "flex", alignItems: "center", gap: 6 }}>
-                            <Ikon name="baglanti" size={15} /> UYAP Zeka
+                            <Ikon name="baglanti" size={15} /> UYAP Zekası
                         </div>
                         <div style={{ fontSize: 11, color: "var(--silver)", marginTop: 2 }}>
-                            Chrome extension otomatik tespiti
+                            Chrome eklentisi otomatik tespiti
                         </div>
                     </div>
                     <button
@@ -209,7 +209,7 @@ export default function UyapZekaSekmesi() {
                             <div style={{ marginBottom: 8 }}><Ikon name="baglanti" size={28} /></div>
                             <div>Henüz UYAP aktivitesi yok.</div>
                             <div style={{ marginTop: 6, fontSize: 12 }}>
-                                Chrome extension'ı yükleyin ve UYAP'ta gezinin.
+                                Chrome eklentisini yükleyin ve UYAP'ta gezinin.
                             </div>
                         </div>
                     )}

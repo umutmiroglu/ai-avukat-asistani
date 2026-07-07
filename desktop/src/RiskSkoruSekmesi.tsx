@@ -259,10 +259,10 @@ export default function RiskSkoruSekmesi() {
                             <>
                                 <div style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "center", color: "var(--silver)" }}><Ikon name="belge" size={32} /></div>
                                 <div style={{ color: "var(--text)", marginBottom: "0.25rem" }}>
-                                    PDF veya DOCX sürükle bırak
+                                    PDF veya DOCX dosyasını sürükleyip bırakın
                                 </div>
                                 <div style={{ color: "var(--silver)", fontSize: "0.8rem" }}>
-                                    veya tıklayarak dosya seç
+                                    veya tıklayarak dosya seçin
                                 </div>
                             </>
                         )}

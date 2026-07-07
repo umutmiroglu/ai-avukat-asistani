@@ -326,7 +326,7 @@ export default function BuroZekaSekmesi() {
 
                     {insightYuk && (
                         <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                            R1 büro verilerini analiz ediyor, Sonnet brifing hazırlıyor...
+                            Yapay zeka büro verilerini analiz ediyor, brifing hazırlanıyor...
                         </div>
                     )}
 

@@ -120,7 +120,7 @@ export default function RadarSekmesi() {
     return (
         <div className="p-6 max-w-4xl mx-auto space-y-6">
             <div>
-                <h2 className="text-xl font-semibold text-[var(--text)] flex items-center gap-2"><Ikon name="zil" size={20} /> Mevzuat Değişiklik Radar</h2>
+                <h2 className="text-xl font-semibold text-[var(--text)] flex items-center gap-2"><Ikon name="zil" size={20} /> Mevzuat Değişiklik Radarı</h2>
                 <p className="text-[var(--text-2)] text-sm mt-1">
                     Takip ettiğiniz kanun maddelerinde değişiklik olduğunda bildirim alın ve aktif davalarınıza etkisini görün.
                 </p>
@@ -286,7 +286,7 @@ export default function RadarSekmesi() {
             </div>
 
             <p className="text-xs text-[var(--text-muted)]">
-                Bildirimler mobil uygulamaya FCM push olarak gönderilir. Radar her sabah 08:00'de otomatik çalışır.
+                Bildirimler mobil uygulamanıza anlık bildirim olarak gönderilir. Radar her sabah 08:00'de otomatik çalışır.
             </p>
         </div>
     );

@@ -107,7 +107,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
     etebligat: [
         { hedef: '[data-tur="etebligat-baslik"]', baslik: "E-Tebligat Yönetimi", aciklama: "PTT e-tebligat entegrasyonu ile gelen ve giden tebligatlarınızı takip edin. HMK/İİK süre hesaplamaları otomatik çalışır; kritik sürelere yaklaşıldığında renk kodlu uyarılar görünür." },
         { hedef: '[data-tur="etebligat-nav"]', baslik: "Tebligat Sekmeleri", aciklama: "Gelen tebligatları görüntüleyin, süre uyarılarını takip edin veya Gönder sekmesinden yeni PTT e-tebligatı oluşturun. AI Sınıflandır butonu ile hukuki kategori otomatik atanır." },
-        { hedef: '[data-tur="etebligat-alici"]', baslik: "Alıcı TC/VKN", aciklama: "Tebligat gönderilecek kişinin TC kimlik numarasını veya vergi kimlik numarasını girin. PTT API anahtarı tanımlı değilse stub modda çalışır — gerçek gönderim yapılmaz." },
+        { hedef: '[data-tur="etebligat-alici"]', baslik: "Alıcı TC/VKN", aciklama: "Tebligat gönderilecek kişinin TC kimlik numarasını veya vergi kimlik numarasını girin. PTT API anahtarı tanımlı değilse deneme modunda çalışır — gerçek gönderim yapılmaz." },
         { hedef: '[data-tur="etebligat-gonder"]', baslik: "PTT ile Gönder", aciklama: "Alıcı, konu ve içerik doldurulduktan sonra tıklayın. Başarılı gönderimde PTT ID alırsınız ve tebligat Giden listesinde durumu otomatik takip edilir." },
     ],
     buro_zeka: [
@@ -121,7 +121,7 @@ export const TUR_ADIMLARI: Partial<Record<string, TurAdimi[]>> = {
         { hedef: '[data-tur="uyap_zeka-liste"]', baslik: "Aktivite Listesi", aciklama: "UYAP'ta gerçekleşen yeni dava, duruşma ve karar olayları burada listelenir. Duruşma ve karar tipindeki aktiviteleri seçtiğinizde AI hazırlık raporu ~30–60 saniyede otomatik oluşturulur." },
     ],
     dava_dna: [
-        { hedef: '[data-tur="dava_dna-davaid"]', baslik: "Dava ID", aciklama: "Esas numarasını (örn. 2024/1234) girin; DNA haritası bu kimlikle kaydedilir ve sonraki açılışlarda sol paneldeki Kayıtlı sekmesinden erişilir." },
+        { hedef: '[data-tur="dava_dna-davaid"]', baslik: "Dava No", aciklama: "Esas numarasını (örn. 2024/1234) girin; DNA haritası bu kimlikle kaydedilir ve sonraki açılışlarda sol paneldeki Kayıtlı sekmesinden erişilir." },
         { hedef: '[data-tur="dava_dna-belge"]', baslik: "Belge Yükle", aciklama: "PDF, DOCX veya TXT formatında belgeler yükleyin — dilekçe, tanık ifadesi, sözleşme ve mahkeme kararını birlikte karşılaştırabilirsiniz. Çoklu seçim desteklenir; her belge ayrı analiz edilir." },
         { hedef: '[data-tur="dava_dna-cikart"]', baslik: "DNA Haritası Çıkar", aciklama: "AI belgeleri analiz eder; Zaman Çizelgesi (kronoloji), Taraf Ağı (rol bazlı ilişki haritası) ve Delil Haritası (iddia→delil→güç skoru) otomatik üretilir. İşlem ~30–90 saniye sürer." },
     ],

@@ -497,7 +497,7 @@ export default function ComputableLawSekmesi() {
 
                     {yukleniyor && (
                         <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                            R1 kanun maddesini analiz ediyor, karar ağacı çıkarılıyor...
+                            Yapay zeka kanun maddesini analiz ediyor, karar ağacı çıkarılıyor...
                         </div>
                     )}
 
