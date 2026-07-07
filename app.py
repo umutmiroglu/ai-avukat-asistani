@@ -797,12 +797,31 @@ async def admin_token_iptal(username: str, request: Request, mevcut: str = Depen
     return {"mesaj": f"{username} kullanıcısının token'ları iptal edildi."}
 
 
+class DavetKoduGirdi(BaseModel):
+    adet: int = 1
+
+
+@app.post("/api/admin/davet-kodu", status_code=201)
+def admin_davet_kodu_uret(girdi: DavetKoduGirdi, mevcut: str = Depends(require_auth)):
+    """Tek kullanımlık davet kodu üretir. Yalnızca admin."""
+    _admin_gerektir(mevcut)
+    kodlar = _db.davet_kodu_uret(girdi.adet, mevcut)
+    return {"kodlar": kodlar}
+
+
+@app.get("/api/admin/davet-kodlari")
+def admin_davet_kodlari(mevcut: str = Depends(require_auth)):
+    """Tüm davet kodlarını durumuyla listeler. Yalnızca admin."""
+    _admin_gerektir(mevcut)
+    return _db.davet_kodlari_listele()
+
+
 @app.get("/api/kullanici/ben")
 def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
     """Giriş yapmış kullanıcının bilgilerini ve kullanım istatistiklerini döner."""
     user = _db.get_user(kullanici)
     if user is None:
-        return {"username": kullanici, "email": "", "tier": "stajyer", "aylik_kullanim": 0, "aylik_limit": 5, "olusturma_tarihi": ""}
+        return {"username": kullanici, "email": "", "tier": "stajyer", "aylik_kullanim": 0, "aylik_limit": 5, "olusturma_tarihi": "", "is_admin": False}
     kullanim = _db.aylik_kullanim(kullanici)
     LIMITLER = {
         "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999, "deneme": 25
@@ -815,6 +834,7 @@ def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
         "aylik_kullanim": kullanim,
         "aylik_limit": limit,
         "olusturma_tarihi": user.get("created_at", ""),
+        "is_admin": user.get("is_admin", False),
     }
 
 
