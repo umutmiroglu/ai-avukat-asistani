@@ -393,6 +393,7 @@ label { font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
 .tier-solo_pro      { background: var(--blue-surface); color: var(--blue); border-color: var(--border-blue); }
 .tier-buro_standard { background: var(--success-bg); color: var(--success); border-color: rgba(21,128,61,0.25); }
 .tier-buro_pro      { background: var(--warn-bg); color: var(--gold); border-color: var(--border-gold); }
+.tier-deneme        { background: var(--blue-surface); color: var(--blue); border-color: var(--border-blue); }
 
 .app-content {
   flex: 1;

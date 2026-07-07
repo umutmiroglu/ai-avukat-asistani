@@ -241,12 +241,14 @@ const TIER_CLASS: Record<string, string> = {
     solo_pro:      "tier-solo_pro",
     buro_standard: "tier-buro_standard",
     buro_pro:      "tier-buro_pro",
+    deneme:        "tier-deneme",
 };
 const TIER_AD: Record<string, string> = {
     stajyer:       "Stajyer",
     solo_pro:      "Solo Pro",
     buro_standard: "Büro Standart",
     buro_pro:      "Büro Pro",
+    deneme:        "14 Gün Deneme",
 };
 
 /* ── Dashboard ───────────────────────────────────────────────────────────── */

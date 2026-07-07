@@ -86,7 +86,7 @@ export default function AbonelikSekmesi() {
                     <div>
                         <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Mevcut Plan</p>
                         <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--gold)", fontFamily: "Georgia, serif" }}>
-                            {PLANLAR.find(p => p.id === bilgi.tier)?.ad ?? bilgi.tier}
+                            {PLANLAR.find(p => p.id === bilgi.tier)?.ad ?? (bilgi.tier === "deneme" ? "14 Gün Deneme" : bilgi.tier)}
                         </p>
                     </div>
                     <div style={{ textAlign: "right" }}>
