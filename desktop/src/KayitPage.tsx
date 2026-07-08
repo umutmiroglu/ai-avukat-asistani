@@ -85,9 +85,10 @@ export default function KayitPage() {
                             <label className="login-label" htmlFor="dk">Davet Kodu</label>
                             <input
                                 id="dk" type="text" value={davetKodu}
-                                onChange={e => setDavetKodu(e.target.value)}
+                                onChange={e => setDavetKodu(e.target.value.toUpperCase())}
                                 placeholder="Size gönderilen kod"
                                 required autoFocus
+                                style={{ letterSpacing: "0.08em" }}
                                 className="login-input"
                             />
                         </div>

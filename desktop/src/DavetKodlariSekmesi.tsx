@@ -18,11 +18,11 @@ export default function DavetKodlariSekmesi() {
     const [hata, setHata]     = useState<string | null>(null);
     const [kopyalanan, setKopyalanan] = useState<string | null>(null);
 
-    const h = { Authorization: `Bearer ${token}` };
-
     const yukle = useCallback(async () => {
         try {
-            const r = await fetch(`${API_BASE}/api/admin/davet-kodlari`, { headers: h });
+            const r = await fetch(`${API_BASE}/api/admin/davet-kodlari`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
             if (r.ok) setKodlar(await r.json());
         } catch { /* sessiz */ }
     }, [token]);
@@ -34,7 +34,7 @@ export default function DavetKodlariSekmesi() {
         try {
             const r = await fetch(`${API_BASE}/api/admin/davet-kodu`, {
                 method: "POST",
-                headers: { ...h, "Content-Type": "application/json" },
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
                 body: JSON.stringify({ adet }),
             });
             if (!r.ok) throw new Error("Kod üretilemedi.");
