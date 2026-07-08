@@ -273,9 +273,9 @@ export default function DilekceSekmesi() {
                 if (data.durum === "tamamlandi") {
                     clearInterval(pollRef.current!);
                     pollRef.current = null;
-                    const b = (data.bolumler ?? {}) as Bolumler;
-                    setBolumler(b);
-                    setDurum("tamamlandi");
+                    // yukleBolumler bölümleri VE konsey transkriptini birlikte çeker
+                    // (polling yolunda da konsey sekmesi dolu gelsin)
+                    await yukleBolumler(job_id);
                 } else if (data.durum === "hata") {
                     clearInterval(pollRef.current!);
                     pollRef.current = null;
