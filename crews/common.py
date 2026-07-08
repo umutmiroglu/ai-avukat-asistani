@@ -2,8 +2,9 @@
 crews/common.py — Tüm crew'lar tarafından paylaşılan yardımcı fonksiyonlar.
 
 Bu modülden import et:
-    from crews.common import bekle, yargi_mcp_baglanti
+    from crews.common import bekle, yargi_mcp_baglanti, konsey_yayinci
 """
+import logging
 
 
 def bekle(_):
@@ -32,3 +33,32 @@ def yargi_mcp_baglanti(tool_names: list[str]):
     except Exception as hata:
         print(f"[UYARI] Yargi MCP baglanamadi ({hata}) — sadece ChromaDB kullaniliyor.")
         return None, []
+
+
+_konsey_log = logging.getLogger(__name__)
+
+
+def konsey_yayinci(mesaj_callback, rol, ajan, deneme=0):
+    """CrewAI Task `callback`'i döndürür: Task bitince argüman metnini yayınlar.
+
+    mesaj_callback(dict) çağrılır: {rol, ajan, icerik, deneme}.
+    mesaj_callback None ise sessizce geçer. Her istisna yutulur ve loglanır —
+    pipeline ASLA düşmemeli (mevcut `bekle` no-op güvenlik felsefesi).
+    """
+    def _callback(task_output):
+        if mesaj_callback is None:
+            return
+        try:
+            icerik = getattr(task_output, "raw", None)
+            if icerik is None:
+                icerik = str(task_output)
+            mesaj_callback({
+                "rol": rol,
+                "ajan": ajan,
+                "icerik": icerik,
+                "deneme": deneme,
+            })
+        except Exception:
+            _konsey_log.warning("konsey mesajı yayınlanamadı: ajan=%s", ajan, exc_info=True)
+
+    return _callback
