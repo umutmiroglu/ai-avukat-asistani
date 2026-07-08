@@ -3,7 +3,7 @@
  */
 import { useState, useEffect } from "react";
 import { BannerProvider, useModulBanner } from "./BannerContext";
-import { useAuth } from "./AuthContext";
+import { useAuth, API_BASE } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
 import OnboardingModal, { onboardingDone } from "./OnboardingModal";
 import DilekceSekmesi from "./DilekceSekmesi";
@@ -35,6 +35,7 @@ import UyapZekaSekmesi from "./UyapZekaSekmesi";
 import WhatsAppSekmesi from "./WhatsAppSekmesi";
 import DavaDnaSekmesi from "./DavaDnaSekmesi";
 import TourOverlay from "./TourOverlay";
+import DavetKodlariSekmesi from "./DavetKodlariSekmesi";
 import Wordmark from "./components/Wordmark";
 import ErrorBoundary from "./ErrorBoundary";
 import { Ikon } from "./icons";
@@ -176,6 +177,7 @@ const SEKMELER = [
     { id: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  aciklama: "Müvekkil WhatsApp mesajlarına yapay zeka önerili yanıt" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
+    { id: "davet_kodlari", label: "Davet Kodları", Icon: Icons.Abonelik, aciklama: "Kapalı beta davet kodları — üret, listele, takip et" },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
@@ -259,13 +261,31 @@ export default function Dashboard() {
 }
 
 function DashboardInner() {
-    const { username, tier, logout } = useAuth();
+    const { username, tier, logout, token } = useAuth();
     const { theme, toggleTheme }     = useTheme();
     const { banner, goster }         = useModulBanner();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
     const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
+    const [isAdmin, setIsAdmin] = useState(false);
+
+    // Admin kontrolü — davet-kodu sekmesi yalnızca admin'e görünür
+    useEffect(() => {
+        let iptal = false;
+        (async () => {
+            try {
+                const r = await fetch(`${API_BASE}/api/kullanici/ben`, { headers: { Authorization: `Bearer ${token}` } });
+                if (r.ok) { const d = await r.json(); if (!iptal) setIsAdmin(d.is_admin === true); }
+            } catch { /* sessiz */ }
+        })();
+        return () => { iptal = true; };
+    }, [token]);
+
+    // Admin ise davet-kodu sekmesini Büro grubuna ekle
+    const gorunurGruplar = isAdmin
+        ? GRUPLAR.map(g => g.id === "buro" ? { ...g, sekmeler: [...g.sekmeler, "davet_kodlari" as SekmeId] } : g)
+        : GRUPLAR;
 
     // Wake Lock — ekranı uyanık tut, sekme geri gelince yenile
     useEffect(() => {
@@ -296,7 +316,7 @@ function DashboardInner() {
 
     function sekmeAc(id: SekmeId) {
         setAktifSekme(id);
-        const grup = GRUPLAR.find(g => g.sekmeler.includes(id));
+        const grup = gorunurGruplar.find(g => g.sekmeler.includes(id));
         if (grup) setAcikGruplar(prev => prev.has(grup.id) ? prev : new Set([...prev, grup.id]));
     }
 
@@ -335,7 +355,7 @@ function DashboardInner() {
 
                 {/* Navigation — collapsible groups */}
                 <nav className="sidebar-nav">
-                    {GRUPLAR.map(grup => {
+                    {gorunurGruplar.map(grup => {
                         const acik = acikGruplar.has(grup.id);
                         const hasActive = grup.sekmeler.includes(aktifSekme);
                         return (
@@ -444,6 +464,7 @@ function DashboardInner() {
                         {aktifSekme === "whatsapp"    && <WhatsAppSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
+                        {aktifSekme === "davet_kodlari" && isAdmin && <DavetKodlariSekmesi />}
                       </ErrorBoundary>
                     </div>
                 </div>

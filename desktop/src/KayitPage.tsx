@@ -18,6 +18,7 @@ export default function KayitPage() {
     const [sifre,      setSifre]      = useState("");
     const [sifre2,     setSifre2]     = useState("");
     const [kvkkOnay,   setKvkkOnay]   = useState(false);
+    const [davetKodu,  setDavetKodu]  = useState("");
     const [kod,        setKod]        = useState("");
     const [loading,    setLoading]    = useState(false);
     const [error,      setError]      = useState<string | null>(null);
@@ -32,7 +33,7 @@ export default function KayitPage() {
             const res = await fetch(`${API_BASE}/api/auth/kayit`, {
                 method:  "POST",
                 headers: { "Content-Type": "application/json" },
-                body:    JSON.stringify({ email, sifre }),
+                body:    JSON.stringify({ email, sifre, davet_kodu: davetKodu }),
             });
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
@@ -81,12 +82,22 @@ export default function KayitPage() {
                 {adim === "form" ? (
                     <form className="login-form" onSubmit={kodGonder}>
                         <div className="login-field">
+                            <label className="login-label" htmlFor="dk">Davet Kodu</label>
+                            <input
+                                id="dk" type="text" value={davetKodu}
+                                onChange={e => setDavetKodu(e.target.value)}
+                                placeholder="Size gönderilen kod"
+                                required autoFocus
+                                className="login-input"
+                            />
+                        </div>
+                        <div className="login-field">
                             <label className="login-label" htmlFor="e">E-posta</label>
                             <input
                                 id="e" type="email" value={email}
                                 onChange={e => setEmail(e.target.value)}
                                 placeholder="avukat@buro.av.tr"
-                                required autoFocus autoComplete="email"
+                                required autoComplete="email"
                                 className="login-input"
                             />
                         </div>

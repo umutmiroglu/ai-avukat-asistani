@@ -61,4 +61,9 @@ describe("KayitPage", () => {
         renderKayit();
         expect(screen.getByRole("checkbox")).toBeInTheDocument();
     });
+
+    it("davet kodu alanı mevcut", () => {
+        renderKayit();
+        expect(screen.getByLabelText(/davet kodu/i)).toBeInTheDocument();
+    });
 });
