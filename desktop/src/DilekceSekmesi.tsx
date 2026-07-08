@@ -374,6 +374,7 @@ export default function DilekceSekmesi() {
 
     function aiUygula(yeniMetin: string) {
         if (!aiMenu) return;
+        if (aktifSonuc === "konsey") { setAiMenu(null); return; }  // konsey sekmesi düzenlenemez
         const mevcutMetin = aktifMetin();
         const updated = mevcutMetin.slice(0, aiMenu.selStart) + yeniMetin + mevcutMetin.slice(aiMenu.selEnd);
         setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: updated }));
