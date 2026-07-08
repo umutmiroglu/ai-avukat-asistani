@@ -708,27 +708,57 @@ async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] 
 
     async def generator():
         gonderilen = 0
+        gonderilen_konsey = 0
         while True:
             if await request.is_disconnected():
                 return
 
-            # Yeni adımları Redis list'ten al
             adimlar = await r.lrange(f"job:{job_id}:adimlar", gonderilen, -1)
             for adim in adimlar:
                 yield {"event": "adim", "data": adim}
                 gonderilen += 1
+
+            konsey = await r.lrange(f"job:{job_id}:konsey", gonderilen_konsey, -1)
+            for k in konsey:
+                yield {"event": "konsey", "data": k}
+                gonderilen_konsey += 1
 
             durum = await r.hget(f"job:{job_id}", "durum")
             if durum is None:
                 yield {"event": "hata", "data": "Dava bulunamadı"}
                 return
             if durum != "isleniyor":
+                konsey = await r.lrange(f"job:{job_id}:konsey", gonderilen_konsey, -1)
+                for k in konsey:
+                    yield {"event": "konsey", "data": k}
+                    gonderilen_konsey += 1
                 yield {"event": "bitti", "data": durum}
                 return
 
             await asyncio.sleep(1)
 
     return EventSourceResponse(generator())
+
+
+@app.get("/api/dava/{job_id}/konsey")
+async def dava_konsey(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
+    """Kaydedilmiş konsey tartışması mesajlarını dizi olarak döner."""
+    r = request.app.state.redis
+    job_kullanici = await r.hget(f"job:{job_id}", "kullanici")
+    if job_kullanici is None:
+        raise HTTPException(status_code=404, detail="Dava bulunamadı.")
+    _sahiplik_dogrula(
+        job_kullanici if isinstance(job_kullanici, str) else job_kullanici.decode(),
+        kullanici, job_id,
+    )
+    ham = await r.lrange(f"job:{job_id}:konsey", 0, -1)
+    mesajlar = []
+    for x in ham:
+        try:
+            mesajlar.append(json.loads(x))
+        except Exception:
+            continue
+    return mesajlar
 
 
 @app.get("/api/dava/{job_id}")

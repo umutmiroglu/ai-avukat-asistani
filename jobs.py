@@ -62,6 +62,16 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
     async def adim_ekle(mesaj: str) -> None:
         await r.rpush(f"job:{job_id}:adimlar", mesaj)
 
+    def _konsey_yaz(m):
+        """Executor thread'inden çağrılır — async rpush'u ana loop'a köprüle."""
+        try:
+            asyncio.run_coroutine_threadsafe(
+                r.rpush(f"job:{job_id}:konsey", json.dumps(m, ensure_ascii=False)),
+                loop,
+            )
+        except Exception:
+            logger.warning("konsey mesajı yazılamadı: job_id=%s", job_id, exc_info=True)
+
     try:
         from router import Router, MAX_RETRY, _event_stack_temizle
         from crews.rotalama_bas import calistir as _rotalama_bas
@@ -112,10 +122,12 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         for deneme in range(MAX_RETRY):
             await adim_ekle(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
             _dal = bas.dal
+            _deneme = deneme
 
             def _kos_yargilama():
                 _event_stack_temizle()
-                return _yargilama(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=_dal)
+                return _yargilama(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=_dal,
+                                  mesaj_callback=_konsey_yaz, deneme=_deneme)
 
             ilk_karar = await loop.run_in_executor(None, _kos_yargilama)
 
@@ -137,7 +149,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
 
         def _kos_nihai():
             _event_stack_temizle()
-            return _nihai(_karar_final)
+            return _nihai(_karar_final, mesaj_callback=_konsey_yaz)
 
         nihai = await loop.run_in_executor(None, _kos_nihai)
 
@@ -198,6 +210,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         )
         await r.expire(f"job:{job_id}", JOB_TTL_BASARILI)
         await r.expire(f"job:{job_id}:adimlar", JOB_TTL_BASARILI)
+        await r.expire(f"job:{job_id}:konsey", JOB_TTL_BASARILI)
 
     except Exception as e:
         logger.exception("process_job basarisiz: job_id=%s hata=%s", job_id, e)
@@ -213,6 +226,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         )
         await r.expire(f"job:{job_id}", JOB_TTL_HATA)
         await r.expire(f"job:{job_id}:adimlar", JOB_TTL_HATA)
+        await r.expire(f"job:{job_id}:konsey", JOB_TTL_HATA)
 
 
 async def process_toplu_sorgu(
