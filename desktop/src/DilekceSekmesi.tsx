@@ -15,6 +15,7 @@ import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
 import { useModulBanner } from "./BannerContext";
 import { Ikon } from "./icons";
+import KonseyTartismasi, { KonseyMesaji } from "./KonseyTartismasi";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -130,7 +131,9 @@ export default function DilekceSekmesi() {
     const [hata,       setHata]       = useState<string | null>(null);
     const [jobId,      setJobId]      = useState<string | null>(null);
     const [bolumler,   setBolumler]   = useState<Bolumler | null>(null);
-    const [aktifSonuc, setAktifSonuc] = useState<keyof Bolumler>("analiz");
+    const [konsey,     setKonsey]     = useState<KonseyMesaji[]>([]);
+    const [yazan,      setYazan]      = useState<string | null>(null);
+    const [aktifSonuc, setAktifSonuc] = useState<keyof Bolumler | "konsey">("analiz");
     const [indiriliyor, setIndiriliyor] = useState<"pdf" | "docx" | "udf" | null>(null);
     const [kutlama,     setKutlama]     = useState(false);
 
@@ -183,6 +186,8 @@ export default function DilekceSekmesi() {
         setHata(null);
         setIlerleme("Dava gönderiliyor…");
         setBolumler(null);
+        setKonsey([]);
+        setYazan(null);
 
         try {
             const res = await fetch(`${API_BASE}/api/dava`, {
@@ -219,6 +224,14 @@ export default function DilekceSekmesi() {
 
         es.addEventListener("adim", (e) => {
             setIlerleme((e as MessageEvent).data);
+        });
+
+        es.addEventListener("konsey", (e) => {
+            try {
+                const m = JSON.parse((e as MessageEvent).data) as KonseyMesaji;
+                setKonsey(prev => [...prev, m]);
+                setYazan(null);
+            } catch { /* yut */ }
         });
 
         es.addEventListener("bitti", async (e) => {
@@ -285,6 +298,12 @@ export default function DilekceSekmesi() {
             const data = await res.json();
             setBolumler((data.bolumler ?? {}) as Bolumler);
             setDurum("tamamlandi");
+            try {
+                const kr = await fetch(`${API_BASE}/api/dava/${job_id}/konsey`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (kr.ok) setKonsey(await kr.json());
+            } catch { /* yut — canlı akış zaten var */ }
         } catch {
             setDurum("hata");
             setHata("Sonuç yüklenemedi.");
@@ -330,6 +349,7 @@ export default function DilekceSekmesi() {
 
     // C16: aktif sekmenin gösterilecek metni (düzenlenmiş varsa o, yoksa orijinal)
     function aktifMetin(): string {
+        if (aktifSonuc === "konsey") return "";
         const key = aktifSonuc as "analiz" | "dilekce" | "strateji" | "emsal";
         return duzenlemeler[key] ?? bolumler?.[key] ?? "";
     }
@@ -356,7 +376,7 @@ export default function DilekceSekmesi() {
         if (!aiMenu) return;
         const mevcutMetin = aktifMetin();
         const updated = mevcutMetin.slice(0, aiMenu.selStart) + yeniMetin + mevcutMetin.slice(aiMenu.selEnd);
-        setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: updated }));
+        setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: updated }));
         setAiMenu(null);
         // İmleci yeni metnin sonuna götür
         setTimeout(() => {
@@ -400,7 +420,7 @@ export default function DilekceSekmesi() {
             else {
                 // Üslup: sonucu doğrudan aktif bölüme yaz (C21 mantığı)
                 const { yeni_metin } = veri as UslupSonuc;
-                setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: yeni_metin }));
+                setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: yeni_metin }));
                 setModularAktif(null);  // panele gerek yok
             }
         } catch (e) {
@@ -514,6 +534,13 @@ export default function DilekceSekmesi() {
                 <p style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
                     Bu işlem 5–10 dakika sürebilir
                 </p>
+                {konsey.length > 0 && (
+                    <div style={{ marginTop: "1rem", maxHeight: 420, overflowY: "auto",
+                                  background: "var(--bg-1)", border: "1px solid var(--border-silver)",
+                                  borderRadius: 10, padding: "8px 10px", alignSelf: "stretch" }}>
+                        <KonseyTartismasi mesajlar={konsey} canli yazan={yazan} />
+                    </div>
+                )}
             </div>
         );
     }
@@ -567,8 +594,27 @@ export default function DilekceSekmesi() {
                     </button>
                 ))}
 
-                {/* C16: Stüdyo araçları — sağa it */}
-                <div style={{ marginLeft: "auto", display: "flex", gap: "0.4rem", alignItems: "center", paddingBottom: "2px" }}>
+                <button
+                    onClick={() => { setAktifSonuc("konsey"); setEditMod(false); goster("Konsey Tartışması", "AI konseyinin argümanları"); }}
+                    style={{
+                        padding:      "0.6rem 1.25rem",
+                        background:   "transparent",
+                        border:       "none",
+                        borderBottom: aktifSonuc === "konsey"
+                            ? "2px solid var(--gold)"
+                            : "2px solid transparent",
+                        color:      aktifSonuc === "konsey" ? "var(--gold)" : "var(--muted)",
+                        fontSize:   "0.875rem",
+                        fontWeight: aktifSonuc === "konsey" ? 600 : 400,
+                        cursor:     "pointer",
+                        fontFamily: "Georgia, serif",
+                    }}
+                >
+                    Konsey Tartışması
+                </button>
+
+                {/* C16: Stüdyo araçları — sağa it (konsey sekmesinde gizle) */}
+                {aktifSonuc !== "konsey" && <div style={{ marginLeft: "auto", display: "flex", gap: "0.4rem", alignItems: "center", paddingBottom: "2px" }}>
                     <button
                         onClick={kopyala}
                         title="Aktif bölümü panoya kopyala"
@@ -660,7 +706,7 @@ export default function DilekceSekmesi() {
                     >
                         {modularYukleniyor && modularAktif === "uslup" ? <Ikon name="saat" size={13} /> : <Ikon name="kalem" size={13} />} Üslup
                     </button>
-                </div>
+                </div>}
             </div>
 
             {/* Risk Badge — analiz sekmesinde kazanma ihtimali */}
@@ -670,20 +716,24 @@ export default function DilekceSekmesi() {
                 </div>
             )}
 
-            {/* Sonuç içerik — önizleme veya editör */}
+            {/* Sonuç içerik — önizleme veya editör ya da konsey tartışması */}
             <div style={{
                 background:   "var(--surface)",
-                border:       `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`,
+                border:       `1px solid ${editMod && aktifSonuc !== "konsey" ? "var(--border-gold)" : "var(--border)"}`,
                 borderRadius: "8px",
-                padding:      editMod ? "0" : "1.5rem",
+                padding:      editMod && aktifSonuc !== "konsey" ? "0" : "1.5rem",
                 minHeight:    "320px",
                 color:        "var(--text)",
             }}>
-                {editMod ? (
+                {aktifSonuc === "konsey" ? (
+                    <div style={{ maxHeight: 520, overflowY: "auto" }}>
+                        <KonseyTartismasi mesajlar={konsey} canli={false} />
+                    </div>
+                ) : editMod ? (
                     <textarea
                         ref={textareaRef}
                         value={aktifMetin()}
-                        onChange={e => setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: e.target.value }))}
+                        onChange={e => setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: e.target.value }))}
                         onContextMenu={handleContextMenu}
                         style={{
                             width: "100%", minHeight: "420px",
@@ -703,7 +753,7 @@ export default function DilekceSekmesi() {
                         : <span style={{ color: "var(--muted)", fontSize: "0.875rem" }}>(İçerik yüklenemedi)</span>
                 )}
             </div>
-            {editMod && (
+            {editMod && aktifSonuc !== "konsey" && (
                 <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.4rem", textAlign: "right" }}>
                     Düzenlemeler yerel olarak saklanır — PDF/Word export orijinal AI çıktısını indirir.
                     {" "}Metin seçip sağ tıklayarak AI ile yeniden yazabilirsiniz.
