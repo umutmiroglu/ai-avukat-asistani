@@ -8,7 +8,7 @@ import time
 import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
-from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
 
@@ -37,6 +37,8 @@ def calistir(
     dal: str = "tuketici",  # API uyumlulugu icin korundu
     inceleme_gerekce: str = "",
     yargi_araclar: list | None = None,
+    mesaj_callback=None,
+    deneme=0,
 ) -> str:
     """
     Ilk derece yargilama oturumunu calistirir.
@@ -151,7 +153,7 @@ def calistir(
             """),
             expected_output="Yapilandirilmis Turkce on degerlendirme raporu (kanun maddeleri ve emsal kararlarla destekli).",
             agent=ilk_derece_hakim,
-            callback=_bekle,
+            callback=konsey_yayinci(mesaj_callback, "hakim", "İlk Derece Hakim", deneme),
         )
 
         davaci_arguman = Task(
@@ -170,7 +172,7 @@ def calistir(
             expected_output="Turkce, numarali maddeler halinde davaci beyani (emsal kararlar ve mevzuatla destekli).",
             agent=tuketici_avukati,
             context=[on_degerlendirme],
-            callback=_bekle,
+            callback=konsey_yayinci(mesaj_callback, "davaci", "Davacı Avukatı", deneme),
         )
 
         davali_arguman = Task(
@@ -189,7 +191,7 @@ def calistir(
             expected_output="Turkce, agresif ve numarali savunma beyani (emsal kararlar ve mevzuatla destekli).",
             agent=karsi_avukat,
             context=[on_degerlendirme, davaci_arguman],
-            callback=_bekle,
+            callback=konsey_yayinci(mesaj_callback, "davali", "Davalı Avukatı", deneme),
         )
 
         davaci_cevap = Task(
@@ -206,7 +208,7 @@ def calistir(
             expected_output="Turkce, en fazla 300 kelimelik odakli curutme beyani.",
             agent=tuketici_avukati,
             context=[davali_arguman],
-            callback=_bekle,
+            callback=konsey_yayinci(mesaj_callback, "davaci", "Davacı Avukatı", deneme),
         )
 
         ilk_karar = Task(
@@ -235,6 +237,7 @@ def calistir(
             """),
             agent=ilk_derece_hakim,
             context=[on_degerlendirme, davaci_arguman, davali_arguman, davaci_cevap],
+            callback=konsey_yayinci(mesaj_callback, "hakim", "İlk Derece Hakim", deneme),
         )
 
         crew = Crew(

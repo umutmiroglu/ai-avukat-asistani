@@ -9,7 +9,7 @@ import time
 import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
-from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci
 from crews.llms import llm_analiz, llm_denetim
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
 
@@ -31,7 +31,7 @@ def _risk_tieri_cikar(metin: str) -> dict:
 
 
 
-def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | None = None) -> str:
+def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | None = None, mesaj_callback=None) -> str:
     """
     Nihai oturumu calistirir. Nihai karar belgesini string olarak doner.
     yargi_araclar verilirse dis MCP baglantisi kullanilir; verilmezse kendi kurar.
@@ -121,7 +121,7 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
             {inceleme_notu}"""),
             expected_output="Turkce, mahkeme karari formatinda nihai hukum taslagi.",
             agent=bas_hakim,
-            callback=_bekle,
+            callback=konsey_yayinci(mesaj_callback, "hakim", "Baş Hakim"),
         )
 
         itiraz_gorev = Task(
@@ -142,7 +142,7 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
             expected_output="Turkce, odakli ve gerekçeli tek-nokta itiraz belgesi.",
             agent=bas_anti_hakim,
             context=[taslak_gorev],
-            callback=_bekle,
+            callback=konsey_yayinci(mesaj_callback, "anti", "Anti-Hakim"),
         )
 
         yanit_gorev = Task(
@@ -164,6 +164,7 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
             """),
             agent=bas_hakim,
             context=[taslak_gorev, itiraz_gorev],
+            callback=konsey_yayinci(mesaj_callback, "hakim", "Baş Hakim"),
         )
 
         crew = Crew(
