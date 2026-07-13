@@ -101,7 +101,7 @@ export default function ArabuluculukKocSekmesi() {
     // Hata
     const [hata, setHata] = useState("");
 
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+    const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     // Analiz job hook
     const analizJob = useJobStatus("/api/arb-koc/durum", {

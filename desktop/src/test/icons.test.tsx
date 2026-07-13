@@ -7,7 +7,6 @@ test("Ikon bilinen bir ad için svg render eder", () => {
 });
 
 test("Ikon bilinmeyen ad için çökmez (fallback)", () => {
-    // @ts-expect-error — bilinmeyen ad testi
     const { container } = render(<Ikon name="___yok___" />);
     expect(container.querySelector("svg")).not.toBeNull();
 });

@@ -16,12 +16,10 @@ import {
     MiniMap,
     useNodesState,
     useEdgesState,
-    addEdge,
     Position,
     Handle,
     type Node,
     type Edge,
-    type Connection,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useAuth } from "./AuthContext";
@@ -293,7 +291,7 @@ export default function ComputableLawSekmesi() {
     const [evalAgac, setEvalAgac]       = useState<KararAgaci | null>(null);
     const [cevaplar, setCevaplar]       = useState<Record<string, string>>({});
     const [evalSonuc, setEvalSonuc]     = useState<DegerlendirmeSonuc | null>(null);
-    const [evalYukleniyor, setEvalYukleniyor] = useState(false);
+    const [, setEvalYukleniyor] = useState(false);
 
     const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 

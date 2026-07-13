@@ -8,7 +8,7 @@
  *   4. Sonuç: renk kodlu çelişki listesi (kritik/önemli/düşük)
  */
 
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { Ikon } from "./icons";

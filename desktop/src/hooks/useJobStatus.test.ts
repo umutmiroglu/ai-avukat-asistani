@@ -67,7 +67,7 @@ describe("useJobStatus", () => {
     });
 
     it("unmount sırasında interval aktifse clearInterval çağrılır", async () => {
-        const clearSpy = vi.spyOn(global, "clearInterval");
+        const clearSpy = vi.spyOn(globalThis, "clearInterval");
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
             json: () => Promise.resolve({ durum: "isleniyor" }),
         }));
@@ -105,7 +105,7 @@ describe("useJobStatus", () => {
     });
 
     it("baslat iki kez çağrılınca önceki interval iptal edilir", async () => {
-        const clearSpy = vi.spyOn(global, "clearInterval");
+        const clearSpy = vi.spyOn(globalThis, "clearInterval");
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
             json: () => Promise.resolve({ durum: "isleniyor" }),
         }));

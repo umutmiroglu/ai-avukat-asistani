@@ -9,7 +9,7 @@
  *   5. Yeni argüman ekle (çok turlu) → session üzerinden devam
  */
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { Ikon } from "./icons";
@@ -87,7 +87,7 @@ export default function AdversarialSekmesi() {
     // Genişletilmiş itiraz
     const [acikItiraz, setAcikItiraz] = useState<number | null>(null);
 
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+    const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     const { state, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
         "/api/adversarial/durum",
@@ -112,7 +112,6 @@ export default function AdversarialSekmesi() {
         }
     );
 
-    const yukleniyor = state.durum === "isleniyor" && !turYukleniyor;
     const bekliyor = state.durum === "isleniyor" || turYukleniyor;
 
     async function simulasyonBaslat() {

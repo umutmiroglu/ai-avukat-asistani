@@ -5,7 +5,7 @@
  * Duruşma ve karar olayları için pipeline hazırlık raporunu gösterir.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { Ikon } from "./icons";
 
