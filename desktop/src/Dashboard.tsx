@@ -1,41 +1,43 @@
 /**
  * Dashboard.tsx — Labeled sidebar shell (lexchat × emsaldava × Obsidian Aurum).
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { BannerProvider, useModulBanner } from "./BannerContext";
 import { useAuth, API_BASE } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
 import OnboardingModal, { onboardingDone } from "./OnboardingModal";
+// Varsayılan sekme — açılışta beklemeden görünsün diye statik import
 import DilekceSekmesi from "./DilekceSekmesi";
-import IctihatSekmesi from "./IctihatSekmesi";
-import AsistanSekmesi from "./AsistanSekmesi";
-import DavaKasasiSekmesi from "./DavaKasasiSekmesi";
-import SablonSekmesi from "./SablonSekmesi";
-import PolitikaSekmesi from "./PolitikaSekmesi";
-import UslupSekmesi from "./UslupSekmesi";
-import EkonomiSekmesi from "./EkonomiSekmesi";
-import AbonelikSekmesi from "./AbonelikSekmesi";
-import ArabuluculukSekmesi from "./ArabuluculukSekmesi";
-import FinansSekmesi from "./FinansSekmesi";
-import IcraSekmesi from "./IcraSekmesi";
-import RadarSekmesi from "./RadarSekmesi";
-import CeviriSekmesi from "./CeviriSekmesi";
-import VideoKonferansSekmesi from "./VideoKonferansSekmesi";
-import RiskSkoruSekmesi from "./RiskSkoruSekmesi";
-import CeliskiSekmesi from "./CeliskiSekmesi";
-import AdversarialSekmesi from "./AdversarialSekmesi";
-import ArabuluculukKocSekmesi from "./ArabuluculukKocSekmesi";
-import SkillsSekmesi from "./SkillsSekmesi";
-import KazanmaSekmesi from "./KazanmaSekmesi";
-import ComputableLawSekmesi from "./ComputableLawSekmesi";
-import BuroZekaSekmesi from "./BuroZekaSekmesi";
-import MuvekkilPortalSekmesi from "./MuvekkilPortalSekmesi";
-import EtebligatSekmesi from "./EtebligatSekmesi";
-import UyapZekaSekmesi from "./UyapZekaSekmesi";
-import WhatsAppSekmesi from "./WhatsAppSekmesi";
-import DavaDnaSekmesi from "./DavaDnaSekmesi";
+// Diğer sekmeler lazy — her biri kendi chunk'ına ayrılır (code-splitting)
+const IctihatSekmesi        = lazy(() => import("./IctihatSekmesi"));
+const AsistanSekmesi        = lazy(() => import("./AsistanSekmesi"));
+const DavaKasasiSekmesi     = lazy(() => import("./DavaKasasiSekmesi"));
+const SablonSekmesi         = lazy(() => import("./SablonSekmesi"));
+const PolitikaSekmesi       = lazy(() => import("./PolitikaSekmesi"));
+const UslupSekmesi          = lazy(() => import("./UslupSekmesi"));
+const EkonomiSekmesi        = lazy(() => import("./EkonomiSekmesi"));
+const AbonelikSekmesi       = lazy(() => import("./AbonelikSekmesi"));
+const ArabuluculukSekmesi   = lazy(() => import("./ArabuluculukSekmesi"));
+const FinansSekmesi         = lazy(() => import("./FinansSekmesi"));
+const IcraSekmesi           = lazy(() => import("./IcraSekmesi"));
+const RadarSekmesi          = lazy(() => import("./RadarSekmesi"));
+const CeviriSekmesi         = lazy(() => import("./CeviriSekmesi"));
+const VideoKonferansSekmesi = lazy(() => import("./VideoKonferansSekmesi"));
+const RiskSkoruSekmesi      = lazy(() => import("./RiskSkoruSekmesi"));
+const CeliskiSekmesi        = lazy(() => import("./CeliskiSekmesi"));
+const AdversarialSekmesi    = lazy(() => import("./AdversarialSekmesi"));
+const ArabuluculukKocSekmesi = lazy(() => import("./ArabuluculukKocSekmesi"));
+const SkillsSekmesi         = lazy(() => import("./SkillsSekmesi"));
+const KazanmaSekmesi        = lazy(() => import("./KazanmaSekmesi"));
+const ComputableLawSekmesi  = lazy(() => import("./ComputableLawSekmesi"));
+const BuroZekaSekmesi       = lazy(() => import("./BuroZekaSekmesi"));
+const MuvekkilPortalSekmesi = lazy(() => import("./MuvekkilPortalSekmesi"));
+const EtebligatSekmesi      = lazy(() => import("./EtebligatSekmesi"));
+const UyapZekaSekmesi       = lazy(() => import("./UyapZekaSekmesi"));
+const WhatsAppSekmesi       = lazy(() => import("./WhatsAppSekmesi"));
+const DavaDnaSekmesi        = lazy(() => import("./DavaDnaSekmesi"));
+const DavetKodlariSekmesi   = lazy(() => import("./DavetKodlariSekmesi"));
 import TourOverlay from "./TourOverlay";
-import DavetKodlariSekmesi from "./DavetKodlariSekmesi";
 import Wordmark from "./components/Wordmark";
 import ErrorBoundary from "./ErrorBoundary";
 import { Ikon } from "./icons";
@@ -437,6 +439,7 @@ function DashboardInner() {
                     {!showOnboard && <TourOverlay sekme={aktifSekme} />}
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
                       <ErrorBoundary>
+                       <Suspense fallback={<div className="sekme-yukleniyor" style={{ padding: "2rem", opacity: 0.6 }}>Yükleniyor…</div>}>
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}
                         {aktifSekme === "sablon"   && <SablonSekmesi />}
                         {aktifSekme === "kontrol"  && <KontrolHub />}
@@ -465,6 +468,7 @@ function DashboardInner() {
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
                         {aktifSekme === "davet_kodlari" && isAdmin && <DavetKodlariSekmesi />}
+                       </Suspense>
                       </ErrorBoundary>
                     </div>
                 </div>
