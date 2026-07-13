@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 from arq import cron
 from arq.connections import RedisSettings
+from dotenv import load_dotenv
+
+load_dotenv()  # lokal geliştirme: .env'den REDIS_HOST/API anahtarları (VPS'te Docker env sağlar)
 
 REDIS_HOST     = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT     = int(os.getenv("REDIS_PORT", 6379))
@@ -518,7 +521,8 @@ class WorkerSettings:
         cron(radar_kontrol, hour=8, minute=0),           # her sabah 08:00
         cron(whatsapp_mesaj_temizle, day=1, hour=3, minute=0),  # her ayın 1'i 03:00
     ]
-    redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD)
+    # conn_timeout: WSL2 localhost yönlendirmesi ilk bağlantıda 1s'yi aşabiliyor
+    redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD, conn_timeout=10)
     max_jobs = 2
     job_timeout = 1800  # 30 dakika — R1 timeout (180s) × 2 aşama + Sonnet
     max_tries = 1       # Pipeline uzun — retry yerine doğrudan hata yaz
