@@ -242,7 +242,7 @@ export default function DilekceSekmesi() {
                 await yukleBolumler(job_id);
             } else {
                 setDurum("hata");
-                setHata("Analiz beklenmedik şekilde sonlandı: " + data);
+                setHata(await hataDetayGetir(job_id) ?? "Analiz beklenmedik şekilde sonlandı: " + data);
             }
         });
 
@@ -280,12 +280,25 @@ export default function DilekceSekmesi() {
                     clearInterval(pollRef.current!);
                     pollRef.current = null;
                     setDurum("hata");
-                    setHata("Analiz sırasında bir hata oluştu. Lütfen tekrar deneyin.");
+                    setHata(data.hata || "Analiz sırasında bir hata oluştu. Lütfen tekrar deneyin.");
                 }
             } catch {
                 // Geçici ağ hatası — polling devam etsin
             }
         }, 5000);
+    }
+
+    // İş hata ile bittiyse backend'in yazdığı gerçek nedeni getir (örn. geçersiz girdi)
+    async function hataDetayGetir(job_id: string): Promise<string | null> {
+        try {
+            const res = await fetch(`${API_BASE}/api/dava/${job_id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            return data.hata || null;
+        } catch {
+            return null;
+        }
     }
 
     // ── Sonuç yükle ──────────────────────────────────────────────────────────

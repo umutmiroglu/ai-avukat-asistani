@@ -76,7 +76,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
             logger.warning("konsey mesajı yazılamadı: job_id=%s", job_id, exc_info=True)
 
     try:
-        from router import Router, MAX_RETRY, _event_stack_temizle
+        from router import Router, MAX_RETRY, _event_stack_temizle, GecersizDavaError
         from crews.rotalama_bas import calistir as _rotalama_bas
         from crews.rotalama_alt import calistir as _rotalama_alt
         from crews.yargilama import calistir as _yargilama
@@ -100,6 +100,14 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
             return _rotalama_bas(dava_metni)
 
         bas = await loop.run_in_executor(None, _kos_rotalama_bas)
+
+        # Geçersiz girdi kapısı (router.kickoff'taki ile aynı — process_job akışı ayrı)
+        if bas.dal == "gecersiz":
+            await adim_ekle("Baş Hakim başvuruyu reddetti: metin hukuki uyuşmazlık içermiyor.")
+            raise GecersizDavaError(
+                "Dava dosyası açılamadı: girilen metin anlamlı bir hukuki uyuşmazlık "
+                f"içermiyor. Baş Hakim gerekçesi: {bas.gerekce}"
+            )
 
         await adim_ekle(f"Hukuk dalı belirlendi: {bas.dal}. Alt hakim göreve çağrılıyor...")
         _dal_bas = bas.dal
