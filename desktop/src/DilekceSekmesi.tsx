@@ -62,7 +62,13 @@ interface PolitikaSonuc   { politika_id: string; baslik: string; onem: string; t
 interface PolitikaDenetim { sonuclar: PolitikaSonuc[]; politika_sayisi: number; ihlal_sayisi: number; }
 // C22
 interface UslupSonuc      { yeni_metin: string; profil_ozet: string; }
-type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup";
+// Katman 3 — atıf kapsam denetimi
+interface AtifSatir   { atif: string; onerme: string; sonuc: string; aciklama: string; }
+interface AtifDenetim {
+    toplam: number; kontrol_edilen: number; destekleyen: number; kismen: number;
+    desteklemeyen: number; kaynak_bulunamayan: number; kapsam: string; sonuclar: AtifSatir[];
+}
+type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup" | "atif";
 
 // ── Risk Badge — Harvey tarzı GREEN/YELLOW/RED risk göstergesi ─────────────
 
@@ -151,6 +157,7 @@ export default function DilekceSekmesi() {
     const [modularYukleniyor, setModularYukleniyor] = useState(false);
     const [antiHakimSonuc,    setAntiHakimSonuc]    = useState<AntiHakimSonuc | null>(null);
     const [hmkSonuc,          setHmkSonuc]          = useState<HmkSonuc | null>(null);
+    const [atifSonuc,         setAtifSonuc]         = useState<AtifDenetim | null>(null);
     const [politikaSonuc,     setPolitikaSonuc]     = useState<PolitikaDenetim | null>(null);
 
     // C21: AI yeniden yaz — context menu
@@ -419,6 +426,8 @@ export default function DilekceSekmesi() {
                 ? "/api/modular/anti-hakim"
                 : tur === "hmk"
                 ? "/api/modular/hmk-kontrol"
+                : tur === "atif"
+                ? "/api/modular/atif-kontrol"
                 : tur === "politika"
                 ? "/api/politika/denetle"
                 : "/api/uslup/uygula";
@@ -434,6 +443,7 @@ export default function DilekceSekmesi() {
             const veri = await res.json();
             if (tur === "anti-hakim")  setAntiHakimSonuc(veri as AntiHakimSonuc);
             else if (tur === "hmk")    setHmkSonuc(veri as HmkSonuc);
+            else if (tur === "atif")   setAtifSonuc(veri as AtifDenetim);
             else if (tur === "politika") setPolitikaSonuc(veri as PolitikaDenetim);
             else {
                 // Üslup: sonucu doğrudan aktif bölüme yaz (C21 mantığı)
@@ -718,6 +728,22 @@ export default function DilekceSekmesi() {
                         {modularYukleniyor && modularAktif === "hmk" ? <Ikon name="saat" size={13} /> : <Ikon name="terazi" size={13} />} HMK
                     </button>
                     <button
+                        onClick={() => modularCalistir("atif")}
+                        disabled={modularYukleniyor}
+                        title="Atıf kapsam denetimi — her kanun atıfını mevzuat kaynağına karşı sınar"
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: modularAktif === "atif" ? "var(--surface-2, var(--surface))" : "transparent",
+                            border: `1px solid ${modularAktif === "atif" ? "var(--border-gold)" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: modularAktif === "atif" ? "var(--gold)" : "var(--muted)",
+                            fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
+                            opacity: modularYukleniyor && modularAktif !== "atif" ? 0.45 : 1,
+                        }}
+                    >
+                        {modularYukleniyor && modularAktif === "atif" ? <Ikon name="saat" size={13} /> : <Ikon name="bilgi" size={13} />} Atıf
+                    </button>
+                    <button
                         onClick={() => modularCalistir("politika")}
                         disabled={modularYukleniyor}
                         title="Büro politikalarına göre denetle"
@@ -900,6 +926,74 @@ export default function DilekceSekmesi() {
                                 </div>
                             );
                         })}
+                    </div>
+                </div>
+            )}
+
+            {/* Katman 3: Atıf kapsam denetimi paneli */}
+            {modularAktif === "atif" && atifSonuc && !modularYukleniyor && (
+                <div style={{
+                    marginTop: "0.75rem", background: "var(--surface)",
+                    border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden",
+                }}>
+                    <div style={{
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        padding: "0.55rem 0.875rem",
+                        background: "var(--blue-surface)",
+                        borderBottom: "1px solid var(--border)",
+                    }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                            <span style={{ fontSize: "0.78rem", color: "var(--blue)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                                Atıf Kapsam Denetimi
+                            </span>
+                            {[
+                                { label: `${atifSonuc.destekleyen} destekli`,          color: "var(--success)",    goster: true },
+                                { label: `${atifSonuc.kismen} kısmen`,                 color: "var(--warn)",       goster: atifSonuc.kismen > 0 },
+                                { label: `${atifSonuc.desteklemeyen} desteklemiyor`,   color: "var(--error-text)", goster: atifSonuc.desteklemeyen > 0 },
+                                { label: `${atifSonuc.kaynak_bulunamayan} denetlenemedi`, color: "var(--muted)",   goster: atifSonuc.kaynak_bulunamayan > 0 },
+                            ].filter(c => c.goster).map(({ label, color }) => (
+                                <span key={label} style={{ fontSize: "0.7rem", color, padding: "0.1rem 0.4rem", border: `1px solid color-mix(in srgb, ${color} 40%, transparent)`, borderRadius: "4px" }}>
+                                    {label}
+                                </span>
+                            ))}
+                        </div>
+                        <button onClick={() => setModularAktif(null)} style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1rem", cursor: "pointer" }}>×</button>
+                    </div>
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", padding: "0.5rem 0.875rem 0", lineHeight: 1.5 }}>
+                        {atifSonuc.kapsam}
+                    </p>
+                    <div style={{ padding: "0.5rem 0" }}>
+                        {atifSonuc.sonuclar.map((s, idx) => {
+                            const renk = s.sonuc === "DESTEKLIYOR" ? "var(--success)"
+                                : s.sonuc === "KISMEN" ? "var(--warn)"
+                                : s.sonuc === "DESTEKLEMIYOR" ? "var(--error-text)"
+                                : "var(--muted)";
+                            const sembol = s.sonuc === "DESTEKLIYOR" ? <Ikon name="check" size={14} />
+                                : s.sonuc === "KAYNAK_BULUNAMADI" ? <Ikon name="bilgi" size={14} />
+                                : <Ikon name="warn" size={14} />;
+                            return (
+                                <div key={idx} style={{
+                                    display: "flex", alignItems: "flex-start", gap: "0.6rem",
+                                    padding: "0.45rem 0.875rem",
+                                    borderBottom: idx < atifSonuc.sonuclar.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                                }}>
+                                    <span style={{ width: "1.2rem", color: renk, flexShrink: 0 }}>{sembol}</span>
+                                    <div style={{ flex: 1 }}>
+                                        <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>
+                                            {s.atif} <span style={{ color: renk, fontWeight: 400, fontSize: "0.72rem" }}>· {s.sonuc.replace(/_/g, " ")}</span>
+                                        </p>
+                                        <p style={{ fontSize: "0.73rem", color: "var(--muted)", lineHeight: 1.4 }}>
+                                            {s.aciklama}
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {atifSonuc.sonuclar.length === 0 && (
+                            <p style={{ fontSize: "0.78rem", color: "var(--muted)", padding: "0.45rem 0.875rem" }}>
+                                Metinde kanun atıfı bulunamadı.
+                            </p>
+                        )}
                     </div>
                 </div>
             )}

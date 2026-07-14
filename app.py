@@ -2509,6 +2509,25 @@ def modular_hmk_kontrol(girdi: ModularMetinGirdi, _: str = Depends(require_auth)
     return {"unsurlar": unsurlar, "ozet": ozet}
 
 
+@app.post("/api/modular/atif-kontrol")
+def modular_atif_kontrol(girdi: ModularMetinGirdi, _: str = Depends(require_auth)):
+    """Katman 3: atıf kapsam denetimi — tüm atıfları çıkar, kaynağa karşı denetle.
+
+    'Misgrounded citation' avı: atıf var, kaynak var ama kaynak önermeyi
+    desteklemiyor. Çıktı her zaman kapsam raporu içerir (N atıftan M denetlendi).
+    """
+    from moduller.dilekce_kontrolu.katman3_atif import atif_denetimi
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+
+    try:
+        return atif_denetimi(girdi.metin)
+    except Exception:
+        logger.exception("Atıf denetimi başarısız")
+        raise HTTPException(502, "Yapay zeka servisi geçici olarak kullanılamıyor.")
+
+
 # ── C25: Kurumsal Politika ve Şablon Denetimi ──────────────────────────────────
 
 class PolitikaGirdi(BaseModel):
