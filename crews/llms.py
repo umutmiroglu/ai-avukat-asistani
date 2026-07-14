@@ -38,26 +38,27 @@ llm_triage = LLM(
 # çalışıyor AMA Together'da `tools` parametresi desteklenmiyor
 # (UnsupportedParamsError) → ajanlar tool çağrısını düz JSON metin olarak
 # basıyor, CrewAI bunu nihai cevap sanıyor (canlı E2E'de doğrulandı).
-# Yargılama/nihai/dilekçe ajanları ChromaDB + yargi-mcp araçları kullandığı
+# Yargılama/nihai ajanları ChromaDB + yargi-mcp araçları kullandığı
 # için function-calling destekli tek serverless model 70B.
+# Daha güçlü bir sağlayıcıya geçiş: .env'e LLM_ANALIZ_MODEL yaz
+# (örn. gemini/gemini-2.5-pro) — kod değişikliği gerekmez.
 llm_analiz = LLM(
-    model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    model=os.getenv("LLM_ANALIZ_MODEL",
+                    "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"),
     temperature=0.2,
 )
 
-# Denetim / devil's advocate — FARKLI model ailesi (heterojen jüri).
-# Qwen'in kör noktalarını Qwen göremez; Anti-Hakim'in bağımsız itiraz
-# üretebilmesi için llm_analiz'den farklı bir aileden gelmesi gerekir.
-#
-# 2026-07-06 canlı doğrulama:
-#   ❌ together_ai/deepseek-ai/DeepSeek-V3     — Together kataloğunda YOK
-#      (ServiceUnavailableError; /v1/models listesinde bu id hiç mevcut değil)
-#   ❌ together_ai/deepseek-ai/DeepSeek-V3.1   — serverless DEĞİL
-#      (BadRequestError: "Unable to access non-serverless model
-#      deepseek-ai/DeepSeek-V3.1" — dedicated endpoint gerekiyor)
-#   ✅ together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo — canlı call() BAŞARILI
-#      Meta/Llama ailesi — llm_analiz'in Qwen ailesinden bağımsız; fallback olarak kullanılıyor.
-llm_denetim = LLM(
-    model="together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo",
-    temperature=0.3,
+# Hukuki YAZIM — ARAÇSIZ görevler (inceleme, dilekçe bölümleri) için.
+# DeepSeek-V4-Pro: Türkçe hukuk dili ve derinlik 70B'den belirgin üstün;
+# tool çağrısı gerektirmeyen görevlerde güvenle kullanılır (reasoning'i
+# litellm ayrı alanda tutar, content düz metin gelir — canlı doğrulandı).
+llm_yazim = LLM(
+    model=os.getenv("LLM_YAZIM_MODEL", "together_ai/deepseek-ai/DeepSeek-V4-Pro"),
+    temperature=0.2,
+    max_tokens=8192,  # thinking + uzun bölüm çıktısı için geniş bütçe
 )
+
+# NOT — Heterojen jüri: Anti-Hakim (nihai.py) llm_yazim kullanır (DeepSeek
+# ailesi), llm_analiz ise Llama ailesi — denetimin bağımsızlığı böyle sağlanır.
+# Eski llm_denetim (70B kopyası) kaldırıldı: analiz de 70B'ye düşünce
+# heterojenlik bozulmuştu; Anti-Hakim araçsız olduğu için DeepSeek'e taşındı.

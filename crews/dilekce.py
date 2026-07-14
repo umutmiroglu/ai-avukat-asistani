@@ -39,7 +39,9 @@ def atif_haritasi_cikar(metin: str) -> dict:
     return harita
 from crewai import Agent, Crew, Process, Task
 from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
-from crews.llms import llm_analiz
+# llm_yazim: araçsız yazım görevleri için güçlü model (hibrit strateji).
+# Mevzuat araması emsal gibi Python'da ÖNCEDEN yapılır; agent araç çağırmaz.
+from crews.llms import llm_yazim
 from crews.tools import MevzuatAramaAraci
 
 DISCLAIMER = (
@@ -314,6 +316,30 @@ def _emsal_bolumu_olustur(
     return "\n".join(satirlar)
 
 
+def _mevzuat_onceden_ara(
+    mevzuat_araci, dava_metni: str, nihai_karar: str, dal: str = ""
+) -> str:
+    """
+    Mevzuat RAG aramasini Python'da ONCEDEN yapar (emsal bolumuyle ayni kalip).
+    LLM'e hazir alinti bloku verilir; agent arac cagirmaz — boylelikle yazim
+    gorevleri tool-calling gerektirmeyen guclu modelde (llm_yazim) kosabilir.
+    """
+    sorgular = _sorgular_olustur(dava_metni, nihai_karar, dal)
+    parcalar, gorulen = [], set()
+    for sorgu in sorgular[:3]:
+        try:
+            sonuc = mevzuat_araci._run(sorgu=sorgu)
+        except Exception as hata:
+            print(f"[Dilekce] Mevzuat on-arama hatasi ('{sorgu[:50]}'): {hata}")
+            continue
+        if sonuc and sonuc not in gorulen:
+            gorulen.add(sonuc)
+            parcalar.append(f"### Sorgu: {sorgu[:80]}\n{sonuc[:4000]}")
+    if not parcalar:
+        return "(Mevzuat veritabanına bu oturumda ulaşılamadı — madde numaralarında temkinli ol, emin olmadıklarına [DOGRULA] ekle.)"
+    return "\n\n".join(parcalar)[:12000]
+
+
 def calistir(
     dava_metni: str, nihai_karar: str, yargi_araclar: list | None = None, dal: str = ""
 ) -> str:
@@ -348,6 +374,9 @@ def calistir(
     # BÖLÜM 4 Python tarafından üretilir — LLM'e bırakılmaz
     emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar, dal)
 
+    # Mevzuat da Python'da önceden aranır — agent araçsız çalışır (llm_yazim)
+    mevzuat_alintilari = _mevzuat_onceden_ara(mevzuat_araci, dava_metni, nihai_karar, dal)
+
     try:
         uzman = Agent(
             role="Kıdemli Hukuk Danışmanı",
@@ -370,26 +399,29 @@ def calistir(
                 yerinde kullanır, gereksiz tekrardan kaçınırsın.
                 Her davada önce tüm dosyayı okur, dava türünü tespit eder,
                 sonra yazmaya başlarsın.
-                MevzuatAramaAraci ile mevzuat okur, bellekten madde metni üretmezsin.
+                Sana verilen MEVZUAT ALINTILARI'ndaki madde metinlerini kullanır,
+                bellekten madde metni üretmezsin.
                 Hukuki çıkarımların emin olmadıklarına [DOGRULA] etiketi koyarsun.
             """),
             verbose=True,
             allow_delegation=False,
             max_iter=8,
-            llm=llm_analiz,
-            tools=[mevzuat_araci],
+            llm=llm_yazim,
         )
 
         analiz_gorevi = Task(
             description=dedent(f"""\
                 Aşağıdaki dava dosyasını ve nihai mahkeme kararını oku.
-                İlgili kanun maddelerini MevzuatAramaAraci ile ara.
+                Kanun maddelerine atıf yaparken aşağıdaki MEVZUAT ALINTILARI'nı kullan.
 
                 DAVA METNİ:
                 {dava_metni}
 
                 NİHAİ KARAR:
                 {nihai_karar}
+
+                MEVZUAT ALINTILARI (veritabanından — bunlara dayan):
+                {mevzuat_alintilari}
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 1 — ANALİZ RAPORU
@@ -402,26 +434,31 @@ def calistir(
                 Dava türünü belirlemeden Adım 2'ye geçme.
 
                 **Adım 2 — Güçlü Taraflar**
-                Davacının elindeki en güçlü 2-3 hukuki argümanı listele.
-                Her argüman için: hangi madde (no ile) + neden güçlü olduğu.
-                Her madde için 2-4 cümle. Emin olmadığın her hukuki çıkarım için [DOGRULA] ekle.
+                Davacının elindeki en güçlü 3-4 hukuki argümanı listele.
+                Her argüman için: hangi madde (no ile) + neden güçlü olduğu +
+                hangi delille ispatlanacağı. Her argüman 4-6 cümle — yüzeysel
+                geçme, maddenin olaya nasıl uygulandığını somut anlat.
+                Emin olmadığın her hukuki çıkarım için [DOGRULA] ekle.
 
                 **Adım 3 — Zayıf Taraflar ve Riskler**
-                Davanın zayıf noktalarını ve karşı tarafın kullanabileceği
-                açıkları listele. Spesifik ol — "belirsizlik var" değil,
+                En az 3 zayıf nokta listele; her biri için karşı tarafın bunu
+                nasıl kullanacağını VE alınabilecek karşı önlemi yaz (2-3 cümle).
+                Spesifik ol — "belirsizlik var" değil,
                 "ispat yükü X nedenle davacıda" gibi.
 
                 **Adım 4 — Tahmini Kazanma İhtimali**
-                %0-100 arası somut tahmin ver ve tek paragrafta gerekçele.
-                Hem destekleyen hem zayıflatan faktörleri say.
+                %0-100 arası somut tahmin ver ve gerekçele (4-6 cümle).
+                Hem destekleyen hem zayıflatan faktörleri say; usul riskleri
+                (süre, görev/yetki, arabuluculuk şartı) varsa belirt.
 
                 **Anti-Tekrar Kuralı**
                 Bu bölümdeki her fikir yalnızca bir kez geçmeli.
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 1 — ANALİZ RAPORU' ile başlayan Türkçe rapor.
-                3 numaralı başlık içermeli. Her biri 2-4 özgün cümle,
-                kanun metni kopyası yok, tekrar yok.
+                4 adım başlığı da dolu; en az 3 güçlü argüman (her biri 4-6 cümle,
+                madde numaralı), en az 3 riskli nokta (karşı önlemli),
+                gerekçeli kazanma tahmini. Kanun metni kopyası yok, tekrar yok.
             """),
             agent=uzman,
             callback=_bekle,
@@ -434,6 +471,9 @@ def calistir(
 
                 DAVA METNİNDEKİ BİLGİLER:
                 {dava_metni}
+
+                MEVZUAT ALINTILARI (veritabanından — hukuki dayanakta bunlara dayan):
+                {mevzuat_alintilari}
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 2 — DİLEKÇE TASLAĞI
@@ -462,14 +502,20 @@ def calistir(
                 OLGULAR:
                 1. [tarihe göre sıralı olay özeti — dava metnindeki bilgileri kullan]
                 2. ...
-                3. ...
+                (Bilgi elverdiği ölçüde en az 5 numaralı olgu yaz; her olgu
+                tek cümleyle değil, gerekli ayrıntıyla — tarih, tutar, belge adı.)
 
                 HUKUKİ DAYANAK:
-                - [Kanun adı] [madde no]: [bu maddenin davaya nasıl uygulandığı — 1 cümle]
-                - ...
+                - [Kanun adı] [madde no]: [bu maddenin davaya nasıl uygulandığı — 2-3 cümle]
+                (En az 4 kanun maddesi; her maddenin OLAYA bağlanması zorunlu,
+                soyut madde özeti yeterli değil.)
+
+                HUKUKİ DELİLLER:
+                [Dava metnindeki her delili listele ve hangi olguyu ispatladığını yaz.]
 
                 SONUÇ VE İSTEM:
-                [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.]
+                [Somut talep — iade mi, tazminat mı, ceza mı? Miktarı varsa yaz.
+                Faiz, yargılama gideri ve vekalet ücreti taleplerini unutma.]
 
                 Saygılarımla,
                 [Tarih]
@@ -481,8 +527,9 @@ def calistir(
             """),
             expected_output=dedent("""\
                 '## BÖLÜM 2 — DİLEKÇE TASLAĞI' ile başlayan resmi Türkçe dilekçe.
-                Köşeli parantez yok, gerçek kişi adları doldurulmuş,
-                kanun madde numaraları mevcut.
+                Köşeli parantez yok, gerçek kişi adları doldurulmuş.
+                En az 5 olgu, en az 4 olaya bağlanmış kanun maddesi,
+                deliller listesi ve faiz/gider/vekalet içeren istem bölümü mevcut.
             """),
             agent=uzman,
             callback=_bekle,
@@ -506,7 +553,8 @@ def calistir(
                 Her argüman için şu formatı kullan:
                 → Argüman: [tek cümle — ne iddia ediyoruz]
                    Dayanak: [Kanun no + madde no]
-                   Neden güçlü: [1-2 cümle — bu argüman neden kazandırır]
+                   Neden güçlü: [2-3 cümle — bu argüman neden kazandırır]
+                   Duruşmada nasıl işlenir: [1-2 cümle — hangi sırayla, hangi delille]
                 Her argüman Bölüm 1'de geçmemiş yeni bir çerçevede sunulmalı.
                 Emin olmadığın kanun maddesi için [DOGRULA] ekle.
 

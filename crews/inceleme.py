@@ -8,7 +8,8 @@ import re
 from textwrap import dedent
 from pydantic import BaseModel
 from crewai import Agent, Crew, Process, Task
-from crews.llms import llm_analiz
+# Araç kullanmayan crew — güçlü yazım/muhakeme modeli kullanılır (hibrit strateji)
+from crews.llms import llm_yazim
 
 
 class IncelemeOutput(BaseModel):
@@ -42,7 +43,7 @@ def calistir(ilk_karar: str, kanunlar: list, alt_hakim_isim: str) -> IncelemeOut
         """),
         verbose=True,
         allow_delegation=False,
-        llm=llm_analiz,
+        llm=llm_yazim,
     )
 
     inceleme_gorevi = Task(

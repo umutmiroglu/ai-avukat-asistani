@@ -10,7 +10,9 @@ import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
 from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci
-from crews.llms import llm_analiz, llm_denetim
+# llm_yazim (DeepSeek): Anti-Hakim araçsız çalışır — heterojen jüri
+# (llm_analiz Llama ailesi iken denetimin farklı aileden gelmesi şart).
+from crews.llms import llm_analiz, llm_yazim
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
 
 _RISK_PAT = _re.compile(
@@ -87,20 +89,21 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
             goal=dedent("""\
                 Nihai hukumun en zayif hukuki noktasini bulmak ve guclu bir
                 itiraz gelistirmek — kararin saglamligini test etmek.
-                Kanun metni icin MevzuatAramaAraci, alternatif emsal icin
-                search_bedesten_unified veya search_emsal_detailed_decisions kullan.
+                Taslaktaki gerekce, kanun maddeleri ve emsal atiflarini
+                sorgula; ic tutarsizlik ve alternatif yorum ara.
             """),
             backstory=dedent("""\
                 Hukuki hatalarin onune gecmek icin gorevlendirilmis bagimsiz
                 bir denetim hakimsin. Karari savunmak degil, zayif yonlerini
-                ortaya cikarmak senin gorevın. Itirazin gucluys karar revize edilir.
-                Bellekten kaynak uretmezsin; araclari kullanarak alternatif emsal bulursun.
+                ortaya cikarmak senin gorevın. Itirazin gucluyse karar revize edilir.
+                Taslakta atif yapilan kaynaklarin olaya uygunlugunu elestirel
+                degerlendirirsin; kendi bellekten yeni kaynak uydurmaz,
+                emin olmadigin atiflara [DOGRULA] koyarsun.
             """),
             verbose=True,
             allow_delegation=False,
             max_iter=8,
-            llm=llm_denetim,
-            tools=tum_araclar,
+            llm=llm_yazim,
         )
 
         taslak_gorev = Task(
@@ -129,8 +132,8 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
                 ## Devil's Advocate Itirazi
 
                 Bas Hakim'in nihai hukum taslagini oku.
-                MevzuatAramaAraci veya search_bedesten_unified ile
-                alternatif hukuki dayanak ara.
+                Taslaktaki kanun maddeleri, gerekce ve emsal atiflarini
+                elestirel incele; alternatif yorum gelistir.
                 Kararin EN ZAYIF tek hukuki noktasini belirle ve
                 guclu bir itiraz gelistir:
                 - Hangi madde yanlis uygulanmis?
