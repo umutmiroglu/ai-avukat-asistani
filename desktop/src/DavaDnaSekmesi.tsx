@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -236,7 +237,7 @@ export default function DavaDnaSekmesi() {
     // DNA analizi başlat
     const analizBaslat = async () => {
         if (!belgeler.length) { setHata("En az 1 belge yükleyin."); return; }
-        if (!davaId.trim()) { setHata("Dava ID girin."); return; }
+        if (!davaId.trim()) { setHata("Dava numarası girin."); return; }
 
         setAnalizEdiliyor(true);
         setHata("");
@@ -352,8 +353,9 @@ export default function DavaDnaSekmesi() {
                                         background: "var(--error-bg)",
                                         color: "var(--red, var(--error-text))",
                                         borderRadius: 10,
+                                        display: "inline-flex", alignItems: "center", gap: 3,
                                     }}>
-                                        ⚠ Çelişki
+                                        <Ikon name="warn" size={11} /> Çelişki
                                     </span>
                                 )}
                                 <span style={{
@@ -371,8 +373,8 @@ export default function DavaDnaSekmesi() {
                                 {olay.olay}
                             </div>
                             {olay.belge && (
-                                <div style={{ fontSize: 11, color: "var(--silver)", marginTop: 2 }}>
-                                    📄 {olay.belge}
+                                <div style={{ fontSize: 11, color: "var(--silver)", marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
+                                    <Ikon name="belge" size={11} /> {olay.belge}
                                 </div>
                             )}
                         </div>
@@ -511,8 +513,8 @@ export default function DavaDnaSekmesi() {
                                         {GUC_ETIKET[delil.guc] || delil.guc}
                                     </span>
                                     <div>
-                                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)" }}>
-                                            📄 {delil.ad}
+                                        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", display: "flex", alignItems: "center", gap: 4 }}>
+                                            <Ikon name="belge" size={12} /> {delil.ad}
                                         </div>
                                         {delil.aciklama && (
                                             <div style={{ fontSize: 11, color: "var(--silver)", marginTop: 2 }}>
@@ -545,8 +547,8 @@ export default function DavaDnaSekmesi() {
                 overflowY: "auto",
             }}>
                 <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-silver)" }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 2 }}>
-                        🧬 Dava DNA Haritası
+                    <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 2, display: "flex", alignItems: "center", gap: 6 }}>
+                        <Ikon name="dna" size={15} /> Dava DNA Haritası
                     </div>
                     <div style={{ fontSize: 11, color: "var(--silver)" }}>
                         Belgelerden otomatik harita çıkar
@@ -558,6 +560,7 @@ export default function DavaDnaSekmesi() {
                     {(["yeni", "kayitli"] as const).map(m => (
                         <button
                             key={m}
+                            {...(m === "kayitli" ? { "data-tur-tetik": "dava_dna:kayitli" } : {})}
                             onClick={() => setMod(m)}
                             style={{
                                 flex: 1,
@@ -578,7 +581,7 @@ export default function DavaDnaSekmesi() {
 
                 {mod === "kayitli" ? (
                     /* Kayıtlı DNA'lar */
-                    <div style={{ flex: 1, overflowY: "auto" }}>
+                    <div data-tur="dava_dna-kayitli-panel" style={{ flex: 1, overflowY: "auto" }}>
                         {kayitlilar.length === 0 ? (
                             <div style={{ padding: 20, color: "var(--silver)", fontSize: 12, textAlign: "center" }}>
                                 Henüz kayıtlı DNA yok.
@@ -608,9 +611,10 @@ export default function DavaDnaSekmesi() {
                         {/* Dava Bilgileri */}
                         <div style={{ marginBottom: 16 }}>
                             <label style={{ fontSize: 11, color: "var(--silver)", display: "block", marginBottom: 4 }}>
-                                DAVA ID *
+                                DAVA NO *
                             </label>
                             <input
+                                data-tur="dava_dna-davaid"
                                 value={davaId}
                                 onChange={e => setDavaId(e.target.value)}
                                 placeholder="örn. 2024/1234"
@@ -663,6 +667,7 @@ export default function DavaDnaSekmesi() {
                                     onChange={belgeYukle}
                                 />
                                 <button
+                                    data-tur="dava_dna-belge"
                                     onClick={() => fileRef.current?.click()}
                                     disabled={belgeYukleniyor}
                                     style={{
@@ -705,7 +710,7 @@ export default function DavaDnaSekmesi() {
                                             alignItems: "center",
                                             gap: 8,
                                         }}>
-                                            <span style={{ fontSize: 12 }}>📄</span>
+                                            <span style={{ display: "inline-flex", color: "var(--silver)" }}><Ikon name="belge" size={12} /></span>
                                             <span style={{ flex: 1, fontSize: 11, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                                 {b.etiket}
                                             </span>
@@ -734,6 +739,7 @@ export default function DavaDnaSekmesi() {
                         )}
 
                         <button
+                            data-tur="dava_dna-cikart"
                             onClick={analizBaslat}
                             disabled={analizediliyor || !belgeler.length || !davaId.trim()}
                             style={{
@@ -752,7 +758,9 @@ export default function DavaDnaSekmesi() {
                                 fontWeight: 600,
                             }}
                         >
-                            {analizediliyor ? `⏳ ${ilerleme} (${jobState.sure}s)` : "🧬 DNA Haritası Çıkar"}
+                            {analizediliyor
+                                ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="bekle" size={13} /> {ilerleme} ({jobState.sure}s)</span>
+                                : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="dna" size={13} /> DNA Haritası Çıkar</span>}
                         </button>
                     </div>
                 )}
@@ -770,7 +778,7 @@ export default function DavaDnaSekmesi() {
                         color: "var(--silver)",
                         gap: 12,
                     }}>
-                        <div style={{ fontSize: 48 }}>🧬</div>
+                        <div style={{ color: "var(--silver)" }}><Ikon name="dna" size={48} /></div>
                         <div style={{ fontSize: 15 }}>Dava DNA'sı burada görünecek</div>
                         <div style={{ fontSize: 12, maxWidth: 320, textAlign: "center", lineHeight: 1.6 }}>
                             Belgelerinizi yükleyin ve DNA Haritası Çıkar'a tıklayın.
@@ -797,13 +805,13 @@ export default function DavaDnaSekmesi() {
                                 fontWeight: 600,
                                 color: "var(--text)",
                             }}>
-                                🧬 {dna.dava_adi || dna.dava_id}
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="dna" size={14} /> {dna.dava_adi || dna.dava_id}</span>
                             </div>
 
                             {(["timeline", "taraflar", "deliller"] as const).map(s => {
-                                const etiket = s === "timeline" ? "📅 Zaman Çizelgesi" :
-                                               s === "taraflar" ? "👥 Taraf Ağı" :
-                                               "🔍 Delil Haritası";
+                                const etiket = s === "timeline" ? <><Ikon name="takvim" size={12} /> Zaman Çizelgesi</> :
+                                               s === "taraflar" ? <><Ikon name="kisiler" size={12} /> Taraf Ağı</> :
+                                               <><Ikon name="arama" size={12} /> Delil Haritası</>;
                                 const sayi = s === "timeline" ? dna.timeline.length :
                                              s === "taraflar" ? dna.parties.length :
                                              dna.evidence_map.length;

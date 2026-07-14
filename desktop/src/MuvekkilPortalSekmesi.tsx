@@ -10,6 +10,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = (window as any).__TAURI__ ? "https://api.jussi.tr" : "";
 
@@ -141,6 +142,7 @@ function MuvekkillerSekmesi({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
                     <span style={{ fontWeight: 600, color: "var(--gold)", fontSize: "0.88rem" }}>Yeni Müvekkil Davet Et</span>
                     <button
+                        data-tur="muvekkil_portal-davet"
                         onClick={() => { setDavetFormu(v => !v); setDavetLink(""); }}
                         style={{
                             background: davetFormu ? "var(--blue)" : "transparent",
@@ -155,6 +157,7 @@ function MuvekkillerSekmesi({
                 {davetFormu && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                         <input
+                            data-tur="muvekkil_portal-isim"
                             value={isim} onChange={e => setIsim(e.target.value)}
                             placeholder="Müvekkil adı soyadı"
                             style={{
@@ -238,8 +241,8 @@ function MuvekkillerSekmesi({
                                 <div style={{ color: "var(--muted)", fontSize: "0.75rem", marginTop: 2 }}>{m.email}</div>
                             </div>
                             <div style={{ textAlign: "right" }}>
-                                <div style={{ fontSize: "0.78rem", color: m.davet_kullanildi ? "var(--success)" : "var(--muted)" }}>
-                                    {m.davet_kullanildi ? "✓ Aktif" : "Bekliyor"}
+                                <div style={{ fontSize: "0.78rem", color: m.davet_kullanildi ? "var(--success)" : "var(--muted)", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                    {m.davet_kullanildi ? <><Ikon name="check" size={13} /> Aktif</> : "Bekliyor"}
                                 </div>
                                 <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 2 }}>
                                     {m.dava_sayisi} dava · {tarihFmt(m.olusturuldu)}
@@ -533,8 +536,9 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
                                     background: b.indirildi ? "var(--success-bg)" : "transparent",
                                     border: `1px solid ${b.indirildi ? "var(--success-border)" : "transparent"}`,
                                     borderRadius: 99, padding: "1px 6px",
+                                    display: "inline-flex", alignItems: "center", gap: "0.25rem",
                                 }}>
-                                    {b.indirildi ? `✓ İndirildi (${b.goruntulenme}x)` : "Bekleniyor"}
+                                    {b.indirildi ? <><Ikon name="check" size={13} /> İndirildi ({b.goruntulenme}x)</> : "Bekleniyor"}
                                 </span>
                             </div>
                         </div>
@@ -550,7 +554,7 @@ function BelgelerSekmesi({ muvekkil, token }: { muvekkil: Muvekkil | null; token
 const MUVEKKIL_ACIKLAMALAR: Record<AltSekme, string> = {
     muvekkillerr: "Müvekkil listesini yönet, portal daveti gönder ve iletişim bilgilerini güncelle",
     davalar:      "Müvekkile atanan davaları görüntüle ve portal üzerinden durumunu paylaş",
-    belgeler:     "Müvekkille belge paylaş — portal üzerinden güvenli erişim linki oluştur",
+    belgeler:     "Müvekkille belge paylaş — portal üzerinden güvenli erişim bağlantısı oluştur",
 };
 
 export default function MuvekkilPortalSekmesi() {
@@ -580,7 +584,7 @@ export default function MuvekkilPortalSekmesi() {
     return (
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
             {/* Sekme barı */}
-            <div style={{
+            <div data-tur="muvekkil_portal-nav" style={{
                 display: "flex", borderBottom: "1px solid var(--border)",
                 marginBottom: "1.25rem", gap: "0.25rem",
             }}>
@@ -595,8 +599,8 @@ export default function MuvekkilPortalSekmesi() {
                         </span>
                     )}
                 </button>
-                <button style={tabStyle("davalar")} onClick={() => { setAltSekme("davalar"); goster("Davalar", MUVEKKIL_ACIKLAMALAR.davalar); }}>Davalar</button>
-                <button style={tabStyle("belgeler")} onClick={() => { setAltSekme("belgeler"); goster("Belgeler", MUVEKKIL_ACIKLAMALAR.belgeler); }}>Belgeler</button>
+                <button style={tabStyle("davalar")} data-tur-tetik="muvekkil_portal:davalar" onClick={() => { setAltSekme("davalar"); goster("Davalar", MUVEKKIL_ACIKLAMALAR.davalar); }}>Davalar</button>
+                <button style={tabStyle("belgeler")} data-tur-tetik="muvekkil_portal:belgeler" onClick={() => { setAltSekme("belgeler"); goster("Belgeler", MUVEKKIL_ACIKLAMALAR.belgeler); }}>Belgeler</button>
             </div>
 
             {/* İçerik */}
@@ -605,10 +609,10 @@ export default function MuvekkilPortalSekmesi() {
                     <MuvekkillerSekmesi onSecim={handleMuvekkilSecim} />
                 )}
                 {altSekme === "davalar" && (
-                    <DavalarSekmesi muvekkil={seciliMuvekkil} token={token || ""} />
+                    <div data-tur="muvekkil_portal-davalar-panel"><DavalarSekmesi muvekkil={seciliMuvekkil} token={token || ""} /></div>
                 )}
                 {altSekme === "belgeler" && (
-                    <BelgelerSekmesi muvekkil={seciliMuvekkil} token={token || ""} />
+                    <div data-tur="muvekkil_portal-belgeler-panel"><BelgelerSekmesi muvekkil={seciliMuvekkil} token={token || ""} /></div>
                 )}
             </div>
         </div>

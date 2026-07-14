@@ -65,16 +65,16 @@ describe("BuroZekaSekmesi", () => {
         expect(() => renderBileseni()).not.toThrow();
     });
 
-    it("alt sekme butonları mevcut: Büro Metrikleri ve AI Koç Analizi", () => {
+    it("alt sekme butonları mevcut: Büro Metrikleri ve Yapay Zeka Koç Analizi", () => {
         renderBileseni();
         expect(screen.getByRole("button", { name: /büro metrikleri/i })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: /ai koç analizi/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /yapay zeka koç analizi/i })).toBeInTheDocument();
     });
 
-    it("AI Koç Analizi sekmesinde başlat butonu mevcut", async () => {
+    it("Yapay Zeka Koç Analizi sekmesinde başlat butonu mevcut", async () => {
         renderBileseni();
         // AI Koç sekmesine geç
-        screen.getByRole("button", { name: /ai koç analizi/i }).click();
-        expect(await screen.findByRole("button", { name: /ai koç analizi başlat/i })).toBeInTheDocument();
+        screen.getByRole("button", { name: /yapay zeka koç analizi/i }).click();
+        expect(await screen.findByRole("button", { name: /yapay zeka koç analizi başlat/i })).toBeInTheDocument();
     });
 });

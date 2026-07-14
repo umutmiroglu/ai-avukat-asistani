@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = (import.meta as any).env?.VITE_API_URL ?? "https://api.jussi.tr";
 
@@ -102,8 +103,8 @@ function BekleyenUyarilar({ onRefresh }: { onRefresh: number }) {
     return (
         <div className="mb-4 p-3 rounded-lg border border-[var(--error-border)] bg-[var(--error-bg)]">
             <div className="flex items-center gap-2 mb-2">
-                <span className="text-[var(--error-text)] text-sm font-semibold">
-                    ⚠️ {bekleyenler.length} tebligatta süre uyarısı
+                <span className="text-[var(--error-text)] text-sm font-semibold inline-flex items-center gap-1">
+                    <Ikon name="warn" size={14} /> {bekleyenler.length} tebligatta süre uyarısı
                     {kritikler.length > 0 && ` — ${kritikler.length} kritik`}
                 </span>
             </div>
@@ -156,7 +157,7 @@ function TebligatKart({
                             </span>
                         )}
                         {tebligat.durum === "islendi" && (
-                            <span className="text-xs text-[var(--success)]">✓ işlendi</span>
+                            <span className="text-xs text-[var(--success)] inline-flex items-center gap-1"><Ikon name="check" size={13} /> işlendi</span>
                         )}
                     </div>
                     <p className="font-medium text-[var(--text)] mt-1 truncate">
@@ -192,17 +193,17 @@ function TebligatKart({
                     {tebligat.durum !== "islendi" && (
                         <button
                             onClick={() => onIsle(tebligat.id)}
-                            className="text-xs px-3 py-1 rounded bg-[var(--success)] hover:opacity-90 text-white"
+                            className="text-xs px-3 py-1 rounded bg-[var(--success)] hover:opacity-90 text-white inline-flex items-center gap-1"
                         >
-                            ✓ İşlendi Olarak İşaretle
+                            <Ikon name="check" size={13} /> İşlendi Olarak İşaretle
                         </button>
                     )}
                     {!tebligat.kategori && (
                         <button
                             onClick={() => onSiniflandir(tebligat.id)}
-                            className="text-xs px-3 py-1 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white"
+                            className="text-xs px-3 py-1 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white inline-flex items-center gap-1"
                         >
-                            🤖 AI Sınıflandır
+                            <Ikon name="ai" size={13} /> Yapay Zeka ile Sınıflandır
                         </button>
                     )}
                     {tebligat.ptt_id && (
@@ -256,6 +257,7 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
             <div>
                 <label className="text-xs text-[var(--text-2)] block mb-1">Alıcı (TC kimlik no veya vergi no)</label>
                 <input
+                    data-tur="etebligat-alici"
                     value={form.alici}
                     onChange={e => setForm(f => ({ ...f, alici: e.target.value }))}
                     placeholder="12345678901"
@@ -287,14 +289,15 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
                 </p>
             )}
             <button
+                data-tur="etebligat-gonder"
                 onClick={gonder}
                 disabled={yukleniyor}
-                className="self-start px-4 py-2 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 text-white text-sm font-medium"
+                className="self-start px-4 py-2 rounded bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 text-white text-sm font-medium inline-flex items-center gap-1"
             >
-                {yukleniyor ? "Gönderiliyor..." : "📤 PTT ile Gönder"}
+                {yukleniyor ? "Gönderiliyor..." : <><Ikon name="gonder" size={14} /> PTT ile Gönder</>}
             </button>
             <p className="text-xs text-[var(--text-muted)]">
-                PTT E-tebligat API anahtarı tanımlı değilse stub modda çalışır — gerçek gönderim yapılmaz.
+                PTT E-tebligat API anahtarı tanımlı değilse deneme modunda çalışır — gerçek gönderim yapılmaz.
             </p>
         </div>
     );
@@ -305,7 +308,7 @@ function GonderForm({ onGonderildi }: { onGonderildi: () => void }) {
 // ---------------------------------------------------------------------------
 
 const ETEBLIGAT_ACIKLAMALAR: Record<"gelen" | "giden" | "gonder", [string, string]> = {
-    gelen:  ["Gelen Tebligatlar",  "PTT e-tebligatlarını gör, HMK/İİK süre takibi yap, AI ile sınıflandır"],
+    gelen:  ["Gelen Tebligatlar",  "PTT e-tebligat yönetimi, HMK/İİK süre takibi ve yapay zeka sınıflandırması"],
     giden:  ["Giden Tebligatlar",  "Gönderdiğiniz tebligatların durumunu ve teslimat bilgilerini takip edin"],
     gonder: ["Tebligat Gönder",    "Yeni PTT e-tebligatı oluştur ve gönder"],
 };
@@ -355,10 +358,10 @@ export default function EtebligatSekmesi() {
         setRefreshSay(n => n + 1);
     }
 
-    const SEKMELER = [
-        { id: "gelen" as const, label: "📬 Gelen" },
-        { id: "giden" as const, label: "📤 Giden" },
-        { id: "gonder" as const, label: "✉️ Gönder" },
+    const SEKMELER: { id: "gelen" | "giden" | "gonder"; ikon: string; label: string }[] = [
+        { id: "gelen",  ikon: "mektup", label: "Gelen" },
+        { id: "giden",  ikon: "gonder", label: "Giden" },
+        { id: "gonder", ikon: "mektup", label: "Gönder" },
     ];
 
     return (
@@ -366,7 +369,7 @@ export default function EtebligatSekmesi() {
             {/* Başlık */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-semibold text-[var(--text)]">E-Tebligat Yönetimi</h2>
+                    <h2 data-tur="etebligat-baslik" className="text-lg font-semibold text-[var(--text)]">E-Tebligat Yönetimi</h2>
                     <p className="text-xs text-[var(--text-muted)]">PTT E-tebligat entegrasyonu · HMK/İİK süre takibi</p>
                 </div>
                 {(altSekme === "gelen" || altSekme === "giden") && (
@@ -383,18 +386,19 @@ export default function EtebligatSekmesi() {
             {altSekme === "gelen" && <BekleyenUyarilar onRefresh={refreshSay} />}
 
             {/* Alt sekme bar */}
-            <div className="flex gap-1 border-b border-[var(--border)]">
+            <div data-tur="etebligat-nav" className="flex gap-1 border-b border-[var(--border)]">
                 {SEKMELER.map(s => (
                     <button
                         key={s.id}
+                        data-tur-tetik={`etebligat:${s.id}`}
                         onClick={() => { setAltSekme(s.id); goster(...ETEBLIGAT_ACIKLAMALAR[s.id]); }}
-                        className={`px-4 py-2 text-sm rounded-t transition-colors ${
+                        className={`px-5 py-3 text-[0.95rem] font-medium rounded-t transition-colors inline-flex items-center gap-2 ${
                             altSekme === s.id
                                 ? "bg-[var(--blue-surface)] text-[var(--blue)] border-b-2 border-[var(--blue)]"
                                 : "text-[var(--text-2)] hover:text-[var(--text)]"
                         }`}
                     >
-                        {s.label}
+                        <Ikon name={s.ikon} size={16} /> {s.label}
                     </button>
                 ))}
             </div>
@@ -406,7 +410,7 @@ export default function EtebligatSekmesi() {
                 <p className="text-[var(--text-muted)] text-sm">Yükleniyor...</p>
             ) : tebligatlar.length === 0 ? (
                 <div className="text-center text-[var(--text-muted)] py-12">
-                    <p className="text-4xl mb-3">📭</p>
+                    <div className="mb-3 flex justify-center"><Ikon name="mektup" size={36} /></div>
                     <p>{altSekme === "gelen" ? "Gelen tebligat yok." : "Gönderilen tebligat yok."}</p>
                 </div>
             ) : (

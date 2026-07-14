@@ -40,6 +40,13 @@ MAX_RETRY = 2
 YAML_PATH = Path(__file__).parent / "config" / "hierarchy.yaml"
 
 
+class GecersizDavaError(ValueError):
+    """Girdi anlamlı bir hukuki uyuşmazlık içermiyor — pipeline hiç başlatılmaz.
+
+    Mesajı kullanıcıya aynen gösterilir (jobs.py str(e)'yi job:hata alanına yazar).
+    """
+
+
 def _hiyerarsi_yukle() -> dict:
     with open(YAML_PATH, encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -69,6 +76,14 @@ class Router:
         _adim("Baş Hakim davayı sınıflandırıyor...")
         _event_stack_temizle()
         bas = rotalama_bas_calistir(dava_metni)
+
+        # 1a'. Geçersiz girdi kapısı — anlamsız metne dosya uydurma
+        if bas.dal == "gecersiz":
+            _adim("Baş Hakim başvuruyu reddetti: metin hukuki uyuşmazlık içermiyor.")
+            raise GecersizDavaError(
+                "Dava dosyası açılamadı: girilen metin anlamlı bir hukuki uyuşmazlık "
+                f"içermiyor. Baş Hakim gerekçesi: {bas.gerekce}"
+            )
 
         # 1b. Alt Hakim: alt dal tayini (dalina ozel uzman hakim)
         _adim(f"Hukuk dalı belirlendi: {bas.dal}. Alt hakim göreve çağrılıyor...")
@@ -155,10 +170,10 @@ class Router:
             from crews.nihai import _risk_tieri_cikar as _risk_cikar
             _risk = _risk_cikar(nihai)
             if _risk["tier"]:
-                _adim(f"Risk Tieri: {_risk['tier']} (%{_risk['yuzde']})")
+                _adim(f"Risk Seviyesi: {_risk['tier']} (%{_risk['yuzde']})")
 
             # 7. Hukuki Dossier
-            _adim("Hukuki dossier oluşturuluyor...")
+            _adim("Hukuki dosya oluşturuluyor...")
             _event_stack_temizle()
             dossier = dilekce_calistir(
                 dava_metni, nihai, yargi_araclar=_yargi_araclar, dal=secilen_dal

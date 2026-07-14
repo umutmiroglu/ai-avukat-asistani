@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Ortak stiller ──────────────────────────────────────────────────────────────
 
@@ -66,7 +67,7 @@ function FaizHesaplayici() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ anapara: parseFloat(anapara), baslangic, bitis, faiz_turu: tur }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             setSonuc(await res.json());
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
         finally { setYukleniyor(false); }
@@ -124,7 +125,7 @@ function KidemHesaplayici() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ aylik_ucret: parseFloat(ucret), calisma_baslangic: bas, calisma_bitis: bit, hesap_turu: tur }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             setSonuc(await res.json());
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
         finally { setYukleniyor(false); }
@@ -269,7 +270,7 @@ function ZamanAsimiHesaplayici() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ dava_turu: seciliTur, olay_tarihi: oyTarihi }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             setSonuc(await res.json());
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
         finally { setYukleniyor(false); }
@@ -314,8 +315,8 @@ function ZamanAsimiHesaplayici() {
                         </span>
                     </div>
                     <p style={{ fontSize: "0.72rem", color: sonuc.gecmis_mi ? "var(--error-text)" : "var(--muted)", lineHeight: 1.4, marginTop: "0.3rem" }}>{sonuc.uyari}</p>
-                    <button onClick={icsIndir} style={{ ...BTN, marginTop: "0.5rem", background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)" }}>
-                        📅 Takvime Ekle (.ics)
+                    <button onClick={icsIndir} style={{ ...BTN, marginTop: "0.5rem", background: "transparent", border: "1px solid var(--gold)", color: "var(--gold)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                        <Ikon name="takvim" size={15} /> Takvime Ekle (.ics)
                     </button>
                 </div>
             )}
@@ -343,7 +344,7 @@ function TercumeArayi() {
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ metin, hedef_dil: hedefDil }),
             });
-            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Hata."); }
+            if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as { detail?: string }).detail ?? "Bir hata oluştu."); }
             const d = await res.json();
             setCeviri(d.ceviri);
         } catch (e) { setHata(e instanceof Error ? e.message : "Bağlantı hatası."); }
@@ -382,7 +383,7 @@ function TercumeArayi() {
             </div>
             {hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{hata}</p>}
             <button onClick={tercumeEt} disabled={yukleniyor || !metin.trim()} style={{ ...BTN, opacity: yukleniyor || !metin.trim() ? 0.5 : 1, cursor: yukleniyor || !metin.trim() ? "not-allowed" : "pointer", width: "fit-content" }}>
-                {yukleniyor ? "⏳ Çevriliyor… (30–60 sn)" : "Çevir"}
+                {yukleniyor ? <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="bekle" size={13} /> Çevriliyor… (30–60 sn)</span> : "Çevir"}
             </button>
             {ceviri && (
                 <div style={{ ...CARD, position: "relative" }}>
@@ -390,8 +391,8 @@ function TercumeArayi() {
                         <span style={{ fontSize: "0.72rem", color: "var(--gold)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                             {hedefDil === "EN" ? "İngilizce Çeviri" : "Türkçe Çeviri"}
                         </span>
-                        <button onClick={kopyala} style={{ padding: "0.2rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer" }}>
-                            {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
+                        <button onClick={kopyala} style={{ padding: "0.2rem 0.6rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                            {kopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="kopyala" size={13} /> Kopyala</>}
                         </button>
                     </div>
                     <p style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{ceviri}</p>
@@ -570,15 +571,15 @@ function AdaletMaliyetiRaporu() {
                                 </div>
                                 <div style={{ display: "flex", gap: "0.5rem" }}>
                                     <button onClick={() => kopyala(paylasLink)}
-                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.78rem" }}>
-                                        {linkKopyalandi ? "✓ Kopyalandı" : "📋 Linki Kopyala"}
+                                        style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: linkKopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.78rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                        {linkKopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="kopyala" size={13} /> Bağlantıyı Kopyala</>}
                                     </button>
                                     <button onClick={() => window.open(paylasLink, "_blank")}
                                         style={{ ...BTN, background: "transparent", border: "1px solid var(--border)", color: "var(--muted)", fontSize: "0.78rem" }}>
                                         Önizle
                                     </button>
                                 </div>
-                                <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>30 gün geçerli. Müvekkil linki açınca otomatik kaydedilir.</p>
+                                <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>30 gün geçerli. Müvekkil bağlantıyı açınca otomatik kaydedilir.</p>
                             </div>
                         )}
                     </div>
@@ -658,6 +659,7 @@ export default function EkonomiSekmesi() {
     const TAB = (id: EkonomiSekme, label: string) => (
         <button
             key={id}
+            {...(id !== "hesaplama" ? { "data-tur-tetik": `ekonomi:${id}` } : {})}
             onClick={() => { setSekme(id); goster(label, EKONOMI_ACIKLAMALAR[id]); }}
             style={{
                 padding: "0.6rem 1.25rem", background: "transparent", border: "none",
@@ -699,22 +701,22 @@ export default function EkonomiSekmesi() {
                         {hesaplamaSekme === "kidem" && <KidemHesaplayici />}
                         {hesaplamaSekme === "harc"  && <HarcVekaletHesaplayici />}
                     </div>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", lineHeight: 1.5 }}>
-                        ⚖ Tüm hesaplamalar yaklaşık değerler içermektedir. Resmi dava öncesi güncel tarife ve oranları doğrulayın.
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", lineHeight: 1.5, display: "flex", alignItems: "flex-start", gap: "0.35rem" }}>
+                        <Ikon name="terazi" size={13} /> Tüm hesaplamalar yaklaşık değerler içermektedir. Resmi dava öncesi güncel tarife ve oranları doğrulayın.
                     </p>
                 </div>
             )}
 
             {sekme === "zamanasimi" && (
-                <div style={CARD}><ZamanAsimiHesaplayici /></div>
+                <div style={CARD} data-tur="ekonomi-zaman-panel"><ZamanAsimiHesaplayici /></div>
             )}
 
             {sekme === "tercume" && (
-                <TercumeArayi />
+                <div data-tur="ekonomi-tercume-panel"><TercumeArayi /></div>
             )}
 
             {sekme === "davaekonomisi" && (
-                <AdaletMaliyetiRaporu />
+                <div data-tur="ekonomi-davaekonomisi-panel"><AdaletMaliyetiRaporu /></div>
             )}
         </div>
     );

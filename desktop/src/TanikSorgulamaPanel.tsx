@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface SorguGrubu {
     iddia:   string;
@@ -103,8 +104,8 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                     <span style={{ fontSize: "0.78rem", color: "var(--purple)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
                         Tanık Sorgusu &amp; İtiraz Hazırlığı
                     </span>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>
-                        🎯 {belgeAdi}
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                        <Ikon name="hedef" size={13} /> {belgeAdi}
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
@@ -178,7 +179,7 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                 {/* Boş durum */}
                 {!yukleniyor && !hata && sorguGruplari.length === 0 && itirazlar.length === 0 && (
                     <div style={{ textAlign: "center", padding: "2rem 0" }}>
-                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🎯</p>
+                        <p style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "center", color: "var(--muted)" }}><Ikon name="hedef" size={24} /></p>
                         <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Belge içeriğinden sorgulama stratejisi oluşturulamadı.</p>
                     </div>
                 )}
@@ -252,9 +253,11 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                                         color:        kopyalandi === globalIdx ? "var(--success)" : "var(--muted)",
                                                         fontSize:     "0.7rem",
                                                         cursor:       "pointer",
+                                                        display:      "inline-flex",
+                                                        alignItems:   "center",
                                                     }}
                                                 >
-                                                    {kopyalandi === globalIdx ? "✓" : "📋"}
+                                                    {kopyalandi === globalIdx ? <Ikon name="check" size={13} /> : <Ikon name="liste" size={13} />}
                                                 </button>
                                             </div>
                                         );
@@ -302,8 +305,8 @@ export default function TanikSorgulamaPanel({ davaId, belgeId, belgeAdi, onKapat
                                 {/* Dayanak */}
                                 {item.dayanak && (
                                     <div style={{ padding: "0.45rem 0.875rem", background: "var(--blue-surface)" }}>
-                                        <p style={{ fontSize: "0.72rem", color: "var(--blue)", lineHeight: 1.45 }}>
-                                            ⚖ {item.dayanak}
+                                        <p style={{ fontSize: "0.72rem", color: "var(--blue)", lineHeight: 1.45, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                            <Ikon name="terazi" size={13} /> {item.dayanak}
                                         </p>
                                     </div>
                                 )}

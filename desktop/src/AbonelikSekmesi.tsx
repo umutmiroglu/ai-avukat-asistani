@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface KullaniciBilgi {
     username: string;
@@ -29,12 +30,12 @@ const PLANLAR = [
         fiyat: "1.500 ₺/ay",
         limit: "150 dava/ay",
         renk:  "var(--gold)",
-        ozellikler: ["Tüm Stajyer özellikleri", "Dava Kasası (5 GB)", "Hukuki Asistan (RAG)", "Dava Ekonomisi", "Zamanaşımı alarmları"],
+        ozellikler: ["Tüm Stajyer özellikleri", "Dava Kasası (5 GB)", "Mevzuat bazlı hukuki asistan", "Dava Ekonomisi", "Zamanaşımı alarmları"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_SOLO_PRO as string | undefined) ?? "#",
     },
     {
         id:    "buro_standard",
-        ad:    "Büro Standard",
+        ad:    "Büro Standart",
         fiyat: "4.500 ₺/ay/seat",
         limit: "300 dava/ay",
         renk:  "var(--blue)",
@@ -47,7 +48,7 @@ const PLANLAR = [
         fiyat: "6.000 ₺/ay/seat",
         limit: "Sınırsız",
         renk:  "var(--purple)",
-        ozellikler: ["Tüm Büro Standard özellikleri", "Sınırsız dava", "API erişimi", "Özel entegrasyon desteği"],
+        ozellikler: ["Tüm Büro Standart özellikleri", "Sınırsız dava", "API erişimi", "Özel entegrasyon desteği"],
         paddle_link: (import.meta.env.VITE_PADDLE_LINK_BURO_PRO as string | undefined) ?? "#",
     },
 ];
@@ -85,11 +86,11 @@ export default function AbonelikSekmesi() {
                     <div>
                         <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Mevcut Plan</p>
                         <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--gold)", fontFamily: "Georgia, serif" }}>
-                            {PLANLAR.find(p => p.id === bilgi.tier)?.ad ?? bilgi.tier}
+                            {PLANLAR.find(p => p.id === bilgi.tier)?.ad ?? (bilgi.tier === "deneme" ? "14 Gün Deneme" : bilgi.tier)}
                         </p>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                        <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Bu Ay Kullanım</p>
+                        <p style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Bu Ayki Kullanım</p>
                         <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text)" }}>
                             {bilgi.aylik_kullanim} / {bilgi.aylik_limit === 9999 ? "∞" : bilgi.aylik_limit}
                         </p>
@@ -129,8 +130,8 @@ export default function AbonelikSekmesi() {
                             <p style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{plan.limit}</p>
                             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.35rem", flexGrow: 1 }}>
                                 {plan.ozellikler.map(o => (
-                                    <li key={o} style={{ fontSize: "0.78rem", color: "var(--text)", display: "flex", gap: "0.4rem" }}>
-                                        <span style={{ color: plan.renk }}>✓</span> {o}
+                                    <li key={o} style={{ fontSize: "0.78rem", color: "var(--text)", display: "flex", gap: "0.4rem", alignItems: "center" }}>
+                                        <Ikon name="check" size={13} /> {o}
                                     </li>
                                 ))}
                             </ul>

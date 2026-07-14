@@ -53,7 +53,7 @@ def test_golden_case(vaka):
 
     # (a) 4 bolum var
     bolumler = _bolumler_ayir(dossier)
-    assert set(bolumler.keys()) == {"analiz", "dilekce", "strateji", "emsal"}
+    assert {"analiz", "dilekce", "strateji", "emsal"} <= set(bolumler.keys())
     dolu_bolum_sayisi = sum(1 for metin in bolumler.values() if metin.strip())
     assert dolu_bolum_sayisi >= 3, (
         f"[{vaka['id']}] en az 3 bolum dolu olmali, dolu olanlar: "
@@ -61,7 +61,7 @@ def test_golden_case(vaka):
     )
 
     # (e) _risk_tieri_cikar None donmuyor — callback mesajlarindan cikar
-    #     (router.kickoff icinde risk tieri sadece adim_callback'e "Risk Tieri: X (%Y)"
+    #     (router.kickoff icinde risk tieri sadece adim_callback'e "Risk Seviyesi: X (%Y)"
     #     seklinde yazilir, dossier stringine degil — bkz. app.py process_job)
     tum_mesajlar = "\n".join(mesajlar)
     risk = _risk_tieri_cikar(tum_mesajlar)

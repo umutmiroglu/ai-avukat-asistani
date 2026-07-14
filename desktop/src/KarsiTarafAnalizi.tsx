@@ -6,6 +6,7 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface Zayiflik {
     kategori: string;
@@ -121,8 +122,8 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
                     <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
                         Karşı Taraf Analizi
                     </span>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>
-                        ⚔ {belgeAdi}
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                        <Ikon name="tokmak" size={13} /> {belgeAdi}
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
@@ -171,7 +172,9 @@ export default function KarsiTarafAnalizi({ davaId, belgeId, belgeAdi, onKapat }
 
                 {!yukleniyor && !hata && zayifliklar.length === 0 && (
                     <div style={{ textAlign: "center", padding: "2rem 0" }}>
-                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🛡</p>
+                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>
+                            <span style={{ color: "var(--muted)" }}><Ikon name="kalkan" size={24} /></span>
+                        </p>
                         <p style={{ fontSize: "0.85rem", color: "var(--text)", fontWeight: 600 }}>Zayıflık tespit edilmedi</p>
                         <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.3rem" }}>
                             Karşı tarafın argümanlarında belirgin bir açık bulunamadı.

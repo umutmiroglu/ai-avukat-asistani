@@ -1,9 +1,10 @@
 /**
  * IctihatSekmesi.tsx — Grup A (A1–A6) + B9 (Koleksiyonlar + Not)
  */
-import { useState, CSSProperties, useEffect, useRef } from "react";
+import { ReactNode, useState, CSSProperties, useEffect, useRef } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Tipler ─────────────────────────────────────────────────────────────────────
 
@@ -16,9 +17,9 @@ interface GecerlilikSonuc {
     kaynak:     { esas_no: string; karar_no: string; daire: string; karar_tarihi: string; ozet: string; orijinal_link: string } | null;
 }
 
-const GECERLILIK_BADGE: Record<GecerlilikDurum, { label: string; renk: string; bg: string }> = {
-    onandi:      { label: "✓ Onandı",           renk: "var(--success)", bg: "var(--success-bg)"  },
-    bozuldu:     { label: "✗ Bozuldu",           renk: "var(--error-text)", bg: "var(--error-bg)" },
+const GECERLILIK_BADGE: Record<GecerlilikDurum, { label: ReactNode; renk: string; bg: string }> = {
+    onandi:      { label: <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="check" size={13} /> Onandı</span>, renk: "var(--success)", bg: "var(--success-bg)"  },
+    bozuldu:     { label: <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="x" size={13} /> Bozuldu</span>, renk: "var(--error-text)", bg: "var(--error-bg)" },
     kismi_bozma: { label: "~ Kısmen Bozuldu",   renk: "var(--warn)", bg: "var(--warn-bg)"  },
     bilinmiyor:  { label: "— Kontrol Edilemedi", renk: "var(--muted)", bg: "transparent"      },
 };
@@ -339,6 +340,7 @@ export default function IctihatSekmesi() {
                     {(["arama", "koleksiyonlar", "toplu"] as Gorunum[]).map(g => (
                         <button
                             key={g}
+                            {...(g !== "arama" ? { "data-tur-tetik": `ictihat:${g}` } : {})}
                             onClick={() => { setGorunum(g); goster(g === "arama" ? "Arama" : g === "koleksiyonlar" ? "Koleksiyonlarım" : "Toplu Sorgu", ICTIHAT_ACIKLAMALAR[g]); }}
                             style={{
                                 padding: "0.3rem 0.8rem",
@@ -357,7 +359,7 @@ export default function IctihatSekmesi() {
 
             {/* ── Koleksiyonlar Görünümü ───────────────────────────────────── */}
             {gorunum === "koleksiyonlar" && (
-                <div>
+                <div data-tur="ictihat-koleksiyon-panel">
                     {/* Yeni koleksiyon oluştur */}
                     <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.25rem" }}>
                         <input
@@ -386,7 +388,7 @@ export default function IctihatSekmesi() {
 
                     {!kolekYukl && koleksiyonlar.length === 0 && (
                         <div style={{ textAlign: "center", padding: "3rem 0", color: "var(--muted)" }}>
-                            <p style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}>📁</p>
+                            <p style={{ marginBottom: "0.75rem", color: "var(--muted)" }}><Ikon name="klasor" size={24} /></p>
                             <p style={{ fontSize: "0.875rem" }}>Henüz koleksiyon yok.</p>
                             <p style={{ fontSize: "0.8rem", marginTop: "0.4rem" }}>Arama sonuçlarından kararları koleksiyonlarınıza kaydedin.</p>
                         </div>
@@ -633,7 +635,7 @@ export default function IctihatSekmesi() {
                                                 const g = gecerlilik[k.karar_no];
                                                 if (!g) return (
                                                     <button onClick={() => gecerlilikKontrol(k)} style={{ padding: "0.15rem 0.55rem", background: "transparent", border: "1px solid var(--border)", borderRadius: "4px", color: "var(--muted)", fontSize: "0.68rem", cursor: "pointer" }}>
-                                                        Geçerlilik Kontrol
+                                                        Geçerlilik Kontrolü
                                                     </button>
                                                 );
                                                 if (g.yukleniyor) return <span style={{ fontSize: "0.68rem", color: "var(--muted)" }}>Kontrol ediliyor…</span>;
@@ -699,7 +701,7 @@ export default function IctihatSekmesi() {
                                                                     <p style={{ fontSize: "0.76rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fmt.format(k)}</p>
                                                                 </div>
                                                                 <button onClick={() => atifKopyala(k, fmt.id)} style={{ padding: "0.25rem 0.6rem", background: "transparent", border: `1px solid ${kopyalandi ? "var(--gold)" : "var(--border)"}`, borderRadius: "4px", color: kopyalandi ? "var(--gold)" : "var(--muted)", fontSize: "0.72rem", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
-                                                                    {kopyalandi ? "✓" : "Kopyala"}
+                                                                    {kopyalandi ? <Ikon name="check" size={13} /> : "Kopyala"}
                                                                 </button>
                                                             </div>
                                                         );
@@ -929,6 +931,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                 </p>
                 <textarea
                     style={{ ...{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: "6px", color: "var(--text)", fontFamily: "monospace", fontSize: "0.85rem", padding: "0.75rem", resize: "vertical", minHeight: "120px", boxSizing: "border-box" } }}
+                    data-tur="ictihat-toplu-liste"
                     placeholder={"2024/1234\n2023/5678\n2025/999"}
                     value={girdi}
                     onChange={e => setGirdi(e.target.value)}
@@ -948,6 +951,7 @@ function TopluSorguPanel({ token, apiBase }: { token: string; apiBase: string })
                         {gecerliSayi > 0 ? `${gecerliSayi} geçerli esas no` : "Henüz geçerli no yok"}
                     </span>
                     <button
+                        data-tur="ictihat-toplu-baslat"
                         onClick={sorguyuBaslat}
                         disabled={yukl || gecerliSayi === 0}
                         style={{ padding: "0.45rem 1.2rem", background: yukl || gecerliSayi === 0 ? "transparent" : "var(--blue)", color: yukl || gecerliSayi === 0 ? "var(--muted)" : "#fff", border: `1px solid ${yukl || gecerliSayi === 0 ? "var(--border)" : "var(--blue)"}`, borderRadius: "5px", fontSize: "0.8rem", fontWeight: 600, cursor: yukl || gecerliSayi === 0 ? "not-allowed" : "pointer" }}

@@ -1,3 +1,13 @@
+# ─── Stage 0: web-builder ────────────────────────────────────────────────────
+# React web build — çıktı yalnızca /web/dist olarak runtime'a kopyalanır.
+FROM node:20-alpine AS web-builder
+
+WORKDIR /web
+COPY desktop/package.json desktop/package-lock.json ./
+RUN npm ci
+COPY desktop/ .
+RUN npm run build:web
+
 # ─── Stage 1: builder ────────────────────────────────────────────────────────
 # build-essential (gcc, g++, make) yalnızca burada — final image'a taşınmaz.
 FROM python:3.11-slim AS builder
@@ -48,6 +58,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /app
 COPY . .
+# Web uygulaması build çıktısı (app.py /app altında servis eder)
+COPY --from=web-builder /web/dist ./web_dist
 RUN chown -R appuser:appuser /app
 
 USER appuser

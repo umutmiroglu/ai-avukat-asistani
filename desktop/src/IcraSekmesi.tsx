@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { Ikon } from "./icons";
 import { useModulBanner } from "./BannerContext";
 
 const ICRA_ACIKLAMALAR = [
@@ -85,6 +86,7 @@ export default function IcraSekmesi() {
                 <div>
                     <label className="text-xs text-[var(--text-2)] mb-1 block">Anapara (TRY)</label>
                     <input
+                        data-tur="icra-anapara"
                         type="number"
                         className="w-full rounded px-3 py-2 text-sm"
                         placeholder="50000"
@@ -104,6 +106,7 @@ export default function IcraSekmesi() {
                 <div>
                     <label className="text-xs text-[var(--text-2)] mb-1 block">Takip Türü</label>
                     <select
+                        data-tur="icra-takip"
                         className="w-full rounded px-3 py-2 text-sm"
                         value={form.takip_turu}
                         onChange={(e) => setForm({ ...form, takip_turu: e.target.value })}
@@ -128,11 +131,13 @@ export default function IcraSekmesi() {
 
             {hata && <p className="text-[var(--error-text)] text-sm">{hata}</p>}
             <button
+                data-tur="icra-gonder"
                 onClick={gonder}
                 disabled={yukleniyor}
-                className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
+                className="btn-primary"
+                style={{ padding: "0.7rem 1.6rem", fontSize: "0.95rem" }}
             >
-                {yukleniyor ? "Hazırlanıyor..." : "İcra Belgelerini Oluştur"}
+                {yukleniyor ? "Hazırlanıyor..." : <><Ikon name="ai" size={16} /> İcra Belgelerini Oluştur</>}
             </button>
 
             {sonuc && (

@@ -122,7 +122,7 @@ class PttKatmani:
     ) -> dict:
         """PTT üzerinden e-tebligat gönderir."""
         if not self.aktif:
-            return {"basarili": True, "ptt_id": f"STUB-{alici[:6]}", "mesaj": "Stub modu — PTT gönderilmedi."}
+            return {"basarili": True, "ptt_id": f"STUB-{alici[:6]}", "mesaj": "Deneme modu — PTT'ye gönderilmedi."}
         try:
             import httpx
             payload = {"alici": alici, "konu": konu, "icerik": icerik}

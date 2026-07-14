@@ -1,31 +1,52 @@
 import { useState, useEffect, useCallback } from "react";
 import { TUR_ADIMLARI } from "./tour-config";
+import { Ikon } from "./icons";
 
 interface SpotRect { top: number; left: number; width: number; height: number; }
 interface Props     { sekme: string; }
 
 export default function TourOverlay({ sekme }: Props) {
+    // turKey: ana sekme id'si veya "sekme:altsekme" biçiminde alt-sekme tur anahtarı
+    const [turKey,    setTurKey]    = useState(sekme);
     const [aktifAdim, setAktifAdim] = useState(0);
     const [goster,    setGoster]    = useState(false);
     const [spotRect,  setSpotRect]  = useState<SpotRect | null>(null);
 
-    const adimlar = TUR_ADIMLARI[sekme];
+    const adimlar = TUR_ADIMLARI[turKey];
 
     const kapat = useCallback(() => {
-        localStorage.setItem(`jussi_tur_${sekme}`, "1");
+        localStorage.setItem(`jussi_tur_${turKey}`, "1");
         setGoster(false);
-    }, [sekme]);
+    }, [turKey]);
 
-    // Tab değişince: localStorage kontrolü + sıfırlama
+    // Ana sekme değişince tur anahtarını ana sekmeye döndür
+    useEffect(() => { setTurKey(sekme); }, [sekme]);
+
+    // Alt-sekme turları: data-tur-tetik="<sekme:alt>" taşıyan bir butona
+    // tıklanınca, o alt-sekmenin turu (daha önce görülmediyse) başlatılır.
     useEffect(() => {
-        if (!adimlar || localStorage.getItem(`jussi_tur_${sekme}`)) {
+        function tetikle(e: MouseEvent) {
+            const el = (e.target as HTMLElement).closest?.("[data-tur-tetik]");
+            if (!el) return;
+            const key = el.getAttribute("data-tur-tetik");
+            if (!key || !TUR_ADIMLARI[key] || localStorage.getItem(`jussi_tur_${key}`)) return;
+            // Alt-sekme içeriği render olduktan sonra göster
+            setTimeout(() => setTurKey(key), 200);
+        }
+        document.addEventListener("click", tetikle);
+        return () => document.removeEventListener("click", tetikle);
+    }, []);
+
+    // Tur anahtarı değişince: localStorage kontrolü + sıfırlama
+    useEffect(() => {
+        if (!adimlar || localStorage.getItem(`jussi_tur_${turKey}`)) {
             setGoster(false);
             return;
         }
         setGoster(true);
         setAktifAdim(0);
         setSpotRect(null);
-    }, [sekme]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [turKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Adım değişince: spotlight konumlandır
     useEffect(() => {
@@ -48,7 +69,7 @@ export default function TourOverlay({ sekme }: Props) {
                 height: r.height + 12,
             });
         });
-    }, [goster, aktifAdim, sekme, kapat]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [goster, aktifAdim, turKey, kapat]); // eslint-disable-line react-hooks/exhaustive-deps
 
     function ileri() {
         if (!adimlar) return;
@@ -143,7 +164,7 @@ export default function TourOverlay({ sekme }: Props) {
                                 cursor:       "pointer",
                             }}
                         >
-                            {aktifAdim < adimlar.length - 1 ? "İleri →" : "Tamamla ✓"}
+                            {aktifAdim < adimlar.length - 1 ? "İleri →" : <>Tamamla <Ikon name="check" size={13} /></>}
                         </button>
                         <span
                             onClick={kapat}

@@ -7,6 +7,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
+import { Ikon } from "./icons";
 
 interface Mesaj { rol: "user" | "assistant"; icerik: string }
 
@@ -100,8 +101,8 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
                     <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
                         Belge Sohbeti
                     </span>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>
-                        📄 {belge.dosya_adi}
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                        <Ikon name="belge" size={13} /> {belge.dosya_adi}
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
@@ -133,7 +134,9 @@ export default function BelgeSohbetPanel({ davaId, belge, onKapat }: Props) {
             >
                 {mesajlar.length === 0 && !yukleniyor && (
                     <div style={{ textAlign: "center", marginTop: "2rem" }}>
-                        <p style={{ fontSize: "1.3rem", marginBottom: "0.5rem" }}>💬</p>
+                        <p style={{ fontSize: "1.3rem", marginBottom: "0.5rem" }}>
+                            <span style={{ color: "var(--muted)" }}><Ikon name="sohbet" size={20} /></span>
+                        </p>
                         <p style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                             Bu belge hakkında sorularınızı sorun.
                         </p>

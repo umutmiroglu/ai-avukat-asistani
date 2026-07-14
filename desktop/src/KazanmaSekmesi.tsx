@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -111,7 +112,7 @@ function SkorDairesi({ skor, alt, ust }: { skor: number; alt: number; ust: numbe
 // ── Ana Bileşen ──────────────────────────────────────────────────────────────
 
 const KAZANMA_ACIKLAMALAR: Record<"analiz" | "gecmis", string> = {
-    analiz: "Dava bilgilerini gir, AI pipeline ile kazanma olasılığını ve belirleyici faktörleri analiz et",
+    analiz: "Dava bilgilerini gir, kazanma olasılığını ve belirleyici faktörleri yapay zeka ile analiz et",
     gecmis: "Geçmiş tahminleri ve model doğruluk istatistiklerini incele, gerçek sonuçları kaydet",
 };
 
@@ -223,6 +224,7 @@ export default function KazanmaSekmesi() {
                 {(["analiz", "gecmis"] as const).map(s => (
                     <button
                         key={s}
+                        {...(s === "gecmis" ? { "data-tur-tetik": "kazanma:gecmis" } : {})}
                         onClick={() => { setAktifSekme(s); goster(s === "analiz" ? "Kazanma Analizi" : "Geçmiş Tahminler", KAZANMA_ACIKLAMALAR[s]); }}
                         style={{
                             padding: "0.4rem 0.875rem", fontSize: "0.78rem", cursor: "pointer",
@@ -232,7 +234,9 @@ export default function KazanmaSekmesi() {
                             fontWeight: aktifSekme === s ? 600 : 400,
                         }}
                     >
-                        {s === "analiz" ? "🎯 Analiz" : "📋 Geçmiş"}
+                        {s === "analiz"
+                            ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="hedef" size={14} /> Analiz</span>
+                            : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="liste" size={14} /> Geçmiş</span>}
                     </button>
                 ))}
             </div>
@@ -247,6 +251,7 @@ export default function KazanmaSekmesi() {
                                 Dava Özeti *
                             </label>
                             <textarea
+                                data-tur="kazanma-ozet"
                                 rows={4}
                                 value={davaOzeti}
                                 onChange={e => setDavaOzeti(e.target.value)}
@@ -259,7 +264,7 @@ export default function KazanmaSekmesi() {
                                 <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                                     Dava Türü
                                 </label>
-                                <input value={davaTuru} onChange={e => setDavaTuru(e.target.value)} placeholder="Kira / İş / Ticaret / Tazminat…" style={INP} />
+                                <input data-tur="kazanma-tur" value={davaTuru} onChange={e => setDavaTuru(e.target.value)} placeholder="Kira / İş / Ticaret / Tazminat…" style={INP} />
                             </div>
                             <div>
                                 <label style={{ fontSize: "0.7rem", color: "var(--muted)", display: "block", marginBottom: "0.2rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
@@ -273,6 +278,7 @@ export default function KazanmaSekmesi() {
                                 Delil Durumu
                             </label>
                             <textarea
+                                data-tur="kazanma-delil"
                                 rows={2}
                                 value={deliller}
                                 onChange={e => setDeliller(e.target.value)}
@@ -282,6 +288,7 @@ export default function KazanmaSekmesi() {
                         </div>
                         {jobState.hata && <p style={{ fontSize: "0.75rem", color: "var(--error-text)" }}>{jobState.hata}</p>}
                         <button
+                            data-tur="kazanma-baslat"
                             onClick={analizBaslat}
                             disabled={yukleniyor || davaOzeti.trim().length < 30}
                             style={{
@@ -292,7 +299,9 @@ export default function KazanmaSekmesi() {
                                 opacity: yukleniyor || davaOzeti.trim().length < 30 ? 0.5 : 1,
                             }}
                         >
-                            {yukleniyor ? "⏳ Analiz yapılıyor…" : "🎯 Kazanma Analizi Yap"}
+                            {yukleniyor
+                                ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="bekle" size={14} /> Analiz yapılıyor…</span>
+                                : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="hedef" size={14} /> Kazanma Analizi Yap</span>}
                         </button>
                     </div>
 
@@ -300,8 +309,11 @@ export default function KazanmaSekmesi() {
                     {yukleniyor && jobState.adimlar.length > 0 && (
                         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
                             {jobState.adimlar.map((a, i) => (
-                                <p key={i} style={{ fontSize: "0.78rem", color: "var(--muted)", lineHeight: 1.6 }}>
-                                    {i === jobState.adimlar.length - 1 ? "▶ " : "✓ "}{a}
+                                <p key={i} style={{ fontSize: "0.78rem", color: "var(--muted)", lineHeight: 1.6, display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                                    {i === jobState.adimlar.length - 1
+                                        ? <span>▶</span>
+                                        : <Ikon name="check" size={13} />}
+                                    {a}
                                 </p>
                             ))}
                         </div>
@@ -350,7 +362,7 @@ export default function KazanmaSekmesi() {
                                         {analiz.kritik_faktorler.map((f, i) => (
                                             <div key={i} style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
                                                 <span style={{ fontSize: "0.8rem", flexShrink: 0 }}>
-                                                    {f.etki === "pozitif" ? "✅" : "⚠️"}
+                                                    {f.etki === "pozitif" ? <Ikon name="check" size={14} /> : <Ikon name="warn" size={14} />}
                                                 </span>
                                                 <div style={{ flex: 1 }}>
                                                     <p style={{ fontSize: "0.82rem", color: "var(--text)" }}>{f.faktor}</p>
@@ -372,8 +384,8 @@ export default function KazanmaSekmesi() {
                             {/* Risk faktörleri */}
                             {analiz.risk_faktorleri.length > 0 && (
                                 <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: "8px", padding: "0.75rem" }}>
-                                    <p style={{ fontSize: "0.7rem", color: "var(--error-text)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem" }}>
-                                        ⚠️ Risk Faktörleri
+                                    <p style={{ fontSize: "0.7rem", color: "var(--error-text)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                        <Ikon name="warn" size={13} /> Risk Faktörleri
                                     </p>
                                     {analiz.risk_faktorleri.map((r, i) => (
                                         <p key={i} style={{ fontSize: "0.8rem", color: "var(--text)", lineHeight: 1.6 }}>• {r}</p>
@@ -384,8 +396,8 @@ export default function KazanmaSekmesi() {
                             {/* İçtihat referansları */}
                             {analiz.ictihat_referanslari.length > 0 && (
                                 <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.75rem" }}>
-                                    <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.5rem" }}>
-                                        📚 İçtihat Referansları
+                                    <p style={{ fontSize: "0.7rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                        <Ikon name="kitap" size={13} /> İçtihat Referansları
                                     </p>
                                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                                         {analiz.ictihat_referanslari.map((ic, i) => (
@@ -418,7 +430,9 @@ export default function KazanmaSekmesi() {
                                         cursor: kaydedildi ? "default" : "pointer",
                                     }}
                                 >
-                                    {kaydedildi ? "✓ Geçmişe Kaydedildi" : "💾 Geçmişe Kaydet"}
+                                    {kaydedildi
+                                        ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="check" size={13} /> Geçmişe Kaydedildi</span>
+                                        : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="kaydet" size={13} /> Geçmişe Kaydet</span>}
                                 </button>
                             </div>
                         </div>
@@ -428,7 +442,7 @@ export default function KazanmaSekmesi() {
 
             {/* ── Geçmiş Sekmesi ─────────────────────────────────────────── */}
             {aktifSekme === "gecmis" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
+                <div data-tur="kazanma-gecmis-panel" style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
 
                     {/* Doğruluk istatistiği */}
                     {dogruluk && dogruluk.toplam > 0 && (
@@ -473,8 +487,9 @@ export default function KazanmaSekmesi() {
                                                 fontSize: "0.72rem", padding: "0.15rem 0.5rem", borderRadius: "4px",
                                                 background: t.gercek_sonuc === "kazandi" ? "var(--success-bg)" : "var(--error-bg)",
                                                 color: t.gercek_sonuc === "kazandi" ? "var(--success)" : "var(--error-text)",
+                                                display: "inline-flex", alignItems: "center", gap: "0.25rem",
                                             }}>
-                                                {t.gercek_sonuc} {t.tahmin_dogru === 1 ? "✓" : t.tahmin_dogru === 0 ? "✗" : ""}
+                                                {t.gercek_sonuc}{t.tahmin_dogru === 1 ? <> <Ikon name="check" size={11} /></> : t.tahmin_dogru === 0 ? <> <Ikon name="x" size={11} /></> : null}
                                             </span>
                                         )}
                                         {t.gercek_sonuc === "bekliyor" && (

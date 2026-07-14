@@ -5,6 +5,7 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface Tutarsizlik {
     konu: string;
@@ -117,17 +118,21 @@ export default function KarsilastirmaPanel({
                             background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                             borderRadius: "3px", padding: "0.1rem 0.4rem",
                             maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            display: "inline-flex", alignItems: "center", gap: "0.25rem",
                         }}>
-                            📄 {belge1Adi}
+                            <Ikon name="belge" size={12} /> {belge1Adi}
                         </span>
-                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", alignSelf: "center" }}>⚔</span>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", alignSelf: "center" }}>
+                            <Ikon name="tokmak" size={13} />
+                        </span>
                         <span style={{
                             fontSize: "0.7rem", color: "var(--muted)",
                             background: "var(--gold-glow)", border: "1px solid var(--border-gold)",
                             borderRadius: "3px", padding: "0.1rem 0.4rem",
                             maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            display: "inline-flex", alignItems: "center", gap: "0.25rem",
                         }}>
-                            📄 {belge2Adi}
+                            <Ikon name="belge" size={12} /> {belge2Adi}
                         </span>
                     </div>
                 </div>
@@ -177,7 +182,9 @@ export default function KarsilastirmaPanel({
 
                 {!yukleniyor && !hata && tutarsizliklar.length === 0 && (
                     <div style={{ textAlign: "center", padding: "2rem 0" }}>
-                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>✅</p>
+                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>
+                            <Ikon name="check" size={24} />
+                        </p>
                         <p style={{ fontSize: "0.85rem", color: "var(--text)", fontWeight: 600 }}>
                             Çelişki tespit edilmedi
                         </p>

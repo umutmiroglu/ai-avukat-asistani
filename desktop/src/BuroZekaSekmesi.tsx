@@ -3,13 +3,14 @@
  *
  * 2 alt sekme:
  *   dashboard  — Anlık metrikler (finans + kazanma + skill + aktivite)
- *   insight    — AI Koç haftalık brifing
+ *   insight    — Yapay zeka koç haftalık brifing
  */
 
 import { useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 const API = import.meta.env.VITE_API_BASE ?? "https://api.jussi.tr";
 
@@ -57,9 +58,9 @@ function saglikRenk(s?: string) {
     return "var(--gold)";
 }
 function saglikEmoji(s?: string) {
-    if (s === "iyi")    return "🟢";
-    if (s === "acil")   return "🔴";
-    return "🟡";
+    if (s === "iyi")    return <Ikon name="check" size={14} />;
+    if (s === "acil")   return <Ikon name="x" size={14} />;
+    return <Ikon name="warn" size={14} />;
 }
 function oncelikRenk(o: string) {
     if (o === "yüksek") return "var(--error-text)";
@@ -89,8 +90,8 @@ function MetrikKart({ baslik, deger, renk, alt }: {
 
 /* ── Ana bileşen ─────────────────────────────────────────────────────────── */
 const BURO_ZEKA_ACIKLAMALAR: Record<AltSekme, [string, string]> = {
-    dashboard: ["Büro Metrikleri",  "Finans, kazanma oranı, skill kullanımı ve aktivite özeti"],
-    insight:   ["AI Koç Analizi",   "Haftalık brifing, riskler, fırsatlar ve önerilen aksiyonlar"],
+    dashboard: ["Büro Metrikleri",  "Finans, kazanma oranı, beceri kullanımı ve aktivite özeti"],
+    insight:   ["Yapay Zeka Koç Analizi", "Haftalık brifing, riskler, fırsatlar ve önerilen aksiyonlar"],
 };
 
 export default function BuroZekaSekmesi() {
@@ -186,9 +187,9 @@ export default function BuroZekaSekmesi() {
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {/* Alt sekme nav */}
-            <div style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
+            <div data-tur="buro_zeka-nav" style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
                 <button style={tabBtn("dashboard")} onClick={() => { setAltSekme("dashboard"); goster(...BURO_ZEKA_ACIKLAMALAR.dashboard); }}>Büro Metrikleri</button>
-                <button style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>AI Koç Analizi</button>
+                <button data-tur="buro_zeka-insight" data-tur-tetik="buro_zeka:insight" style={tabBtn("insight")}   onClick={() => { setAltSekme("insight");   goster(...BURO_ZEKA_ACIKLAMALAR.insight);   }}>Yapay Zeka Koç Analizi</button>
             </div>
 
             {/* ═══ DASHBOARD ════════════════════════════════════════════════ */}
@@ -237,7 +238,7 @@ export default function BuroZekaSekmesi() {
                                         deger={ozet.kazanma?.toplam ? `%${ozet.kazanma.oran}` : "—"}
                                         renk={(ozet.kazanma?.oran ?? 0) >= 60 ? "var(--success)" : "var(--gold)"}
                                         alt={`${ozet.kazanma?.dogru ?? 0}/${ozet.kazanma?.toplam ?? 0} tahmin`} />
-                                    <MetrikKart baslik="AI Analizi (30 gün)"
+                                    <MetrikKart baslik="Yapay Zeka Analizi (30 gün)"
                                         deger={String(ozet.aktivite?.son_30_gun_job ?? 0)}
                                         alt="yapılan analiz sayısı" />
                                 </div>
@@ -248,7 +249,7 @@ export default function BuroZekaSekmesi() {
                                 <div>
                                     <div style={{ fontSize: "0.72rem", color: "var(--muted)", fontWeight: 700,
                                                   letterSpacing: 1, marginBottom: "0.6rem" }}>
-                                        EN POPULER SKİLLLER
+                                        EN ÇOK KULLANILAN BECERİLER
                                     </div>
                                     <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxWidth: 480 }}>
                                         {ozet.skills.map((s, i) => (
@@ -288,6 +289,7 @@ export default function BuroZekaSekmesi() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                         <button
+                            data-tur="buro_zeka-baslat"
                             onClick={insightBaslat}
                             disabled={insightYuk}
                             style={{
@@ -298,7 +300,11 @@ export default function BuroZekaSekmesi() {
                                 opacity: insightYuk ? 0.65 : 1,
                             }}
                         >
-                            {insightYuk ? "⏳ Analiz yapılıyor..." : "🤖 AI Koç Analizi Başlat"}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                                {insightYuk
+                                    ? <><Ikon name="bekle" size={14} /> Analiz yapılıyor...</>
+                                    : <><Ikon name="ai"    size={14} /> Yapay Zeka Koç Analizi Başlat</>}
+                            </span>
                         </button>
                         {insight && (
                             <div style={{
@@ -320,7 +326,7 @@ export default function BuroZekaSekmesi() {
 
                     {insightYuk && (
                         <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                            R1 büro verilerini analiz ediyor, Sonnet brifing hazırlıyor...
+                            Yapay zeka büro verilerini analiz ediyor, brifing hazırlanıyor...
                         </div>
                     )}
 
@@ -344,8 +350,8 @@ export default function BuroZekaSekmesi() {
                                     <div style={{ background: "var(--surface)", border: "1px solid var(--error-text)",
                                                   borderRadius: 10, padding: "0.9rem 1rem" }}>
                                         <div style={{ fontSize: "0.72rem", color: "var(--error-text)", fontWeight: 700,
-                                                      letterSpacing: 1, marginBottom: 8 }}>
-                                            ⚠ RİSKLER
+                                                      letterSpacing: 1, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                                            <Ikon name="warn" size={12} /> RİSKLER
                                         </div>
                                         {insight.riskler.map((r, i) => (
                                             <div key={i} style={{ fontSize: "0.82rem", lineHeight: 1.5,
@@ -359,8 +365,8 @@ export default function BuroZekaSekmesi() {
                                     <div style={{ background: "var(--surface)", border: "1px solid var(--success)",
                                                   borderRadius: 10, padding: "0.9rem 1rem" }}>
                                         <div style={{ fontSize: "0.72rem", color: "var(--success)", fontWeight: 700,
-                                                      letterSpacing: 1, marginBottom: 8 }}>
-                                            ✦ FIRSATLAR
+                                                      letterSpacing: 1, marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+                                            <Ikon name="ai" size={12} /> FIRSATLAR
                                         </div>
                                         {insight.firsatlar.map((f, i) => (
                                             <div key={i} style={{ fontSize: "0.82rem", lineHeight: 1.5,

@@ -1,41 +1,46 @@
 /**
  * Dashboard.tsx — Labeled sidebar shell (lexchat × emsaldava × Obsidian Aurum).
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { BannerProvider, useModulBanner } from "./BannerContext";
-import { useAuth } from "./AuthContext";
+import { useAuth, API_BASE } from "./AuthContext";
 import { useTheme } from "./ThemeContext";
 import OnboardingModal, { onboardingDone } from "./OnboardingModal";
+// Varsayılan sekme — açılışta beklemeden görünsün diye statik import
 import DilekceSekmesi from "./DilekceSekmesi";
-import IctihatSekmesi from "./IctihatSekmesi";
-import AsistanSekmesi from "./AsistanSekmesi";
-import DavaKasasiSekmesi from "./DavaKasasiSekmesi";
-import SablonSekmesi from "./SablonSekmesi";
-import PolitikaSekmesi from "./PolitikaSekmesi";
-import UslupSekmesi from "./UslupSekmesi";
-import EkonomiSekmesi from "./EkonomiSekmesi";
-import AbonelikSekmesi from "./AbonelikSekmesi";
-import ArabuluculukSekmesi from "./ArabuluculukSekmesi";
-import FinansSekmesi from "./FinansSekmesi";
-import IcraSekmesi from "./IcraSekmesi";
-import RadarSekmesi from "./RadarSekmesi";
-import CeviriSekmesi from "./CeviriSekmesi";
-import VideoKonferansSekmesi from "./VideoKonferansSekmesi";
-import RiskSkoruSekmesi from "./RiskSkoruSekmesi";
-import CeliskiSekmesi from "./CeliskiSekmesi";
-import AdversarialSekmesi from "./AdversarialSekmesi";
-import ArabuluculukKocSekmesi from "./ArabuluculukKocSekmesi";
-import SkillsSekmesi from "./SkillsSekmesi";
-import KazanmaSekmesi from "./KazanmaSekmesi";
-import ComputableLawSekmesi from "./ComputableLawSekmesi";
-import BuroZekaSekmesi from "./BuroZekaSekmesi";
-import MuvekkilPortalSekmesi from "./MuvekkilPortalSekmesi";
-import EtebligatSekmesi from "./EtebligatSekmesi";
-import UyapZekaSekmesi from "./UyapZekaSekmesi";
-import WhatsAppSekmesi from "./WhatsAppSekmesi";
-import DavaDnaSekmesi from "./DavaDnaSekmesi";
+// Diğer sekmeler lazy — her biri kendi chunk'ına ayrılır (code-splitting)
+const IctihatSekmesi        = lazy(() => import("./IctihatSekmesi"));
+const AsistanSekmesi        = lazy(() => import("./AsistanSekmesi"));
+const DavaKasasiSekmesi     = lazy(() => import("./DavaKasasiSekmesi"));
+const SablonSekmesi         = lazy(() => import("./SablonSekmesi"));
+const PolitikaSekmesi       = lazy(() => import("./PolitikaSekmesi"));
+const UslupSekmesi          = lazy(() => import("./UslupSekmesi"));
+const EkonomiSekmesi        = lazy(() => import("./EkonomiSekmesi"));
+const AbonelikSekmesi       = lazy(() => import("./AbonelikSekmesi"));
+const ArabuluculukSekmesi   = lazy(() => import("./ArabuluculukSekmesi"));
+const FinansSekmesi         = lazy(() => import("./FinansSekmesi"));
+const IcraSekmesi           = lazy(() => import("./IcraSekmesi"));
+const RadarSekmesi          = lazy(() => import("./RadarSekmesi"));
+const CeviriSekmesi         = lazy(() => import("./CeviriSekmesi"));
+const VideoKonferansSekmesi = lazy(() => import("./VideoKonferansSekmesi"));
+const RiskSkoruSekmesi      = lazy(() => import("./RiskSkoruSekmesi"));
+const CeliskiSekmesi        = lazy(() => import("./CeliskiSekmesi"));
+const AdversarialSekmesi    = lazy(() => import("./AdversarialSekmesi"));
+const ArabuluculukKocSekmesi = lazy(() => import("./ArabuluculukKocSekmesi"));
+const SkillsSekmesi         = lazy(() => import("./SkillsSekmesi"));
+const KazanmaSekmesi        = lazy(() => import("./KazanmaSekmesi"));
+const ComputableLawSekmesi  = lazy(() => import("./ComputableLawSekmesi"));
+const BuroZekaSekmesi       = lazy(() => import("./BuroZekaSekmesi"));
+const MuvekkilPortalSekmesi = lazy(() => import("./MuvekkilPortalSekmesi"));
+const EtebligatSekmesi      = lazy(() => import("./EtebligatSekmesi"));
+const UyapZekaSekmesi       = lazy(() => import("./UyapZekaSekmesi"));
+const WhatsAppSekmesi       = lazy(() => import("./WhatsAppSekmesi"));
+const DavaDnaSekmesi        = lazy(() => import("./DavaDnaSekmesi"));
+const DavetKodlariSekmesi   = lazy(() => import("./DavetKodlariSekmesi"));
 import TourOverlay from "./TourOverlay";
 import Wordmark from "./components/Wordmark";
+import ErrorBoundary from "./ErrorBoundary";
+import { Ikon } from "./icons";
 
 /* ── Icons ───────────────────────────────────────────────────────────────── */
 const W = 17;
@@ -147,33 +152,34 @@ const ChevronDown = ({ open }: { open: boolean }) => (
 );
 
 const SEKMELER = [
-    { id: "dilekce",  label: "Dilekçe",  Icon: Icons.Dilekce,  aciklama: "Adversarial AI ile 4 fazlı hukuki dossier"    },
+    { id: "dilekce",  label: "Dilekçe",  Icon: Icons.Dilekce,  aciklama: "Karşı argümanlarla sınanmış 4 bölümlü hukuki dosya"    },
     { id: "ictihat",  label: "İçtihat",  Icon: Icons.Ictihat,  aciklama: "Yargıtay · Danıştay · UYAP Emsal"             },
     { id: "kasam",    label: "Kasam",    Icon: Icons.Kasam,    aciklama: "Dava dosyaları ve belge yönetimi"              },
-    { id: "asistan",  label: "Asistan",  Icon: Icons.Asistan,  aciklama: "Mevzuat bazlı RAG sohbet"                      },
+    { id: "asistan",  label: "Asistan",  Icon: Icons.Asistan,  aciklama: "Mevzuat bazlı sohbet asistanı"                      },
     { id: "ekonomi",  label: "Ekonomi",  Icon: Icons.Ekonomi,  aciklama: "Yasal faiz, harç hesaplama, zamanaşımı"        },
-    { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretin"           },
+    { id: "sablon",   label: "Şablon",   Icon: Icons.Sablon,   aciklama: "Parametrik belge ve sözleşme üretimi"           },
     { id: "kontrol",  label: "Kontrol",  Icon: Icons.Kontrol,  aciklama: "HMK prosedürel ve stratejik denetim"           },
     { id: "arabuluculuk", label: "Arabuluculuk", Icon: Icons.Arabuluculuk, aciklama: "Zorunlu arabuluculuk başvurusu ve müzakere stratejisi" },
-    { id: "icra",     label: "İcra Takip", Icon: Icons.Icra,  aciklama: "İİK md.58 uyumlu icra takip talebi ve haciz talepnamesi" },
-    { id: "radar",    label: "Mevzuat Radar", Icon: Icons.Radar,   aciklama: "Kanun değişikliklerini takip et, etki analizi al" },
-    { id: "ceviri",   label: "Çeviri",       Icon: Icons.Ceviri, aciklama: "Hukuki belgeleri 12 dilde çevir, Word olarak indir" },
-    { id: "video",    label: "Video Görüşme", Icon: Icons.Video,  aciklama: "Müvekkille güvenli video konferans — link paylaş, katıl" },
-    { id: "risk",     label: "Risk Analizi", Icon: Icons.Risk,   aciklama: "Sözleşme maddelerini TBK/TTK/TKHK'ya göre tarayın" },
-    { id: "celiski",     label: "Çelişki",    Icon: Icons.Celiski,     aciklama: "Belgeler arası tarih, miktar ve ifade çelişkilerini bul" },
-    { id: "adversarial", label: "Simülatör",  Icon: Icons.Adversarial, aciklama: "Karşı taraf itirazlarını öngör — duruşma öncesi hazırlık" },
-    { id: "arbkoc",      label: "Arabuluculuk Koç", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesapla, müzakere stratejisi al ve simüle et" },
-    { id: "skills",      label: "Skills",           Icon: Icons.Skills, aciklama: "Tekrar kullandığınız iş akışlarını skill olarak kaydedin" },
-    { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığını R1→Sonnet pipeline ile analiz edin" },
-    { id: "computable_law", label: "Computable Law", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına çevir, davaları adım adım değerlendir" },
-    { id: "muvekkil_portal", label: "Müvekkil Portal", Icon: Icons.MuvekkilPortal, aciklama: "Müvekkillere dava portalı davet et, belge paylaş, dava durumu bildir" },
+    { id: "icra",     label: "İcra Takibi", Icon: Icons.Icra,  aciklama: "İİK md.58 uyumlu icra takip talebi ve haciz talepnamesi" },
+    { id: "radar",    label: "Mevzuat Radarı", Icon: Icons.Radar,   aciklama: "Kanun değişikliği takibi ve etki analizi" },
+    { id: "ceviri",   label: "Çeviri",       Icon: Icons.Ceviri, aciklama: "12 dilde hukuki belge çevirisi, Word çıktısı" },
+    { id: "video",    label: "Video Görüşme", Icon: Icons.Video,  aciklama: "Müvekkille güvenli video konferans ve bağlantı paylaşımı" },
+    { id: "risk",     label: "Risk Analizi", Icon: Icons.Risk,   aciklama: "TBK/TTK/TKHK'ya göre sözleşme madde taraması" },
+    { id: "celiski",     label: "Çelişki",    Icon: Icons.Celiski,     aciklama: "Belgeler arası tarih, miktar ve ifade çelişkisi tespiti" },
+    { id: "adversarial", label: "Simülatör",  Icon: Icons.Adversarial, aciklama: "Karşı taraf itirazlarını öngörme, duruşma öncesi hazırlık" },
+    { id: "arbkoc",      label: "Arabuluculuk Koçu", Icon: Icons.ArbKoc, aciklama: "BATNA/ZOPA hesabı, müzakere stratejisi ve simülasyon" },
+    { id: "skills",      label: "Beceriler",        Icon: Icons.Skills, aciklama: "Tekrar kullanılan iş akışları için beceri kütüphanesi" },
+    { id: "kazanma",     label: "Kazanma Analizi",  Icon: Icons.Kazanma, aciklama: "Dava kazanma olasılığının yapay zeka analizi" },
+    { id: "computable_law", label: "Hesaplanabilir Hukuk", Icon: Icons.ComputableLaw, aciklama: "Kanun maddelerini karar ağacına dönüştürme, adım adım dava değerlendirme" },
+    { id: "muvekkil_portal", label: "Müvekkil Portalı", Icon: Icons.MuvekkilPortal, aciklama: "Müvekkil daveti, belge paylaşımı ve dava durumu bildirimi" },
     { id: "etebligat",      label: "E-Tebligat",      Icon: Icons.Etebligat,      aciklama: "PTT e-tebligat yönetimi, HMK/İİK süre takibi ve uyarıları" },
-    { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve AI koç haftalık analiz raporu" },
-    { id: "uyap_zeka", label: "UYAP Zeka",         Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
-    { id: "dava_dna",  label: "Dava DNA",           Icon: Icons.DavaDna,  aciklama: "Belge yükle, AI ile zaman çizelgesi ve delil haritası çıkar" },
-    { id: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  aciklama: "Müvekkil WhatsApp mesajlarına AI önerisiyle yanıt ver" },
+    { id: "buro_zeka",    label: "Büro Zekası",     Icon: Icons.BuroZeka,     aciklama: "Büro performans metrikleri ve yapay zeka koç raporu" },
+    { id: "uyap_zeka", label: "UYAP Zekası",       Icon: Icons.UyapZeka, aciklama: "UYAP'ta gezinirken otomatik duruşma ve karar analizi" },
+    { id: "dava_dna",  label: "Dava DNA'sı",        Icon: Icons.DavaDna,  aciklama: "Belgelerden yapay zeka ile zaman çizelgesi ve delil haritası" },
+    { id: "whatsapp",  label: "WhatsApp",  Icon: Icons.WhatsApp,  aciklama: "Müvekkil WhatsApp mesajlarına yapay zeka önerili yanıt" },
     { id: "finans",   label: "Finans",   Icon: Icons.Finans,   aciklama: "Müvekkil, gelir ve gider takibi"               },
     { id: "abonelik", label: "Plan",     Icon: Icons.Abonelik, aciklama: "Abonelik planı ve kullanım istatistikleriniz"  },
+    { id: "davet_kodlari", label: "Davet Kodları", Icon: Icons.Abonelik, aciklama: "Kapalı beta davet kodları — üret, listele, takip et" },
 ] as const;
 
 type SekmeId = (typeof SEKMELER)[number]["id"];
@@ -209,8 +215,8 @@ function ModulBanner({ label, Icon, aciklama }: {
 type KontrolSekme = "politika" | "uslup";
 
 const KONTROL_ACIKLAMALAR: Record<KontrolSekme, string> = {
-    politika: "Büro içi yasaklı konu ve ifade kuralları — dossier üretimine otomatik uygulanır",
-    uslup:    "Kendi dilekçelerinizden üslup profili çıkarın, AI yazımına kişisel ton kazandırın",
+    politika: "Büro içi yasaklı konu ve ifade kuralları — dosya üretimine otomatik uygulanır",
+    uslup:    "Kendi dilekçelerinizden üslup profili çıkarın, yapay zeka yazımına kişisel ton kazandırın",
 };
 
 function KontrolHub() {
@@ -226,7 +232,7 @@ function KontrolHub() {
         <div>
             <div className="kontrol-tab-bar">
                 <button className={`kontrol-tab${alt === "politika" ? " active" : ""}`} onClick={() => switchAlt("politika")}>Büro Politikaları</button>
-                <button className={`kontrol-tab${alt === "uslup"    ? " active" : ""}`} onClick={() => switchAlt("uslup")}>Üslup Profili</button>
+                <button className={`kontrol-tab${alt === "uslup"    ? " active" : ""}`} data-tur-tetik="kontrol:uslup" onClick={() => switchAlt("uslup")}>Üslup Profili</button>
             </div>
             {alt === "politika" && <PolitikaSekmesi />}
             {alt === "uslup"   && <UslupSekmesi />}
@@ -239,12 +245,14 @@ const TIER_CLASS: Record<string, string> = {
     solo_pro:      "tier-solo_pro",
     buro_standard: "tier-buro_standard",
     buro_pro:      "tier-buro_pro",
+    deneme:        "tier-deneme",
 };
 const TIER_AD: Record<string, string> = {
     stajyer:       "Stajyer",
     solo_pro:      "Solo Pro",
-    buro_standard: "Büro Standard",
+    buro_standard: "Büro Standart",
     buro_pro:      "Büro Pro",
+    deneme:        "14 Gün Deneme",
 };
 
 /* ── Dashboard ───────────────────────────────────────────────────────────── */
@@ -255,13 +263,31 @@ export default function Dashboard() {
 }
 
 function DashboardInner() {
-    const { username, tier, logout } = useAuth();
+    const { username, tier, logout, token } = useAuth();
     const { theme, toggleTheme }     = useTheme();
     const { banner, goster }         = useModulBanner();
     const [aktifSekme, setAktifSekme]   = useState<SekmeId>("dilekce");
     const [showOnboard, setShowOnboard] = useState(!onboardingDone());
     const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(1);
     const [acikGruplar, setAcikGruplar] = useState<Set<string>>(() => new Set(["hazirlik"]));
+    const [isAdmin, setIsAdmin] = useState(false);
+
+    // Admin kontrolü — davet-kodu sekmesi yalnızca admin'e görünür
+    useEffect(() => {
+        let iptal = false;
+        (async () => {
+            try {
+                const r = await fetch(`${API_BASE}/api/kullanici/ben`, { headers: { Authorization: `Bearer ${token}` } });
+                if (r.ok) { const d = await r.json(); if (!iptal) setIsAdmin(d.is_admin === true); }
+            } catch { /* sessiz */ }
+        })();
+        return () => { iptal = true; };
+    }, [token]);
+
+    // Admin ise davet-kodu sekmesini Büro grubuna ekle
+    const gorunurGruplar = isAdmin
+        ? GRUPLAR.map(g => g.id === "buro" ? { ...g, sekmeler: [...g.sekmeler, "davet_kodlari" as SekmeId] } : g)
+        : GRUPLAR;
 
     // Wake Lock — ekranı uyanık tut, sekme geri gelince yenile
     useEffect(() => {
@@ -292,7 +318,7 @@ function DashboardInner() {
 
     function sekmeAc(id: SekmeId) {
         setAktifSekme(id);
-        const grup = GRUPLAR.find(g => g.sekmeler.includes(id));
+        const grup = gorunurGruplar.find(g => g.sekmeler.includes(id));
         if (grup) setAcikGruplar(prev => prev.has(grup.id) ? prev : new Set([...prev, grup.id]));
     }
 
@@ -326,12 +352,12 @@ function DashboardInner() {
                 {/* Wordmark */}
                 <div className="sidebar-logo">
                     <Wordmark className="sidebar-wordmark" />
-                    <span className="sidebar-tagline">Hukuk AI</span>
+                    <span className="sidebar-tagline">Hukuk Yapay Zekası</span>
                 </div>
 
                 {/* Navigation — collapsible groups */}
                 <nav className="sidebar-nav">
-                    {GRUPLAR.map(grup => {
+                    {gorunurGruplar.map(grup => {
                         const acik = acikGruplar.has(grup.id);
                         const hasActive = grup.sekmeler.includes(aktifSekme);
                         return (
@@ -409,8 +435,11 @@ function DashboardInner() {
                 {/* Content */}
                 <div className="app-content" style={{ position: "relative" }}>
                     {!showOnboard && banner && <ModulBanner key={banner.id} label={banner.label} Icon={banner.Icon ?? aktifObj.Icon} aciklama={banner.aciklama} />}
-                    <TourOverlay sekme={aktifSekme} />
+                    {/* Tur, karşılama modalı kapandıktan sonra başlar — ikisi çakışmasın */}
+                    {!showOnboard && <TourOverlay sekme={aktifSekme} />}
                     <div key={aktifSekme} className="app-content-inner modul-gecis">
+                      <ErrorBoundary>
+                       <Suspense fallback={<div className="sekme-yukleniyor" style={{ padding: "2rem", opacity: 0.6 }}>Yükleniyor…</div>}>
                         {aktifSekme === "dilekce"  && <DilekceSekmesi />}
                         {aktifSekme === "sablon"   && <SablonSekmesi />}
                         {aktifSekme === "kontrol"  && <KontrolHub />}
@@ -438,13 +467,16 @@ function DashboardInner() {
                         {aktifSekme === "whatsapp"    && <WhatsAppSekmesi />}
                         {aktifSekme === "finans"   && <FinansSekmesi />}
                         {aktifSekme === "abonelik" && <AbonelikSekmesi />}
+                        {aktifSekme === "davet_kodlari" && isAdmin && <DavetKodlariSekmesi />}
+                       </Suspense>
+                      </ErrorBoundary>
                     </div>
                 </div>
 
                 {/* Footer */}
                 <footer className="app-footer">
-                    <span className="app-footer-disclaimer">
-                        ⚠ Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
+                    <span className="app-footer-disclaimer" style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                        <Ikon name="warn" size={13} /> Bu sistem hukuki tavsiye vermez. Tüm içerikler taslak niteliğindedir.
                     </span>
                     <button className="footer-link-btn" onClick={() => openOnboard(2)}>KVKK Aydınlatma</button>
                     <button className="footer-link-btn" onClick={() => openOnboard(1)}>Hukuki Uyarı</button>

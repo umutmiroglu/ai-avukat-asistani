@@ -367,6 +367,6 @@ def test_mcp_adapter_stop_sahipse_cagirilir():
 # ---------------------------------------------------------------------------
 
 def test_anti_hakim_farkli_model_kullanir():
-    """Anti-Hakim, Baş Hakim'den FARKLI model ailesinde olmalı (heterojen jüri)."""
-    from crews.llms import llm_analiz, llm_denetim
-    assert llm_denetim.model != llm_analiz.model
+    """Anti-Hakim (llm_yazim), Baş Hakim'den (llm_analiz) FARKLI model ailesinde olmalı."""
+    from crews.llms import llm_analiz, llm_yazim
+    assert llm_yazim.model != llm_analiz.model

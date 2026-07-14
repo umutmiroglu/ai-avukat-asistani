@@ -68,7 +68,7 @@ def test_dossier_to_docx_gecerli_bytes_doner():
     paragraflar = [p.text for p in doc.paragraphs if p.text.strip()]
 
     # Ana başlık var mı?
-    assert any("JUS DİGİTALİS" in p for p in paragraflar)
+    assert any("JUSSİ" in p for p in paragraflar)
 
     # 4 bölüm başlığı var mı?
     for n in range(1, 5):
@@ -76,3 +76,77 @@ def test_dossier_to_docx_gecerli_bytes_doner():
 
     # Disclaimer var mı?
     assert any("yapay zeka" in p.lower() for p in paragraflar)
+
+
+# ---------------------------------------------------------------------------
+# BOLUM 0 — Inceleyen Avukat Notu (claude-for-legal reviewer-note kalibi)
+# ---------------------------------------------------------------------------
+
+def test_avukat_notu_kaynak_ve_isaret_sayilari():
+    from crews.dilekce import _avukat_notu_olustur
+    govde = (
+        "TBK md. 112 uyarinca sorumluluk dogar. [Mevzuat DB]\n"
+        "Zamanasimi 10 yildir. [model bilgisi - DOGRULA]\n"
+        "Bu cikarim kesin degildir. [DOGRULA]"
+    )
+    notu = _avukat_notu_olustur(govde, mevzuat_alinti_sayisi=2, emsal_karar_sayisi=3)
+    assert notu.startswith("## BÖLÜM 0 — İNCELEYEN AVUKAT NOTU")
+    assert "Mevzuat DB ✓ (2" in notu
+    assert "Bedesten ✓ (3" in notu
+    assert "[Mevzuat DB]" in notu
+    assert "1 adet [DOGRULA]" in notu
+
+
+def test_avukat_notu_kaynak_yokken_uyari():
+    from crews.dilekce import _avukat_notu_olustur
+    notu = _avukat_notu_olustur("duz metin", 0, 0)
+    assert "Mevzuat DB ✗" in notu
+    assert "Bedesten ✗" in notu
+    assert "avukat" in notu.lower()
+
+
+def test_bolumler_ayir_avukat_notunu_tanir():
+    from app import _bolumler_ayir
+    dossier = (
+        "## BÖLÜM 0 — İNCELEYEN AVUKAT NOTU\n- Kaynaklar: test\n\n"
+        "## BÖLÜM 1 — ANALİZ RAPORU\nanaliz metni\n\n"
+        "## BÖLÜM 2 — DİLEKÇE TASLAĞI\ndilekce metni\n\n"
+        "## BÖLÜM 3 — DAVA STRATEJİSİ\nstrateji metni\n\n"
+        "## BÖLÜM 4 — EMSAL KARARLAR\nemsal metni"
+    )
+    b = _bolumler_ayir(dossier)
+    assert "Kaynaklar: test" in b["avukat_notu"]
+    assert "analiz metni" in b["analiz"]
+    assert "emsal metni" in b["emsal"]
+
+
+# ---------------------------------------------------------------------------
+# BOLUM 5 — Sonraki Adimlar (karar agaci) + arac guvenlik kurali
+# ---------------------------------------------------------------------------
+
+def test_sonraki_adimlar_dava_sarti_ve_risk():
+    from crews.dilekce import _sonraki_adimlar_olustur
+    nihai = "KILITLENMIS NIHAI HUKUM: ...\nRİSK TİERİ: GREEN (%75 kazanma ihtimali)"
+    s = _sonraki_adimlar_olustur("is_hukuku", nihai)
+    assert s.startswith("## BÖLÜM 5 — SONRAKİ ADIMLAR")
+    assert "DAVA ŞARTIDIR" in s          # is_hukuku'nda arabuluculuk zorunlu
+    assert "GREEN" in s and "%75" in s   # risk tieri nihai karardan cekildi
+    assert "avukat" in s.lower()
+
+
+def test_sonraki_adimlar_sart_olmayan_dal_ve_tier_yok():
+    from crews.dilekce import _sonraki_adimlar_olustur
+    s = _sonraki_adimlar_olustur("aile_hukuku", "risk tieri icermeyen karar")
+    assert "DAVA ŞARTIDIR" not in s
+    assert "tespit edilemedi" in s
+
+
+def test_arac_guvenlik_kurali_tum_crewlarda():
+    """Injection savunmasi 3 crew'un da ajan tanimlarinda gecmeli."""
+    from pathlib import Path
+    from crews.common import ARAC_GUVENLIK_KURALI
+    assert "VERIDIR" in ARAC_GUVENLIK_KURALI
+    kok = Path(__file__).parent.parent / "crews"
+    for dosya in ("yargilama.py", "nihai.py", "dilekce.py"):
+        icerik = (kok / dosya).read_text(encoding="utf-8")
+        assert "ARAC_GUVENLIK_KURALI" in icerik, f"{dosya} guvenlik kuralini kullanmiyor"

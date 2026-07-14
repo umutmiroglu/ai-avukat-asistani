@@ -129,7 +129,8 @@ async def risk_skoru_analiz(
         try:
             sozlesme_metni = _metin_cikart(dosya_adi, icerik)
         except Exception as e:
-            raise HTTPException(status_code=422, detail=f"Dosya okunamadı: {e}")
+            logger.warning("Dosya okunamadı: %s", e)
+            raise HTTPException(status_code=422, detail="Dosya okunamadı. PDF veya DOCX formatında geçerli bir dosya yükleyin.")
     elif metin.strip():
         sozlesme_metni = metin.strip()
     else:
@@ -274,6 +275,7 @@ async def risk_skoru_duzelt(girdi: DuzeltGirdi, request: Request):
             temperature=0.3,
         )
     except Exception as e:
-        raise HTTPException(status_code=503, detail=f"Model hatası: {e}")
+        logger.exception("Düzeltme üretimi başarısız: %s", e)
+        raise HTTPException(status_code=503, detail="Yapay zeka servisi geçici olarak kullanılamıyor. Lütfen tekrar deneyin.")
 
     return {"duzeltilmis_madde": duzeltilmis}

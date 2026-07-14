@@ -78,9 +78,9 @@ describe("ArabuluculukSekmesi", () => {
         ).toBeInTheDocument();
     });
 
-    it("Arabuluculuk Dossieri Oluştur butonu başlangıçta etkin", () => {
+    it("Arabuluculuk Belgelerini Oluştur butonu başlangıçta etkin", () => {
         renderArabuluculuk();
-        const btn = screen.getByRole("button", { name: /Arabuluculuk Dossieri Oluştur/i });
+        const btn = screen.getByRole("button", { name: /Arabuluculuk Belgelerini Oluştur/i });
         expect(btn).toBeInTheDocument();
         expect(btn).not.toBeDisabled();
     });

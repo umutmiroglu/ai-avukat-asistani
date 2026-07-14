@@ -11,6 +11,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ---------------------------------------------------------------------------
 // Tipler
@@ -30,10 +31,10 @@ interface Skill {
 
 type Gorunum = "liste" | "form" | "calistir";
 
-const TIP_ETIKETI: Record<string, string> = {
-    prompt:   "⚡ AI Prompt",
-    template: "📄 Şablon",
-    kural:    "📋 Kural",
+const TIP_ETIKETI: Record<string, React.ReactNode> = {
+    prompt:   <><Ikon name="ai" size={13} /> Yapay Zeka Komutu</>,
+    template: <><Ikon name="belge" size={13} /> Şablon</>,
+    kural:    <><Ikon name="liste" size={13} /> Kural</>,
 };
 
 const TIP_RENGI: Record<string, string> = {
@@ -125,7 +126,7 @@ export default function SkillsSekmesi() {
     }
 
     function yeniForm() {
-        setSecili(null); formTemizle(); setHata(null); setGorunum("form"); goster("Yeni Skill", "Prompt, şablon veya kural tipinde yeni bir iş akışı skill'i tanımla");
+        setSecili(null); formTemizle(); setHata(null); setGorunum("form"); goster("Yeni Beceri", "Prompt, şablon veya kural tipinde yeni bir iş akışı becerisi tanımla");
     }
 
     function duzenlemeAc(s: Skill) {
@@ -189,7 +190,7 @@ export default function SkillsSekmesi() {
         skillJobSifirla();
         setAnlikSonuc(null);
         setGorunum("calistir");
-        goster("Skill Çalıştır", `"${s.ad}" skill'ini parametrelerle çalıştır ve sonucu gör`);
+        goster("Beceri Çalıştır", `"${s.ad}" becerisini parametrelerle çalıştır ve sonucu gör`);
     }
 
     async function calistir() {
@@ -235,15 +236,16 @@ export default function SkillsSekmesi() {
             {/* Başlık */}
             <div style={{ marginBottom: "20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
-                    <h2 style={{ color: "var(--gold)", fontSize: "1.25rem", fontWeight: 600, margin: 0 }}>
-                        ⚡ Skills — Beceri Kütüphanesi
+                    <h2 data-tur="skills-baslik" style={{ color: "var(--gold)", fontSize: "1.25rem", fontWeight: 600, margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                        <Ikon name="ai" size={16} /> Beceri Kütüphanesi
                     </h2>
                     <p style={{ color: "var(--silver-dim)", fontSize: "0.85rem", marginTop: 4 }}>
-                        Tekrar kullandığınız iş akışlarını skill olarak kaydedin ve tek tıkla çalıştırın.
+                        Tekrar kullandığınız iş akışlarını beceri olarak kaydedin ve tek tıkla çalıştırın.
                     </p>
                 </div>
                 {gorunum === "liste" && (
                     <button
+                        data-tur="skills-yeni"
                         onClick={yeniForm}
                         style={{
                             background: "var(--gold-dim)", color: "var(--bg)",
@@ -251,7 +253,7 @@ export default function SkillsSekmesi() {
                             cursor: "pointer", fontWeight: 600, fontSize: "0.85rem",
                         }}
                     >
-                        + Yeni Skill
+                        + Yeni Beceri
                     </button>
                 )}
                 {gorunum !== "liste" && (
@@ -273,7 +275,7 @@ export default function SkillsSekmesi() {
                 <div>
                     {skills.length === 0 ? (
                         <div style={{ color: "var(--silver-dim)", fontSize: "0.9rem", padding: "40px 0", textAlign: "center" }}>
-                            Henüz skill yok. "Yeni Skill" ile başlayın.
+                            Henüz beceri yok. "Yeni Beceri" ile başlayın.
                         </div>
                     ) : (
                         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -300,8 +302,8 @@ export default function SkillsSekmesi() {
                                         )}
                                         <div style={{ marginTop: 6, display: "flex", gap: 16 }}>
                                             {s.parametreler.length > 0 && (
-                                                <span style={{ color: "var(--silver-dim)", fontSize: "0.78rem" }}>
-                                                    📌 {s.parametreler.join(", ")}
+                                                <span style={{ color: "var(--silver-dim)", fontSize: "0.78rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                                    <Ikon name="hedef" size={13} /> {s.parametreler.join(", ")}
                                                 </span>
                                             )}
                                             <span style={{ color: "var(--silver-dim)", fontSize: "0.78rem" }}>
@@ -329,7 +331,7 @@ export default function SkillsSekmesi() {
                                                 cursor: "pointer", fontSize: "0.82rem",
                                             }}
                                         >
-                                            ✏️
+                                            <Ikon name="kalem" size={14} />
                                         </button>
                                         <button
                                             onClick={() => sil(s)}
@@ -340,7 +342,7 @@ export default function SkillsSekmesi() {
                                                 cursor: "pointer", fontSize: "0.82rem",
                                             }}
                                         >
-                                            🗑
+                                            <Ikon name="cop" size={14} />
                                         </button>
                                     </div>
                                 </div>
@@ -354,11 +356,11 @@ export default function SkillsSekmesi() {
             {gorunum === "form" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     <h3 style={{ color: "var(--gold)", margin: 0, fontSize: "1rem" }}>
-                        {secili ? "Skill Düzenle" : "Yeni Skill Oluştur"}
+                        {secili ? "Beceriyi Düzenle" : "Yeni Beceri Oluştur"}
                     </h3>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <label style={{ color: "var(--silver)", fontSize: "0.85rem" }}>Skill Adı *</label>
+                        <label style={{ color: "var(--silver)", fontSize: "0.85rem" }}>Beceri Adı *</label>
                         <input
                             value={formAd}
                             onChange={(e) => setFormAd(e.target.value)}
@@ -384,9 +386,9 @@ export default function SkillsSekmesi() {
                             onChange={(e) => setFormTip(e.target.value as "prompt" | "template" | "kural")}
                             style={inputStil}
                         >
-                            <option value="prompt">⚡ AI Prompt — R1→Sonnet pipeline</option>
-                            <option value="template">📄 Şablon — Parametre ikamesi, AI yok</option>
-                            <option value="kural">📋 Kural — Sabit metin, AI yok</option>
+                            <option value="prompt">Yapay Zeka Komutu — yapay zeka analizi</option>
+                            <option value="template">Şablon — Parametre ikamesi, yapay zeka yok</option>
+                            <option value="kural">Kural — Sabit metin, yapay zeka yok</option>
                         </select>
                     </div>
 
@@ -505,7 +507,9 @@ export default function SkillsSekmesi() {
                         }}
                     >
                         {calistirDurum === "yukleniyor"
-                            ? secili.tip === "prompt" ? "⏳ AI analiz yapıyor..." : "⏳ İşleniyor..."
+                            ? secili.tip === "prompt"
+                                ? <><Ikon name="bekle" size={14} /> Yapay zeka analiz yapıyor...</>
+                                : <><Ikon name="bekle" size={14} /> İşleniyor...</>
                             : "▶ Çalıştır"}
                     </button>
 
@@ -519,8 +523,8 @@ export default function SkillsSekmesi() {
                             }}
                         >
                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                                <span style={{ color: "var(--gold)", fontSize: "0.85rem", fontWeight: 600 }}>
-                                    {calistirDurum === "hata" ? "❌ Hata" : "✅ Sonuç"}
+                                <span style={{ color: "var(--gold)", fontSize: "0.85rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                                    {calistirDurum === "hata" ? <><Ikon name="x" size={14} /> Hata</> : <><Ikon name="check" size={14} /> Sonuç</>}
                                 </span>
                                 {calistirDurum === "tamamlandi" && (
                                     <button
@@ -528,9 +532,10 @@ export default function SkillsSekmesi() {
                                         style={{
                                             background: "transparent", color: "var(--silver-dim)",
                                             border: "none", cursor: "pointer", fontSize: "0.78rem",
+                                            display: "inline-flex", alignItems: "center", gap: 4,
                                         }}
                                     >
-                                        📋 Kopyala
+                                        <Ikon name="kopyala" size={13} /> Kopyala
                                     </button>
                                 )}
                             </div>

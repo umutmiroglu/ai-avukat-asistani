@@ -152,6 +152,14 @@ FastAPI + **ARQ + Redis** async job queue.
 - Kullanıcı endpoint'leri: `GET /api/kullanici/ben` (kullanım istatistikleri), `GET /api/kullanici/gecmis`
 - Tier limitleri: stajyer=5, solo_pro=150, buro_standard=300, buro_pro=9999 dava/ay (429 HTTP)
 - Paddle webhook: `POST /api/paddle/webhook` — HMAC-SHA256 imza doğrulama, subscription event → tier güncelle
+- **Self-servis kayıt (kayit.py):** `POST /api/auth/kayit` → Redis'te 15 dk TTL'li
+  6 haneli kod + bcrypt şifre hash'i → `POST /api/auth/dogrula` → `deneme` tier'lı
+  hesap (`deneme_bitis = +14 gün`) + otomatik JWT. Şifre sıfırlama: `sifre-sifirla-istek`
+  / `sifre-sifirla` çifti (hesap varlığı sızdırılmaz; her uç IP başına saatlik sınırlı).
+  Deneme süresi bitince `verify_token_tier` istekleri stajyer olarak işler (tembel),
+  login kalıcı düşürür.
+- **Web uygulaması:** `/app{path}` route'u `web_dist/` içinden SPA fallback ile servis
+  eder; Vite `base:"/app/"` (yalnız web build), router web'de `BrowserRouter basename="/app"`.
 
 ### KVKK Anonimleştirme — kvkk.py
 
@@ -202,7 +210,7 @@ Tauri v2 + React 19 + Tailwind v4. Tüm frontend kodu `desktop/src/` altında:
 
 **Yeni yardımcı bileşenler (2026-05-19):**
 - `ThemeContext.tsx` — `useTheme()` hook; `data-theme` attribute toggle; `localStorage` ile kalıcı; `ThemeProvider` sarmalayıcı
-- `TourOverlay.tsx` + `tour-config.ts` — sekme bazlı adım adım onboarding turu; `TOUR_STEPS[sekmeId][]` config; step index state + overlay spotlight
+- `TourOverlay.tsx` + `tour-config.ts` — sekme bazlı adım adım onboarding turu; `TUR_ADIMLARI[sekmeId][]` config; step index state + overlay spotlight. Alt-sekme turları: buton `data-tur-tetik="sekme:alt"` taşır, tıklanınca o anahtarın turu bir kez gösterilir (localStorage `jussi_tur_<anahtar>`)
 
 ## CSS Design System — index.css (Midnight Counsel)
 

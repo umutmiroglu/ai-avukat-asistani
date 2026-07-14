@@ -85,6 +85,7 @@ from moduller.dava_kasasi import dava_kasasi_db as _dkdb
 from moduller.dilekce_kontrolu import politika_db as _pdb
 from moduller.dilekce_kontrolu import uslup_db as _udb
 import db as _db
+from kayit import router as kayit_router
 from moduller.finans import finans_db as _fdb
 from moduller.mevzuat_zeka import radar_db as _radar_db
 from moduller.buro_profil import buro_profil as _bpdb
@@ -290,11 +291,14 @@ def _alanlari_birlestir(
 
 def _bolumler_ayir(dossier: str) -> dict:
     """
-    Dossier stringini 4 bölüme ayırır.
+    Dossier stringini bölümlere ayırır (BÖLÜM 0 avukat notu + 4 içerik bölümü).
     Bölüm başlıkları: '## BÖLÜM N — ' ile başlar.
     """
-    bolumler = {"analiz": "", "dilekce": "", "strateji": "", "emsal": ""}
+    bolumler = {"analiz": "", "dilekce": "", "strateji": "", "emsal": "",
+                "avukat_notu": "", "sonraki_adimlar": ""}
     eslesme = {
+        "AVUKAT NOTU": "avukat_notu",        # BÖLÜM 0 — Python üretir
+        "SONRAKİ": "sonraki_adimlar",        # BÖLÜM 5 — Python üretir
         "ANALİZ": "analiz",
         "DİLEKÇE": "dilekce",
         "STRATEJİ": "strateji",
@@ -354,6 +358,7 @@ app.include_router(dava_dna_router)
 app.include_router(muvekkil_portal_router)
 app.include_router(etebligat_router)
 app.include_router(whatsapp_router)
+app.include_router(kayit_router)
 
 
 async def _job_oku(r, job_id: str) -> Optional[dict]:
@@ -392,7 +397,7 @@ def _job_oku_sync(r, job_id: str) -> Optional[dict]:
 def _sahiplik_dogrula(job_kullanici: Optional[str], mevcut: str, job_id: str) -> None:
     """Job sahibini doğrular; eşleşmezse 404 fırlatır (varlığı sızdırmamak için 403 değil)."""
     if job_kullanici is None or job_kullanici != mevcut:
-        raise HTTPException(status_code=404, detail="Dava bulunamadi.")
+        raise HTTPException(status_code=404, detail="Dava bulunamadı.")
 
 
 _LOGIN_LIMIT = LOGIN_LIMIT
@@ -415,7 +420,19 @@ async def login(girdi: LoginGirdi, request: Request):
     tier = check_login(girdi.username, girdi.password)
     if tier is None:
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
-    return {"token": create_token(girdi.username, tier), "username": girdi.username, "tier": tier}
+    deneme_bitis = None
+    if tier == "deneme":
+        # Süresi geçmiş deneme: DB'de kalıcı olarak stajyer'e düşür
+        try:
+            user = _db.get_user(girdi.username)
+            deneme_bitis = (user or {}).get("deneme_bitis")
+            if deneme_bitis and datetime.fromisoformat(deneme_bitis) < datetime.now(timezone.utc):
+                _db.update_user_tier(girdi.username, "stajyer")
+                tier, deneme_bitis = "stajyer", None
+        except Exception:
+            logger.warning("Deneme süresi kontrolü başarısız — mevcut tier ile devam", exc_info=True)
+    return {"token": create_token(girdi.username, tier, deneme_bitis),
+            "username": girdi.username, "tier": tier}
 
 
 @app.post("/api/auth/logout")
@@ -450,7 +467,7 @@ async def yeni_dava(girdi: DavaGirdi, request: Request, kullanici: str = Depends
     dava_metni = _kvkk.anonimize(dava_metni)
 
     # Tier limit kontrolü
-    LIMITLER = {"stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999}
+    LIMITLER = {"stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999, "deneme": 25}
     try:
         user = _db.get_user(kullanici)
         if user:
@@ -501,7 +518,7 @@ def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
-        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadı veya henüz tamamlanmadı."})
     _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     from fpdf import FPDF
@@ -536,7 +553,7 @@ def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_aut
 
     pdf.add_page()
     _set_font(bold=True, size=16)
-    pdf.cell(0, 10, "JUSSI - HUKUKI DOSSIER", ln=True, align="C")
+    pdf.cell(0, 10, "JUSSİ — HUKUKİ DOSYA", ln=True, align="C")
     _set_font(size=9)
     pdf.cell(0, 6, f"Tarih: {(job.get('bitis') or '')[:10]}", ln=True, align="C")
     pdf.ln(6)
@@ -575,7 +592,7 @@ def dava_pdf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=dossier-{job_id[:8]}.pdf"},
+        headers={"Content-Disposition": f"attachment; filename=hukuki-dosya-{job_id[:8]}.pdf"},
     )
 
 
@@ -585,7 +602,7 @@ def dava_docx(job_id: str, request: Request, kullanici: str = Depends(require_au
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
-        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadı veya henüz tamamlanmadı."})
     _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     from crews.dilekce import dossier_to_docx
@@ -593,7 +610,7 @@ def dava_docx(job_id: str, request: Request, kullanici: str = Depends(require_au
     return StreamingResponse(
         io.BytesIO(docx_bytes),
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f"attachment; filename=hukuki_dossier_{job_id[:8]}.docx"},
+        headers={"Content-Disposition": f"attachment; filename=hukuki_dosya_{job_id[:8]}.docx"},
     )
 
 
@@ -629,7 +646,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     r = request.app.state.redis_sync
     job = _job_oku_sync(r, job_id)
     if job is None or job.get("durum") != "tamamlandi":
-        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadi veya henuz tamamlanmadi."})
+        return JSONResponse(status_code=404, content={"hata": "Dava bulunamadı veya henüz tamamlanmadı."})
     _sahiplik_dogrula(job.get("kullanici"), kullanici, job_id)
 
     sonuc = job.get("sonuc") or ""
@@ -640,7 +657,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     root.set("olusturma_tarihi", __import__("datetime").datetime.now().strftime("%Y-%m-%dT%H:%M:%S"))
 
     meta = _ET.SubElement(root, "Meta")
-    _ET.SubElement(meta, "Baslik").text = "Hukuki Dossier"
+    _ET.SubElement(meta, "Baslik").text = "Hukuki Dosya"
     _ET.SubElement(meta, "Kaynak").text = "Jussi AI Hukuk Konseyi"
     _ET.SubElement(meta, "JobId").text = job_id
 
@@ -661,7 +678,7 @@ def dava_udf(job_id: str, request: Request, kullanici: str = Depends(require_aut
     return StreamingResponse(
         io.BytesIO(xml_bytes),
         media_type="application/xml",
-        headers={"Content-Disposition": f"attachment; filename=dossier_{job_id[:8]}.udf"},
+        headers={"Content-Disposition": f"attachment; filename=hukuki_dosya_{job_id[:8]}.udf"},
     )
 
 
@@ -694,27 +711,57 @@ async def dava_etkinlikleri(job_id: str, request: Request, token: Optional[str] 
 
     async def generator():
         gonderilen = 0
+        gonderilen_konsey = 0
         while True:
             if await request.is_disconnected():
                 return
 
-            # Yeni adımları Redis list'ten al
             adimlar = await r.lrange(f"job:{job_id}:adimlar", gonderilen, -1)
             for adim in adimlar:
                 yield {"event": "adim", "data": adim}
                 gonderilen += 1
+
+            konsey = await r.lrange(f"job:{job_id}:konsey", gonderilen_konsey, -1)
+            for k in konsey:
+                yield {"event": "konsey", "data": k}
+                gonderilen_konsey += 1
 
             durum = await r.hget(f"job:{job_id}", "durum")
             if durum is None:
                 yield {"event": "hata", "data": "Dava bulunamadı"}
                 return
             if durum != "isleniyor":
+                konsey = await r.lrange(f"job:{job_id}:konsey", gonderilen_konsey, -1)
+                for k in konsey:
+                    yield {"event": "konsey", "data": k}
+                    gonderilen_konsey += 1
                 yield {"event": "bitti", "data": durum}
                 return
 
             await asyncio.sleep(1)
 
     return EventSourceResponse(generator())
+
+
+@app.get("/api/dava/{job_id}/konsey")
+async def dava_konsey(job_id: str, request: Request, kullanici: str = Depends(require_auth)):
+    """Kaydedilmiş konsey tartışması mesajlarını dizi olarak döner."""
+    r = request.app.state.redis
+    job_kullanici = await r.hget(f"job:{job_id}", "kullanici")
+    if job_kullanici is None:
+        raise HTTPException(status_code=404, detail="Dava bulunamadı.")
+    _sahiplik_dogrula(
+        job_kullanici if isinstance(job_kullanici, str) else job_kullanici.decode(),
+        kullanici, job_id,
+    )
+    ham = await r.lrange(f"job:{job_id}:konsey", 0, -1)
+    mesajlar = []
+    for x in ham:
+        try:
+            mesajlar.append(json.loads(x))
+        except Exception:
+            continue
+    return mesajlar
 
 
 @app.get("/api/dava/{job_id}")
@@ -783,15 +830,34 @@ async def admin_token_iptal(username: str, request: Request, mevcut: str = Depen
     return {"mesaj": f"{username} kullanıcısının token'ları iptal edildi."}
 
 
+class DavetKoduGirdi(BaseModel):
+    adet: int = 1
+
+
+@app.post("/api/admin/davet-kodu", status_code=201)
+def admin_davet_kodu_uret(girdi: DavetKoduGirdi, mevcut: str = Depends(require_auth)):
+    """Tek kullanımlık davet kodu üretir. Yalnızca admin."""
+    _admin_gerektir(mevcut)
+    kodlar = _db.davet_kodu_uret(girdi.adet, mevcut)
+    return {"kodlar": kodlar}
+
+
+@app.get("/api/admin/davet-kodlari")
+def admin_davet_kodlari(mevcut: str = Depends(require_auth)):
+    """Tüm davet kodlarını durumuyla listeler. Yalnızca admin."""
+    _admin_gerektir(mevcut)
+    return _db.davet_kodlari_listele()
+
+
 @app.get("/api/kullanici/ben")
 def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
     """Giriş yapmış kullanıcının bilgilerini ve kullanım istatistiklerini döner."""
     user = _db.get_user(kullanici)
     if user is None:
-        return {"username": kullanici, "email": "", "tier": "stajyer", "aylik_kullanim": 0, "aylik_limit": 5, "olusturma_tarihi": ""}
+        return {"username": kullanici, "email": "", "tier": "stajyer", "aylik_kullanim": 0, "aylik_limit": 5, "olusturma_tarihi": "", "is_admin": False}
     kullanim = _db.aylik_kullanim(kullanici)
     LIMITLER = {
-        "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999
+        "stajyer": 5, "solo_pro": 150, "buro_standard": 300, "buro_pro": 9999, "deneme": 25
     }
     limit = LIMITLER.get(user["tier"], 5)
     return {
@@ -801,6 +867,7 @@ def kullanici_bilgisi(kullanici: str = Depends(require_auth)):
         "aylik_kullanim": kullanim,
         "aylik_limit": limit,
         "olusturma_tarihi": user.get("created_at", ""),
+        "is_admin": user.get("is_admin", False),
     }
 
 
@@ -2442,6 +2509,25 @@ def modular_hmk_kontrol(girdi: ModularMetinGirdi, _: str = Depends(require_auth)
     return {"unsurlar": unsurlar, "ozet": ozet}
 
 
+@app.post("/api/modular/atif-kontrol")
+def modular_atif_kontrol(girdi: ModularMetinGirdi, _: str = Depends(require_auth)):
+    """Katman 3: atıf kapsam denetimi — tüm atıfları çıkar, kaynağa karşı denetle.
+
+    'Misgrounded citation' avı: atıf var, kaynak var ama kaynak önermeyi
+    desteklemiyor. Çıktı her zaman kapsam raporu içerir (N atıftan M denetlendi).
+    """
+    from moduller.dilekce_kontrolu.katman3_atif import atif_denetimi
+
+    if not girdi.metin.strip():
+        raise HTTPException(400, "Metin boş olamaz.")
+
+    try:
+        return atif_denetimi(girdi.metin)
+    except Exception:
+        logger.exception("Atıf denetimi başarısız")
+        raise HTTPException(502, "Yapay zeka servisi geçici olarak kullanılamıyor.")
+
+
 # ── C25: Kurumsal Politika ve Şablon Denetimi ──────────────────────────────────
 
 class PolitikaGirdi(BaseModel):
@@ -3292,7 +3378,7 @@ def muvekkil_rapor_goruntule(link_id: str):
 <div class="shell">
   <header>
     <div class="wordmark">JUSSI</div>
-    <div class="tagline">Hukuk AI · Dava Ekonomisi Raporu · {tarih_str}</div>
+    <div class="tagline">Yapay Zeka Hukuk Asistanı · Dava Ekonomisi Raporu · {tarih_str}</div>
   </header>
 
   <div class="card">
@@ -3767,7 +3853,7 @@ async def arabuluculuk_durum(
     r = request.app.state.redis
     veri = await r.hgetall(f"arb:{job_id}")
     if not veri:
-        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+        raise HTTPException(status_code=404, detail="İş bulunamadı.")
     normalized = {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
                   for k, v in veri.items()}
     _sahiplik_dogrula(normalized.get("kullanici"), kullanici, job_id)
@@ -3818,7 +3904,7 @@ async def icra_durum(
     r = request.app.state.redis
     veri = await r.hgetall(f"icra:{job_id}")
     if not veri:
-        raise HTTPException(status_code=404, detail="Job bulunamadı.")
+        raise HTTPException(status_code=404, detail="İş bulunamadı.")
     normalized = {k.decode() if isinstance(k, bytes) else k: v.decode() if isinstance(v, bytes) else v
                   for k, v in veri.items()}
     _sahiplik_dogrula(normalized.get("kullanici"), kullanici, job_id)
@@ -3855,6 +3941,44 @@ async def radar_takip_sil(madde: str, kullanici: str = Depends(require_auth)):
 @app.get("/api/radar/gecmis")
 async def radar_gecmis(kullanici: str = Depends(require_auth)):
     return _radar_db.degisiklik_gecmisi(limit=50)
+
+
+# ── Web uygulaması (self-servis beta) — /app altında SPA servis ─────────────
+
+WEB_DIST_DIR = os.getenv(
+    "WEB_DIST_DIR",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "web_dist"),
+)
+
+
+def _web_dosya_coz(tam_yol: str) -> Optional[str]:
+    """/app isteğini web_dist içindeki dosyaya çözer; bilinmeyen yol → index.html.
+
+    Kök dizin dışına çıkma (path traversal) denemeleri fallback'e düşer.
+    Dist dizini yoksa None döner (web build bu sunucuda yok).
+    """
+    # realpath: symlink hedeflerini de çözer — web_dist içine gizlenmiş bir
+    # sembolik bağ kök dışına işaret ediyorsa traversal kontrolüne takılır.
+    kok = os.path.realpath(WEB_DIST_DIR)
+    if not os.path.isdir(kok):
+        return None
+    aday = os.path.realpath(os.path.join(kok, tam_yol.lstrip("/")))
+    if aday != kok and not aday.startswith(kok + os.sep):
+        return os.path.join(kok, "index.html")
+    if os.path.isfile(aday):
+        return aday
+    return os.path.join(kok, "index.html")
+
+
+@app.get("/app{tam_yol:path}", include_in_schema=False)
+def web_uygulama(tam_yol: str):
+    dosya = _web_dosya_coz(tam_yol)
+    if dosya is None or not os.path.isfile(dosya):
+        raise HTTPException(
+            status_code=404,
+            detail="Web uygulaması bu sunucuda derlenmemiş.",
+        )
+    return FileResponse(dosya)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -4271,7 +4395,7 @@ HTML_FORM = """<!DOCTYPE html>
         <span class="modul-badge">Yakında</span>
         <span class="modul-ikon">&#128269;</span>
         <div class="modul-ad">İçtihat Arama</div>
-        <div class="modul-aciklama">Yargıtay, Danıştay ve UYAP Emsal kararlarında anlık arama — yargi-mcp entegrasyonu.</div>
+        <div class="modul-aciklama">Yargıtay, Danıştay ve UYAP Emsal kararlarında anlık arama — resmî içtihat kaynaklarına doğrudan bağlantı.</div>
       </div>
       <div class="modul-kart">
         <span class="modul-badge">Yakında</span>
@@ -4296,7 +4420,7 @@ HTML_FORM = """<!DOCTYPE html>
 
   </div><!-- /main-content -->
 
-  <footer>Jussi &mdash; Together AI / Llama-3.3-70B &mdash; CrewAI &mdash; ChromaDB &mdash; Yargı MCP</footer>
+  <footer>Jussi &mdash; Otonom Yapay Zeka Hukuk Konseyi</footer>
 
   <script>
     // --- Auth yönetimi ---

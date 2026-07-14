@@ -34,8 +34,9 @@ class LoginGirdi(BaseModel):
     password: str
 
 
-def create_token(username: str, tier: str = "stajyer") -> str:
-    """JWT access token üretir; payload'a tier ve iat ekler."""
+def create_token(username: str, tier: str = "stajyer",
+                 deneme_bitis: Optional[str] = None) -> str:
+    """JWT access token üretir; payload'a tier, iat ve (varsa) deneme_bitis ekler."""
     now = datetime.now(timezone.utc)
     payload = {
         "sub": username,
@@ -43,11 +44,13 @@ def create_token(username: str, tier: str = "stajyer") -> str:
         "iat": int(now.timestamp()),
         "exp": now + timedelta(days=TOKEN_EXPIRE_DAYS),
     }
+    if deneme_bitis:
+        payload["deneme_bitis"] = deneme_bitis
     return jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
 
 
 def verify_token_tier(token: str) -> dict:
-    """Token doğrular, {'sub': username, 'tier': tier} döner."""
+    """Token doğrular, {'sub': username, 'tier': tier, 'deneme_bitis': ...} döner."""
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
         sub = payload.get("sub")
@@ -57,10 +60,25 @@ def verify_token_tier(token: str) -> dict:
                 detail="Geçersiz token.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        tier = payload.get("tier", "stajyer")
+        deneme_bitis = payload.get("deneme_bitis")
+        # Tembel düşürme: deneme süresi geçmişse istek stajyer olarak işlenir.
+        # Kalıcı DB düşürmesi login sırasında yapılır (app.py).
+        if tier == "deneme":
+            if not deneme_bitis:
+                # Bitiş tarihi taşımayan deneme token'ına güvenilmez
+                tier = "stajyer"
+            else:
+                try:
+                    if datetime.fromisoformat(deneme_bitis) < datetime.now(timezone.utc):
+                        tier = "stajyer"
+                except (ValueError, TypeError):
+                    pass
         return {
             "sub": sub,
-            "tier": payload.get("tier", "stajyer"),
+            "tier": tier,
             "iat": payload.get("iat", 0),
+            "deneme_bitis": deneme_bitis,
         }
     except jwt.ExpiredSignatureError:
         raise HTTPException(
@@ -119,7 +137,7 @@ async def require_auth_info(
     request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
 ) -> dict:
-    """FastAPI dependency — {'sub': username, 'tier': tier} döner."""
+    """FastAPI dependency — {'sub', 'tier', 'iat', 'deneme_bitis'} dict'i döner."""
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

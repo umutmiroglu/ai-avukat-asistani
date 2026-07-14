@@ -6,6 +6,7 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface KronolojOlay {
     tarih: string;
@@ -100,8 +101,8 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
                     <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
                         Olay Kronolojisi
                     </span>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>
-                        📂 {davaAdi}
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                        <Ikon name="klasor" size={13} /> {davaAdi}
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
@@ -113,9 +114,10 @@ export default function ZamanCizelgesi({ davaId, davaAdi, onKapat }: Props) {
                                 padding: "0.25rem 0.65rem", background: "transparent",
                                 border: "1px solid var(--border)", borderRadius: "4px",
                                 color: "var(--muted)", fontSize: "0.72rem", cursor: "pointer",
+                                display: "inline-flex", alignItems: "center", gap: "0.25rem",
                             }}
                         >
-                            📅 .ics ↓
+                            <Ikon name="takvim" size={13} /> .ics ↓
                         </button>
                     )}
                     {!yukleniyor && (

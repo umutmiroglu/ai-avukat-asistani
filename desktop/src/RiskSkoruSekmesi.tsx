@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -249,19 +250,19 @@ export default function RiskSkoruSekmesi() {
                                 </span>
                                 <button
                                     onClick={e => { e.stopPropagation(); setDosya(null); setDosyaAdi(""); if (fileRef.current) fileRef.current.value = ""; }}
-                                    style={{ marginLeft: "0.75rem", background: "none", border: "none", color: "var(--silver)", cursor: "pointer", fontSize: "1.1rem" }}
+                                    style={{ marginLeft: "0.75rem", background: "none", border: "none", color: "var(--silver)", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                                 >
-                                    ✕
+                                    <Ikon name="x" size={15} />
                                 </button>
                             </div>
                         ) : (
                             <>
-                                <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>📄</div>
+                                <div style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "center", color: "var(--silver)" }}><Ikon name="belge" size={32} /></div>
                                 <div style={{ color: "var(--text)", marginBottom: "0.25rem" }}>
-                                    PDF veya DOCX sürükle bırak
+                                    PDF veya DOCX dosyasını sürükleyip bırakın
                                 </div>
                                 <div style={{ color: "var(--silver)", fontSize: "0.8rem" }}>
-                                    veya tıklayarak dosya seç
+                                    veya tıklayarak dosya seçin
                                 </div>
                             </>
                         )}
@@ -279,6 +280,7 @@ export default function RiskSkoruSekmesi() {
                     </div>
 
                     <textarea
+                        data-tur="risk-metin"
                         value={metin}
                         onChange={e => { setMetin(e.target.value); setDosya(null); setDosyaAdi(""); }}
                         placeholder="Sözleşme metnini buraya yapıştırın..."
@@ -306,6 +308,7 @@ export default function RiskSkoruSekmesi() {
                             </button>
                         )}
                         <button
+                            data-tur="risk-analiz"
                             onClick={analizBaslat}
                             disabled={yukleniyor || (!metin.trim() && !dosya)}
                             style={{
@@ -335,7 +338,7 @@ export default function RiskSkoruSekmesi() {
             {yukleniyor && (
                 <div style={{ textAlign: "center", padding: "2rem", color: "var(--silver)" }}>
                     <div>{ilerlemeMetni}</div>
-                    <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>DeepSeek R1 maddeleri inceliyor, Claude Sonnet raporu hazırlıyor...</div>
+                    <div style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}>Yapay zeka sözleşme maddelerini inceliyor, rapor hazırlanıyor...</div>
                 </div>
             )}
 
@@ -542,9 +545,9 @@ export default function RiskSkoruSekmesi() {
                             </strong>
                             <button
                                 onClick={() => { setDuzeltMadde(null); setDuzeltSonuc(""); }}
-                                style={{ background: "none", border: "none", color: "var(--silver)", cursor: "pointer", fontSize: "1.2rem" }}
+                                style={{ background: "none", border: "none", color: "var(--silver)", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                             >
-                                ✕
+                                <Ikon name="x" size={16} />
                             </button>
                         </div>
 

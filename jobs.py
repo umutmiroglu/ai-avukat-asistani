@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 from arq import cron
 from arq.connections import RedisSettings
+from dotenv import load_dotenv
+
+load_dotenv()  # lokal geliştirme: .env'den REDIS_HOST/API anahtarları (VPS'te Docker env sağlar)
 
 REDIS_HOST     = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT     = int(os.getenv("REDIS_PORT", 6379))
@@ -62,8 +65,18 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
     async def adim_ekle(mesaj: str) -> None:
         await r.rpush(f"job:{job_id}:adimlar", mesaj)
 
+    def _konsey_yaz(m):
+        """Executor thread'inden çağrılır — async rpush'u ana loop'a köprüle."""
+        try:
+            asyncio.run_coroutine_threadsafe(
+                r.rpush(f"job:{job_id}:konsey", json.dumps(m, ensure_ascii=False)),
+                loop,
+            )
+        except Exception:
+            logger.warning("konsey mesajı yazılamadı: job_id=%s", job_id, exc_info=True)
+
     try:
-        from router import Router, MAX_RETRY, _event_stack_temizle
+        from router import Router, MAX_RETRY, _event_stack_temizle, GecersizDavaError
         from crews.rotalama_bas import calistir as _rotalama_bas
         from crews.rotalama_alt import calistir as _rotalama_alt
         from crews.yargilama import calistir as _yargilama
@@ -87,6 +100,14 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
             return _rotalama_bas(dava_metni)
 
         bas = await loop.run_in_executor(None, _kos_rotalama_bas)
+
+        # Geçersiz girdi kapısı (router.kickoff'taki ile aynı — process_job akışı ayrı)
+        if bas.dal == "gecersiz":
+            await adim_ekle("Baş Hakim başvuruyu reddetti: metin hukuki uyuşmazlık içermiyor.")
+            raise GecersizDavaError(
+                "Dava dosyası açılamadı: girilen metin anlamlı bir hukuki uyuşmazlık "
+                f"içermiyor. Baş Hakim gerekçesi: {bas.gerekce}"
+            )
 
         await adim_ekle(f"Hukuk dalı belirlendi: {bas.dal}. Alt hakim göreve çağrılıyor...")
         _dal_bas = bas.dal
@@ -112,10 +133,12 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         for deneme in range(MAX_RETRY):
             await adim_ekle(f"Yargılama başladı (deneme {deneme + 1}/{MAX_RETRY})...")
             _dal = bas.dal
+            _deneme = deneme
 
             def _kos_yargilama():
                 _event_stack_temizle()
-                return _yargilama(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=_dal)
+                return _yargilama(dava_metni, ilk_derece_hakim_isim, kanunlar, dal=_dal,
+                                  mesaj_callback=_konsey_yaz, deneme=_deneme)
 
             ilk_karar = await loop.run_in_executor(None, _kos_yargilama)
 
@@ -137,11 +160,11 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
 
         def _kos_nihai():
             _event_stack_temizle()
-            return _nihai(_karar_final)
+            return _nihai(_karar_final, mesaj_callback=_konsey_yaz)
 
         nihai = await loop.run_in_executor(None, _kos_nihai)
 
-        await adim_ekle("Hukuki dossier oluşturuluyor...")
+        await adim_ekle("Hukuki dosya oluşturuluyor...")
         _nihai_val = nihai
         _dal_dilekce = bas.dal
 
@@ -198,6 +221,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         )
         await r.expire(f"job:{job_id}", JOB_TTL_BASARILI)
         await r.expire(f"job:{job_id}:adimlar", JOB_TTL_BASARILI)
+        await r.expire(f"job:{job_id}:konsey", JOB_TTL_BASARILI)
 
     except Exception as e:
         logger.exception("process_job basarisiz: job_id=%s hata=%s", job_id, e)
@@ -213,6 +237,7 @@ async def process_job(ctx, job_id: str, dava_metni: str, kullanici: str = "") ->
         )
         await r.expire(f"job:{job_id}", JOB_TTL_HATA)
         await r.expire(f"job:{job_id}:adimlar", JOB_TTL_HATA)
+        await r.expire(f"job:{job_id}:konsey", JOB_TTL_HATA)
 
 
 async def process_toplu_sorgu(
@@ -289,11 +314,12 @@ async def process_toplu_sorgu(
                         "hata": rapor.get("hata") or "Karar bulunamadı.",
                     })
             except Exception as exc:
+                logger.warning("Toplu sorgu satırı başarısız: esas_no=%s hata=%s", esas_no, exc)
                 sonuclar.append({
                     "esas_no": esas_no,
                     "karar_no": "", "daire": "", "karar_tarihi": "",
                     "ozet": "", "orijinal_link": "",
-                    "hata": f"{type(exc).__name__}: {exc}",
+                    "hata": "Sorgu sırasında beklenmedik bir hata oluştu.",
                 })
 
             await r.hset(f"toplu:{job_id}", "tamamlanan", str(i))
@@ -503,7 +529,8 @@ class WorkerSettings:
         cron(radar_kontrol, hour=8, minute=0),           # her sabah 08:00
         cron(whatsapp_mesaj_temizle, day=1, hour=3, minute=0),  # her ayın 1'i 03:00
     ]
-    redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD)
+    # conn_timeout: WSL2 localhost yönlendirmesi ilk bağlantıda 1s'yi aşabiliyor
+    redis_settings = RedisSettings(host=REDIS_HOST, port=REDIS_PORT, password=REDIS_PASSWORD, conn_timeout=10)
     max_jobs = 2
     job_timeout = 1800  # 30 dakika — R1 timeout (180s) × 2 aşama + Sonnet
     max_tries = 1       # Pipeline uzun — retry yerine doğrudan hata yaz

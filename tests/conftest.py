@@ -146,6 +146,7 @@ _SKIP_MESSAGES = (
     "non-serverless model",               # Together AI dedicated endpoint gerekli
     "dedicated endpoint",                 # Together AI dedicated endpoint
     "Invalid API key",                    # Together AI anahtar rotasyonlanmış/geçersiz
+    "Credit limit exceeded",              # Together AI kredi bitti (APIError olarak gelir)
 )
 
 
@@ -162,6 +163,9 @@ def _auto_skip_llm_errors():
     Bu olmadan testler 3x retry yaparak token tüketip FAIL olur.
     """
     try:
+        # BadRequestError: model erişilemiyor / kredi (Anthropic)
+        # APIError: Together "Credit limit exceeded" bu sınıfla gelir
+        from litellm.exceptions import APIError as _ApiErr
         from litellm.exceptions import BadRequestError as _BadReq
         import litellm as _litellm
 
@@ -171,7 +175,7 @@ def _auto_skip_llm_errors():
         async def _guarded_async(*args, **kwargs):
             try:
                 return await _orig_async(*args, **kwargs)
-            except _BadReq as exc:
+            except (_BadReq, _ApiErr) as exc:
                 if _should_skip(str(exc)):
                     pytest.skip(f"LLM API kullanılamıyor — test atlandı: {exc}")
                 raise
@@ -179,7 +183,7 @@ def _auto_skip_llm_errors():
         def _guarded_sync(*args, **kwargs):
             try:
                 return _orig_sync(*args, **kwargs)
-            except _BadReq as exc:
+            except (_BadReq, _ApiErr) as exc:
                 if _should_skip(str(exc)):
                     pytest.skip(f"LLM API kullanılamıyor — test atlandı: {exc}")
                 raise

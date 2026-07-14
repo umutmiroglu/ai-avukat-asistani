@@ -1,6 +1,7 @@
 // desktop/src/WhatsAppSekmesi.tsx
 import { useState, useRef, useEffect, useCallback } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { Ikon } from "./icons";
 
 type Konusma = {
     id: string;
@@ -259,6 +260,7 @@ export default function WhatsAppSekmesi() {
             >
                 {/* Bağlantı durumu */}
                 <div
+                    data-tur="whatsapp-durum"
                     style={{
                         padding: "14px 16px",
                         borderBottom: "1px solid var(--border)",
@@ -269,7 +271,7 @@ export default function WhatsAppSekmesi() {
                     }}
                 >
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ fontSize: 14 }}>{durum.bagli ? "🟢" : "🔴"}</span>
+                        <span style={{ fontSize: 14 }}>{durum.bagli ? <Ikon name="check" size={14} /> : <Ikon name="x" size={14} />}</span>
                         <span
                             style={{
                                 fontSize: 13,
@@ -298,6 +300,7 @@ export default function WhatsAppSekmesi() {
 
                 {/* Otomatik Mod toggle */}
                 <div
+                    data-tur="whatsapp-otomod"
                     style={{
                         padding: "10px 16px",
                         borderBottom: "1px solid var(--border-subtle)",
@@ -306,7 +309,7 @@ export default function WhatsAppSekmesi() {
                         justifyContent: "space-between",
                     }}
                 >
-                    <span style={{ fontSize: 12, color: "var(--silver)" }}>🤖 Otomatik Mod</span>
+                    <span style={{ fontSize: 12, color: "var(--silver)", display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="ai" size={13} /> Otomatik Mod</span>
                     <button
                         onClick={otomatikModDegistir}
                         disabled={toggleYukleniyor}
@@ -339,7 +342,7 @@ export default function WhatsAppSekmesi() {
                 </div>
 
                 {/* Konuşma listesi */}
-                <div style={{ flex: 1, overflowY: "auto" }}>
+                <div data-tur="whatsapp-listesi" style={{ flex: 1, overflowY: "auto" }}>
                     {konusmalar.length === 0 ? (
                         <div
                             style={{
@@ -496,7 +499,7 @@ export default function WhatsAppSekmesi() {
                     >
                         {!durum.bagli ? (
                             <>
-                                <span style={{ fontSize: 40 }}>🔌</span>
+                                <Ikon name="baglanti" size={40} />
                                 <p
                                     style={{
                                         fontSize: 15,
@@ -523,7 +526,7 @@ export default function WhatsAppSekmesi() {
                             </>
                         ) : (
                             <>
-                                <span style={{ fontSize: 40 }}>💬</span>
+                                <Ikon name="sohbet" size={40} />
                                 <p style={{ fontSize: 14, margin: 0 }}>
                                     Sol panelden bir konuşma seçin
                                 </p>
@@ -589,7 +592,7 @@ export default function WhatsAppSekmesi() {
                                     justifyContent: "space-between",
                                 }}
                             >
-                                <span>⚠️ {hata}</span>
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="warn" size={13} /> {hata}</span>
                                 <button
                                     onClick={() => setHata(null)}
                                     style={{
@@ -601,7 +604,7 @@ export default function WhatsAppSekmesi() {
                                         padding: "0 4px",
                                     }}
                                 >
-                                    ✕
+                                    <Ikon name="x" size={14} />
                                 </button>
                             </div>
                         )}
@@ -695,8 +698,8 @@ export default function WhatsAppSekmesi() {
                                                             gap: 6,
                                                         }}
                                                     >
-                                                        <span>🤖</span>
-                                                        <span>AI Önerisi — Onay Bekliyor</span>
+                                                        <Ikon name="ai" size={13} />
+                                                        <span>Yapay Zeka Önerisi — Onay Bekliyor</span>
                                                     </div>
 
                                                     {duzenleniyor ? (
@@ -769,7 +772,7 @@ export default function WhatsAppSekmesi() {
                                                                 fontWeight: 600,
                                                             }}
                                                         >
-                                                            ✅ Gönder
+                                                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="check" size={13} /> Gönder</span>
                                                         </button>
 
                                                         {/* Düzenle / Kaydet */}
@@ -806,7 +809,7 @@ export default function WhatsAppSekmesi() {
                                                                     cursor: "pointer",
                                                                 }}
                                                             >
-                                                                ✏️ Düzenle
+                                                                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="kalem" size={13} /> Düzenle</span>
                                                             </button>
                                                         )}
 
@@ -823,7 +826,7 @@ export default function WhatsAppSekmesi() {
                                                                 cursor: "pointer",
                                                             }}
                                                         >
-                                                            ❌ İptal
+                                                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Ikon name="x" size={13} /> İptal</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -877,9 +880,12 @@ export default function WhatsAppSekmesi() {
                                                             marginBottom: 4,
                                                             opacity: 0.7,
                                                             fontWeight: 600,
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            gap: 4,
                                                         }}
                                                     >
-                                                        🤖 Otomatik
+                                                        <Ikon name="ai" size={10} /> Otomatik
                                                     </div>
                                                 )}
                                                 {m.durum === "iptal" && (
@@ -889,9 +895,12 @@ export default function WhatsAppSekmesi() {
                                                             marginBottom: 4,
                                                             color: "var(--error-text)",
                                                             fontWeight: 600,
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            gap: 4,
                                                         }}
                                                     >
-                                                        ❌ İptal edildi
+                                                        <Ikon name="x" size={10} /> İptal edildi
                                                     </div>
                                                 )}
                                                 {m.icerik}

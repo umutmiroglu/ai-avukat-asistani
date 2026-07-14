@@ -3,6 +3,7 @@
  * localStorage "jussi_onboarding_done" flag'i ile kontrol edilir.
  */
 import { useState } from "react";
+import { Ikon } from "./icons";
 
 const STORAGE_KEY = "jussi_onboarding_done";
 
@@ -135,12 +136,12 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 <br /><br />
                                 <strong style={{ color: "var(--text)" }}>İşlenen Kişisel Veriler:</strong>
                                 <br />• Hesap bilgileri (kullanıcı adı)
-                                <br />• Dava ve dilekçe içerikleri (AI işleme tabi tutulur)
+                                <br />• Dava ve dilekçe içerikleri (yapay zeka tarafından işlenir)
                                 <br />• Kullanım istatistikleri (dava sayısı, abonelik durumu)
                                 <br /><br />
                                 <strong style={{ color: "var(--text)" }}>İşleme Amaçları:</strong>
                                 <br />• Hizmetin sunulması ve teknik altyapının çalıştırılması
-                                <br />• Tier ve abonelik yönetimi
+                                <br />• Plan ve abonelik yönetimi
                                 <br />• Yasal zorunlulukların yerine getirilmesi
                                 <br /><br />
                                 <strong style={{ color: "var(--text)" }}>Veri Güvenliği:</strong>{" "}
@@ -201,10 +202,10 @@ export default function OnboardingModal({ onClose, initialStep = 1 }: Props) {
                                 marginBottom:        "1.75rem",
                             }}>
                                 {[
-                                    { ikon: "⚖️",  baslik: "Dilekçe", aciklama: "6 alan doldurun, AI adversarial pipeline ile 4 bölümlü hukuki dossier üretsin." },
-                                    { ikon: "🔍", baslik: "İçtihat",  aciklama: "Yargıtay ve Danıştay kararlarını arayın, filtreleyin, atıf kopyalayın." },
-                                    { ikon: "💬", baslik: "Asistan",  aciklama: "\"TMK m.166 nedir?\" gibi hukuki sorularınızı serbest metin ile sorun." },
-                                    { ikon: "📊", baslik: "Ekonomi",  aciklama: "Yasal faiz, kıdem tazminatı, harç ve vekalet ücreti hesaplayın." },
+                                    { ikon: <Ikon name="terazi" size={20} />, baslik: "Dilekçe", aciklama: "6 alanı doldurun, yapay zeka karşı argümanlarla sınanmış 4 bölümlü hukuki dosya üretsin." },
+                                    { ikon: <Ikon name="arama" size={20} />, baslik: "İçtihat",  aciklama: "Yargıtay ve Danıştay kararlarını arayın, filtreleyin, atıf kopyalayın." },
+                                    { ikon: <Ikon name="sohbet" size={20} />, baslik: "Asistan",  aciklama: "\"TMK m.166 nedir?\" gibi hukuki sorularınızı serbest metin ile sorun." },
+                                    { ikon: <Ikon name="grafik" size={20} />, baslik: "Ekonomi",  aciklama: "Yasal faiz, kıdem tazminatı, harç ve vekalet ücreti hesaplayın." },
                                 ].map(({ ikon, baslik, aciklama }) => (
                                     <div key={baslik} style={{
                                         background:   "var(--surface)",

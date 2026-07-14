@@ -119,7 +119,7 @@ async def skill_calistir_durum(job_id: str, request: Request, kullanici: str = D
     """Skill çalıştırma durumunu döndürür (pipeline sonucu)."""
     redis = getattr(request.app.state, "redis", None)
     if redis is None:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     veri = await redis.hgetall(f"pipe:{job_id}")
     if not veri:
@@ -143,7 +143,7 @@ async def skill_getir(skill_id: int, kullanici: str = Depends(_auth())):
     from moduller.skills import skills_db
     skill = skills_db.skill_getir(skill_id, kullanici)
     if not skill:
-        raise HTTPException(status_code=404, detail="Skill bulunamadı.")
+        raise HTTPException(status_code=404, detail="Beceri bulunamadı.")
     return skill
 
 
@@ -167,7 +167,7 @@ async def skill_guncelle(
         parametreler=girdi.parametreler,
     )
     if not skill:
-        raise HTTPException(status_code=404, detail="Skill bulunamadı.")
+        raise HTTPException(status_code=404, detail="Beceri bulunamadı.")
     return skill
 
 
@@ -177,7 +177,7 @@ async def skill_sil(skill_id: int, kullanici: str = Depends(_auth())):
     from moduller.skills import skills_db
     silindi = skills_db.skill_sil(skill_id, kullanici)
     if not silindi:
-        raise HTTPException(status_code=404, detail="Skill bulunamadı.")
+        raise HTTPException(status_code=404, detail="Beceri bulunamadı.")
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +201,7 @@ async def skill_calistir(
     from moduller.skills import skills_db
     skill = skills_db.skill_getir(skill_id, kullanici)
     if not skill:
-        raise HTTPException(status_code=404, detail="Skill bulunamadı.")
+        raise HTTPException(status_code=404, detail="Beceri bulunamadı.")
 
     # Eksik parametreleri kontrol et
     eksik = _eksik_parametreler(skill["prompt_sablonu"], girdi.parametreler)

@@ -6,7 +6,10 @@ import tailwindcss from "@tailwindcss/vite";
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
-export default defineConfig(async () => ({
+export default defineConfig(async ({ command }) => ({
+  // Web production build → /app altında servis edilir; Tauri ve dev/test → kök.
+  // (Tauri CLI, tauri dev/build sırasında TAURI_ENV_PLATFORM'u set eder.)
+  base: process.env.TAURI_ENV_PLATFORM || command === "serve" ? "/" : "/app/",
   plugins: [react(), tailwindcss()],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

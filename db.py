@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets as _secrets
 from contextlib import contextmanager
 from typing import Optional
 
@@ -66,7 +67,7 @@ def _conn():
 
 # ── Şema ──────────────────────────────────────────────────────────────────────
 
-TIERS = ("stajyer", "solo_pro", "buro_standard", "buro_pro")
+TIERS = ("stajyer", "solo_pro", "buro_standard", "buro_pro", "deneme")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -81,6 +82,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 -- Mevcut tablolara is_admin sütununu ekle (yeni kurulumda zaten var)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deneme_bitis TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS paddle_subscriptions (
     id                      SERIAL PRIMARY KEY,
@@ -98,6 +100,14 @@ CREATE TABLE IF NOT EXISTS job_history (
     user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
     job_id      VARCHAR(36) NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS davet_kodlari (
+    kod          VARCHAR(20)  PRIMARY KEY,
+    olusturan    VARCHAR(50),
+    kullanan     VARCHAR(255),
+    kullanildi   TIMESTAMPTZ,
+    olusturuldu  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_job_history_user ON job_history(user_id);
@@ -118,7 +128,7 @@ def get_user(username: str) -> Optional[dict]:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, username, email, password_hash, tier, is_active, is_admin, created_at "
+                "SELECT id, username, email, password_hash, tier, is_active, is_admin, created_at, deneme_bitis "
                 "FROM users WHERE username = %s",
                 (username,),
             )
@@ -129,6 +139,7 @@ def get_user(username: str) -> Optional[dict]:
         "id": row[0], "username": row[1], "email": row[2],
         "password_hash": row[3], "tier": row[4], "is_active": row[5],
         "is_admin": row[6], "created_at": row[7].isoformat() if row[7] else "",
+        "deneme_bitis": row[8].isoformat() if row[8] else None,
     }
 
 
@@ -167,6 +178,39 @@ def set_admin(username: str, is_admin: bool) -> None:
     with _conn() as conn:
         with conn.cursor() as cur:
             cur.execute("UPDATE users SET is_admin = %s WHERE username = %s", (is_admin, username))
+
+
+def create_deneme_kullanici(email: str, password_hash: str) -> dict:
+    """14 günlük deneme hesabı açar; e-posta hem username hem email olur.
+
+    password_hash bcrypt ile önceden hash'lenmiş olmalıdır (kayıt akışında
+    şifre Redis'te yalnızca hash olarak bekletilir).
+    """
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            try:
+                cur.execute(
+                    "INSERT INTO users (username, email, password_hash, tier, deneme_bitis) "
+                    "VALUES (%s, %s, %s, 'deneme', NOW() + INTERVAL '14 days') "
+                    "RETURNING id, deneme_bitis",
+                    (email, email, password_hash),
+                )
+                row = cur.fetchone()
+            except psycopg2.errors.UniqueViolation:
+                raise ValueError(f"E-posta zaten kayıtlı: {email}")
+    return {"id": row[0], "username": email, "tier": "deneme",
+            "deneme_bitis": row[1].isoformat()}
+
+
+def update_password(username: str, yeni_sifre: str) -> None:
+    """Kullanıcının şifresini günceller (şifre sıfırlama akışı)."""
+    pw_hash = bcrypt.hashpw(yeni_sifre.encode(), bcrypt.gensalt()).decode()
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET password_hash = %s WHERE username = %s",
+                (pw_hash, username),
+            )
 
 
 # ── Paddle Abonelik ───────────────────────────────────────────────────────────
@@ -247,3 +291,66 @@ def aylik_kullanim(username: str) -> int:
                 (username,),
             )
             return cur.fetchone()[0]
+
+
+# ── Davet Kodları (kapalı beta) ────────────────────────────────────────────────
+
+def davet_kodu_uret(adet: int, olusturan: str) -> list[str]:
+    """`adet` adet benzersiz tek kullanımlık davet kodu üretir ve döner."""
+    adet = max(1, min(adet, 100))
+    kodlar = []
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            for _ in range(adet):
+                for _deneme in range(5):
+                    kod = _secrets.token_hex(4).upper()  # 8 hane, örn. "A3F9C1B2"
+                    # ON CONFLICT DO NOTHING: çakışma istisna fırlatmaz, transaction
+                    # bozulmaz — aynı toplu üretimdeki önceki kodlar korunur.
+                    cur.execute(
+                        "INSERT INTO davet_kodlari (kod, olusturan) VALUES (%s, %s) "
+                        "ON CONFLICT DO NOTHING RETURNING kod",
+                        (kod, olusturan),
+                    )
+                    if cur.fetchone():
+                        kodlar.append(kod)
+                        break
+    return kodlar
+
+
+def davet_kodu_gecerli_mi(kod: str) -> bool:
+    """Kod var ve henüz kullanılmadıysa True."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM davet_kodlari WHERE kod = %s AND kullanan IS NULL",
+                (kod,),
+            )
+            return cur.fetchone() is not None
+
+
+def davet_kodu_kullan(kod: str, kullanan: str) -> bool:
+    """Kodu atomik olarak tüketir. Bir satır güncellendiyse True (yarış-güvenli)."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE davet_kodlari SET kullanan = %s, kullanildi = NOW() "
+                "WHERE kod = %s AND kullanan IS NULL RETURNING kod",
+                (kullanan, kod),
+            )
+            return cur.fetchone() is not None
+
+
+def davet_kodlari_listele() -> list[dict]:
+    """Tüm kodları durumuyla döner (yeni üretilen üstte)."""
+    with _conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT kod, olusturan, kullanan, kullanildi, olusturuldu "
+                "FROM davet_kodlari ORDER BY olusturuldu DESC"
+            )
+            rows = cur.fetchall()
+    return [{
+        "kod": r[0], "olusturan": r[1], "kullanan": r[2],
+        "kullanildi": r[3].isoformat() if r[3] else None,
+        "olusturuldu": r[4].isoformat() if r[4] else "",
+    } for r in rows]

@@ -74,7 +74,8 @@ async def celiski_yukle(
     try:
         metin = _metin_cikart(dosya.filename, icerik)
     except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Dosya okunamadı: {e}")
+        logger.warning("Dosya okunamadı: %s", e)
+        raise HTTPException(status_code=422, detail="Dosya okunamadı. PDF, DOCX veya TXT formatında geçerli bir dosya yükleyin.")
 
     if len(metin) < 20:
         raise HTTPException(status_code=422, detail="Belgeden metin çıkarılamadı veya çok kısa.")

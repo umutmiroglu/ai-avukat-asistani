@@ -8,6 +8,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
 import LegalTextRenderer from "./LegalTextRenderer";
+import { Ikon } from "./icons";
 
 interface Mesaj {
     rol: "user" | "assistant";
@@ -86,7 +87,9 @@ export default function AsistanSekmesi() {
             <div style={{ maxWidth: "760px", margin: "0 auto", display: "flex", flexDirection: "column", height: "calc(100vh - 140px)" }}>
                 {/* Başlık */}
                 <div style={{ textAlign: "center", marginBottom: "2rem", paddingTop: "2rem" }}>
-                    <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>⚖</div>
+                    <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>
+                        <span style={{ color: "var(--gold)" }}><Ikon name="terazi" size={32} /></span>
+                    </div>
                     <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--gold)", fontFamily: "Georgia, serif" }}>
                         Hukuki Asistan
                     </p>

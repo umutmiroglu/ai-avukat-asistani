@@ -1,6 +1,7 @@
 // desktop/src/RadarSekmesi.tsx — B8: Mevzuat Değişiklik Zekası
 import { useState, useEffect } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
+import { Ikon } from "./icons";
 
 type TakipItem = { id: number; madde: string; url: string; eklenme: string };
 
@@ -26,9 +27,9 @@ type DegisiklikItem = {
 function etkiBadge(seviye: DegisiklikItem["etki_seviyesi"]) {
     if (!seviye) return null;
     const cfg = {
-        kritik: { cls: "bg-[var(--error-bg)] text-[var(--error-text)] border border-[var(--error-border)]", label: "🔴 KRİTİK" },
-        onemli: { cls: "bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-border)]", label: "🟡 ÖNEMLİ" },
-        bilgi:  { cls: "bg-[var(--surface-2)] text-[var(--text-2)] border border-[var(--border)]",   label: "🟢 BİLGİ"  },
+        kritik: { cls: "bg-[var(--error-bg)] text-[var(--error-text)] border border-[var(--error-border)]", label: <span className="inline-flex items-center gap-1"><Ikon name="x" size={12} /> KRİTİK</span> },
+        onemli: { cls: "bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn-border)]", label: <span className="inline-flex items-center gap-1"><Ikon name="warn" size={12} /> ÖNEMLİ</span> },
+        bilgi:  { cls: "bg-[var(--surface-2)] text-[var(--text-2)] border border-[var(--border)]",   label: <span className="inline-flex items-center gap-1"><Ikon name="check" size={12} /> BİLGİ</span>  },
     };
     const c = cfg[seviye];
     return (
@@ -119,7 +120,7 @@ export default function RadarSekmesi() {
     return (
         <div className="p-6 max-w-4xl mx-auto space-y-6">
             <div>
-                <h2 className="text-xl font-semibold text-[var(--text)]">📡 Mevzuat Değişiklik Radar</h2>
+                <h2 className="text-xl font-semibold text-[var(--text)] flex items-center gap-2"><Ikon name="zil" size={20} /> Mevzuat Değişiklik Radarı</h2>
                 <p className="text-[var(--text-2)] text-sm mt-1">
                     Takip ettiğiniz kanun maddelerinde değişiklik olduğunda bildirim alın ve aktif davalarınıza etkisini görün.
                 </p>
@@ -130,15 +131,15 @@ export default function RadarSekmesi() {
                 <div className="flex gap-3">
                     {kritikSayisi > 0 && (
                         <div className="flex items-center gap-2 bg-[var(--error-bg)] border border-[var(--error-border)] rounded px-3 py-2">
-                            <span className="text-[var(--error-text)] text-sm font-medium">
-                                🔴 {kritikSayisi} kritik değişiklik
+                            <span className="text-[var(--error-text)] text-sm font-medium flex items-center gap-1">
+                                <Ikon name="x" size={14} /> {kritikSayisi} kritik değişiklik
                             </span>
                         </div>
                     )}
                     {onemliSayisi > 0 && (
                         <div className="flex items-center gap-2 bg-[var(--warn-bg)] border border-[var(--warn-border)] rounded px-3 py-2">
-                            <span className="text-[var(--warn)] text-sm font-medium">
-                                🟡 {onemliSayisi} önemli değişiklik
+                            <span className="text-[var(--warn)] text-sm font-medium flex items-center gap-1">
+                                <Ikon name="warn" size={14} /> {onemliSayisi} önemli değişiklik
                             </span>
                         </div>
                     )}
@@ -148,6 +149,7 @@ export default function RadarSekmesi() {
             {/* Takip Ekle */}
             <div className="flex gap-2">
                 <input
+                    data-tur="radar-madde"
                     className="flex-1 rounded px-3 py-2 text-sm"
                     placeholder="örn: İş Kanunu md.17, TBK md.125, TKHK md.11"
                     value={yeniMadde}
@@ -155,6 +157,7 @@ export default function RadarSekmesi() {
                     onKeyDown={(e) => e.key === "Enter" && ekle()}
                 />
                 <button
+                    data-tur="radar-ekle"
                     onClick={ekle}
                     className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] text-white px-4 py-2 rounded text-sm font-medium transition-colors"
                 >
@@ -245,7 +248,7 @@ export default function RadarSekmesi() {
                                                     className="text-xs text-[var(--text-muted)] hover:text-[var(--text-2)] transition-colors disabled:opacity-50"
                                                 >
                                                     {tetikleYukleniyor === d.id
-                                                        ? "⏳ Analiz yapılıyor..."
+                                                        ? <span className="inline-flex items-center gap-1"><Ikon name="bekle" size={13} /> Analiz yapılıyor...</span>
                                                         : "Davalarıma etkisini analiz et"}
                                                 </button>
                                             )}
@@ -267,8 +270,8 @@ export default function RadarSekmesi() {
                                                     </div>
                                                     <p className="text-xs text-[var(--text-2)]">{ed.etki_aciklama}</p>
                                                     {ed.onerilen_aksiyon && (
-                                                        <p className="text-xs text-[var(--gold)]">
-                                                            💡 {ed.onerilen_aksiyon}
+                                                        <p className="text-xs text-[var(--gold)] flex items-center gap-1">
+                                                            <Ikon name="bilgi" size={13} /> {ed.onerilen_aksiyon}
                                                         </p>
                                                     )}
                                                 </div>
@@ -283,7 +286,7 @@ export default function RadarSekmesi() {
             </div>
 
             <p className="text-xs text-[var(--text-muted)]">
-                Bildirimler mobil uygulamaya FCM push olarak gönderilir. Radar her sabah 08:00'de otomatik çalışır.
+                Bildirimler mobil uygulamanıza anlık bildirim olarak gönderilir. Radar her sabah 08:00'de otomatik çalışır.
             </p>
         </div>
     );

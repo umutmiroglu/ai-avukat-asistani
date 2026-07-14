@@ -1,5 +1,5 @@
 /**
- * AdversarialSekmesi.tsx — B2: Adversarial Dava Simülatörü
+ * AdversarialSekmesi.tsx — B2: Dava Simülatörü
  *
  * Akış:
  *   1. Kurulum: dava özeti + argümanlar + mod seç
@@ -9,9 +9,10 @@
  *   5. Yeni argüman ekle (çok turlu) → session üzerinden devam
  */
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
+import { Ikon } from "./icons";
 
 const API = "https://api.jussi.tr";
 
@@ -86,7 +87,7 @@ export default function AdversarialSekmesi() {
     // Genişletilmiş itiraz
     const [acikItiraz, setAcikItiraz] = useState<number | null>(null);
 
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+    const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     const { state, baslat: jobBaslat, sifirla: jobSifirla } = useJobStatus(
         "/api/adversarial/durum",
@@ -111,7 +112,6 @@ export default function AdversarialSekmesi() {
         }
     );
 
-    const yukleniyor = state.durum === "isleniyor" && !turYukleniyor;
     const bekliyor = state.durum === "isleniyor" || turYukleniyor;
 
     async function simulasyonBaslat() {
@@ -194,11 +194,11 @@ export default function AdversarialSekmesi() {
     if (!analiz && !bekliyor) {
         return (
             <div style={{ padding: "1.5rem", maxWidth: 780, margin: "0 auto" }}>
-                <h2 style={{ fontSize: "1.15rem", fontWeight: 600, marginBottom: "0.25rem", color: "var(--gold)" }}>
-                    ⚔️ Adversarial Dava Simülatörü
+                <h2 style={{ fontSize: "1.15rem", fontWeight: 600, marginBottom: "0.25rem", color: "var(--gold)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Ikon name="tokmak" size={16} /> Dava Simülatörü
                 </h2>
                 <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "1.5rem" }}>
-                    Karşı tarafın en güçlü itirazlarını öngör. Duruşma öncesi hazırlığını test et.
+                    Karşı tarafın en güçlü itirazlarını öngörün. Duruşma öncesi hazırlığınızı test edin.
                 </p>
 
                 {hata && (
@@ -256,6 +256,7 @@ export default function AdversarialSekmesi() {
                         DAVA ÖZETİ <span style={{ color: "var(--red,var(--error-text))" }}>*</span>
                     </label>
                     <textarea
+                        data-tur="adversarial-ozet"
                         value={davaOzeti}
                         onChange={e => setDavaOzeti(e.target.value)}
                         rows={4}
@@ -270,6 +271,7 @@ export default function AdversarialSekmesi() {
                         AVUKATIN ARGÜMANLARI <span style={{ color: "var(--red,var(--error-text))" }}>*</span>
                     </label>
                     <textarea
+                        data-tur="adversarial-argumanlar"
                         value={argumanlar}
                         onChange={e => setArgumanlar(e.target.value)}
                         rows={5}
@@ -279,6 +281,7 @@ export default function AdversarialSekmesi() {
                 </div>
 
                 <button
+                    data-tur="adversarial-baslat"
                     onClick={simulasyonBaslat}
                     disabled={!davaOzeti.trim() || !argumanlar.trim()}
                     style={{
@@ -290,9 +293,10 @@ export default function AdversarialSekmesi() {
                         fontWeight: 600,
                         fontSize: "0.9rem",
                         cursor: davaOzeti.trim() && argumanlar.trim() ? "pointer" : "not-allowed",
+                        display: "inline-flex", alignItems: "center", gap: "0.35rem",
                     }}
                 >
-                    ⚔️ Simülasyonu Başlat
+                    <Ikon name="tokmak" size={15} /> Simülasyonu Başlat
                 </button>
             </div>
         );
@@ -305,7 +309,7 @@ export default function AdversarialSekmesi() {
     if (bekliyor) {
         return (
             <div style={{ padding: "3rem", textAlign: "center" }}>
-                <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>⚔️</div>
+                <div style={{ marginBottom: "1rem", color: "var(--gold)" }}><Ikon name="tokmak" size={32} /></div>
                 <div style={{ fontSize: "1rem", color: "var(--gold)", fontWeight: 600, marginBottom: "0.5rem" }}>
                     {turYukleniyor ? `Tur ${turNo} analiz ediliyor...` : "Adversarial analiz çalışıyor..."}
                 </div>
@@ -329,8 +333,8 @@ export default function AdversarialSekmesi() {
         <div style={{ padding: "1.5rem", maxWidth: 820, margin: "0 auto" }}>
             {/* Başlık + Sıfırla */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
-                <h2 style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--gold)" }}>
-                    ⚔️ {MOD_ETIKETLERI[mod].label} Analizi
+                <h2 style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--gold)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Ikon name="tokmak" size={16} /> {MOD_ETIKETLERI[mod].label} Analizi
                     {turNo > 1 && <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--text-muted)", marginLeft: "0.5rem" }}>• Tur {turNo}</span>}
                 </h2>
                 <button
@@ -370,7 +374,7 @@ export default function AdversarialSekmesi() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "1rem" }}>
                 {analiz.guclu_yonler?.length > 0 && (
                     <div style={{ background: "var(--success-bg)", border: "1px solid var(--success-border)", borderRadius: 8, padding: "0.85rem" }}>
-                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--green,var(--success))", marginBottom: "0.5rem" }}>✅ GÜÇLÜ YÖNLER</div>
+                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--green,var(--success))", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.35rem" }}><Ikon name="check" size={13} /> GÜÇLÜ YÖNLER</div>
                         {analiz.guclu_yonler.map((g, i) => (
                             <div key={i} style={{ fontSize: "0.82rem", color: "var(--text)", marginBottom: "0.3rem", paddingLeft: "0.5rem", borderLeft: "2px solid var(--success-border)" }}>
                                 {g}
@@ -380,7 +384,7 @@ export default function AdversarialSekmesi() {
                 )}
                 {analiz.kritik_zayifliklar?.length > 0 && (
                     <div style={{ background: "var(--error-bg)", border: "1px solid var(--error-border)", borderRadius: 8, padding: "0.85rem" }}>
-                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.5rem" }}>⚠️ KRİTİK ZAYIFLIKLAR</div>
+                        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.35rem" }}><Ikon name="warn" size={13} /> KRİTİK ZAYIFLIKLAR</div>
                         {analiz.kritik_zayifliklar.map((z, i) => (
                             <div key={i} style={{ fontSize: "0.82rem", color: "var(--text)", marginBottom: "0.3rem", paddingLeft: "0.5rem", borderLeft: "2px solid var(--error-border)" }}>
                                 {z}
@@ -435,7 +439,7 @@ export default function AdversarialSekmesi() {
                                     <div style={{ fontSize: "0.85rem", color: "var(--text)", lineHeight: 1.6 }}>{it.karsi_arguman}</div>
                                 </div>
                                 <div style={{ background: "var(--error-bg)", borderRadius: 6, padding: "0.6rem 0.75rem" }}>
-                                    <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.25rem" }}>SENİN ZAYIF NOKTAN</div>
+                                    <div style={{ fontSize: "0.73rem", fontWeight: 600, color: "var(--red,var(--error-text))", marginBottom: "0.25rem" }}>ZAYIF NOKTANIZ</div>
                                     <div style={{ fontSize: "0.83rem", color: "var(--text)", lineHeight: 1.5 }}>{it.zayif_nokta}</div>
                                 </div>
                             </div>
@@ -447,7 +451,7 @@ export default function AdversarialSekmesi() {
             {/* Güçlendirme önerileri */}
             {analiz.guclendirme_onerileri?.length > 0 && (
                 <div style={{ background: "var(--gold-glow)", border: "1px solid var(--border-gold)", borderRadius: 8, padding: "0.85rem 1rem", marginBottom: "1rem" }}>
-                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.5rem" }}>💡 GÜÇLENDİRME ÖNERİLERİ</div>
+                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--gold)", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.35rem" }}><Ikon name="bilgi" size={13} /> GÜÇLENDİRME ÖNERİLERİ</div>
                     {analiz.guclendirme_onerileri.map((o, i) => (
                         <div key={i} style={{ fontSize: "0.83rem", color: "var(--text)", marginBottom: "0.35rem", paddingLeft: "0.6rem", borderLeft: "2px solid var(--border-gold)" }}>
                             {o}
@@ -458,8 +462,8 @@ export default function AdversarialSekmesi() {
 
             {/* Yeni tur — argüman ekle */}
             <div style={{ background: "var(--surface)", border: "1px solid var(--border-silver)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "1rem" }}>
-                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)", marginBottom: "0.6rem" }}>
-                    ➕ YENİ ARGÜMAN EKLE — Tur {turNo + 1}
+                <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)", marginBottom: "0.6rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                    <Ikon name="ekle" size={14} /> YENİ ARGÜMAN EKLE — Tur {turNo + 1}
                 </div>
                 <textarea
                     value={yeniArguman}
@@ -480,9 +484,10 @@ export default function AdversarialSekmesi() {
                         fontWeight: 600,
                         fontSize: "0.85rem",
                         cursor: yeniArguman.trim() ? "pointer" : "not-allowed",
+                        display: "inline-flex", alignItems: "center", gap: "0.35rem",
                     }}
                 >
-                    ⚔️ Yeniden Analiz Et
+                    <Ikon name="tokmak" size={15} /> Yeniden Analiz Et
                 </button>
             </div>
         </div>

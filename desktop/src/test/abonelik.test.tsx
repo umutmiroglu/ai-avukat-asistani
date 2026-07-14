@@ -70,11 +70,11 @@ describe("AbonelikSekmesi", () => {
         expect(() => renderBileseni()).not.toThrow();
     });
 
-    it("plan isimleri görünüyor: Stajyer, Solo Pro, Büro Standard, Büro Pro", () => {
+    it("plan isimleri görünüyor: Stajyer, Solo Pro, Büro Standart, Büro Pro", () => {
         renderBileseni();
         expect(screen.getByText("Stajyer")).toBeInTheDocument();
         expect(screen.getByText("Solo Pro")).toBeInTheDocument();
-        expect(screen.getByText("Büro Standard")).toBeInTheDocument();
+        expect(screen.getByText("Büro Standart")).toBeInTheDocument();
         expect(screen.getByText("Büro Pro")).toBeInTheDocument();
     });
 

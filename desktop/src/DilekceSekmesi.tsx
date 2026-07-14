@@ -14,6 +14,8 @@ import LegalTextRenderer from "./LegalTextRenderer";
 import AiYenidenYazMenu from "./AiYenidenYazMenu";
 import { useToast } from "./Toast";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
+import KonseyTartismasi, { KonseyMesaji } from "./KonseyTartismasi";
 
 // ── Sabitler ─────────────────────────────────────────────────────────────────
 
@@ -29,10 +31,11 @@ const ALANLAR = [
 type Alan = (typeof ALANLAR)[number]["key"];
 
 const SONUC_SEKMELER: { key: keyof Bolumler; label: string }[] = [
-    { key: "analiz",   label: "Hukuki Analiz"   },
-    { key: "dilekce",  label: "Dilekçe Taslağı" },
-    { key: "strateji", label: "Strateji"         },
-    { key: "emsal",    label: "Emsal Kararlar"   },
+    { key: "analiz",          label: "Hukuki Analiz"   },
+    { key: "dilekce",         label: "Dilekçe Taslağı" },
+    { key: "strateji",        label: "Strateji"         },
+    { key: "emsal",           label: "Emsal Kararlar"   },
+    { key: "sonraki_adimlar", label: "Sonraki Adımlar" },
 ];
 
 // ── Tipler ───────────────────────────────────────────────────────────────────
@@ -42,6 +45,8 @@ interface Bolumler {
     dilekce:     string;
     strateji:    string;
     emsal:       string;
+    avukat_notu?: string;      // BÖLÜM 0 — kaynak durumu + doğrulama işaretleri (Python üretir)
+    sonraki_adimlar?: string;  // BÖLÜM 5 — karar ağacı: avukat seçer, AI seçmez (Python üretir)
     risk_tieri?: { tier: string; yuzde: number } | null;
 }
 
@@ -57,7 +62,13 @@ interface PolitikaSonuc   { politika_id: string; baslik: string; onem: string; t
 interface PolitikaDenetim { sonuclar: PolitikaSonuc[]; politika_sayisi: number; ihlal_sayisi: number; }
 // C22
 interface UslupSonuc      { yeni_metin: string; profil_ozet: string; }
-type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup";
+// Katman 3 — atıf kapsam denetimi
+interface AtifSatir   { atif: string; onerme: string; sonuc: string; aciklama: string; }
+interface AtifDenetim {
+    toplam: number; kontrol_edilen: number; destekleyen: number; kismen: number;
+    desteklemeyen: number; kaynak_bulunamayan: number; kapsam: string; sonuclar: AtifSatir[];
+}
+type ModularTur = "anti-hakim" | "hmk" | "politika" | "uslup" | "atif";
 
 // ── Risk Badge — Harvey tarzı GREEN/YELLOW/RED risk göstergesi ─────────────
 
@@ -109,9 +120,10 @@ const labelStyle: React.CSSProperties = {
 
 const DILEKCE_ACIKLAMALAR: Record<string, string> = {
     analiz:   "Risk tieri, güçlü/zayıf yönler ve hukuki değerlendirme",
-    dilekce:  "AI tarafından üretilen dilekçe taslağı — düzenle, kopyala veya indir",
+    dilekce:  "Yapay zeka tarafından üretilen dilekçe taslağı — düzenleyin, kopyalayın veya indirin",
     strateji: "Dava yönetimi, delil stratejisi ve alternatif çözüm önerileri",
     emsal:    "Harvey atıf haritası ile ilgili Yargıtay kararları ve içtihat",
+    sonraki_adimlar: "Dosya sonrası seçenekler — arabuluculuk, simülasyon, ikinci görüş",
 };
 
 export default function DilekceSekmesi() {
@@ -129,7 +141,9 @@ export default function DilekceSekmesi() {
     const [hata,       setHata]       = useState<string | null>(null);
     const [jobId,      setJobId]      = useState<string | null>(null);
     const [bolumler,   setBolumler]   = useState<Bolumler | null>(null);
-    const [aktifSonuc, setAktifSonuc] = useState<keyof Bolumler>("analiz");
+    const [konsey,     setKonsey]     = useState<KonseyMesaji[]>([]);
+    const [yazan,      setYazan]      = useState<string | null>(null);
+    const [aktifSonuc, setAktifSonuc] = useState<keyof Bolumler | "konsey">("analiz");
     const [indiriliyor, setIndiriliyor] = useState<"pdf" | "docx" | "udf" | null>(null);
     const [kutlama,     setKutlama]     = useState(false);
 
@@ -143,6 +157,7 @@ export default function DilekceSekmesi() {
     const [modularYukleniyor, setModularYukleniyor] = useState(false);
     const [antiHakimSonuc,    setAntiHakimSonuc]    = useState<AntiHakimSonuc | null>(null);
     const [hmkSonuc,          setHmkSonuc]          = useState<HmkSonuc | null>(null);
+    const [atifSonuc,         setAtifSonuc]         = useState<AtifDenetim | null>(null);
     const [politikaSonuc,     setPolitikaSonuc]     = useState<PolitikaDenetim | null>(null);
 
     // C21: AI yeniden yaz — context menu
@@ -182,6 +197,8 @@ export default function DilekceSekmesi() {
         setHata(null);
         setIlerleme("Dava gönderiliyor…");
         setBolumler(null);
+        setKonsey([]);
+        setYazan(null);
 
         try {
             const res = await fetch(`${API_BASE}/api/dava`, {
@@ -220,6 +237,14 @@ export default function DilekceSekmesi() {
             setIlerleme((e as MessageEvent).data);
         });
 
+        es.addEventListener("konsey", (e) => {
+            try {
+                const m = JSON.parse((e as MessageEvent).data) as KonseyMesaji;
+                setKonsey(prev => [...prev, m]);
+                setYazan(null);
+            } catch { /* yut */ }
+        });
+
         es.addEventListener("bitti", async (e) => {
             es.close();
             esRef.current = null;
@@ -228,7 +253,7 @@ export default function DilekceSekmesi() {
                 await yukleBolumler(job_id);
             } else {
                 setDurum("hata");
-                setHata("Pipeline hatası: " + data);
+                setHata(await hataDetayGetir(job_id) ?? "Analiz beklenmedik şekilde sonlandı: " + data);
             }
         });
 
@@ -259,19 +284,32 @@ export default function DilekceSekmesi() {
                 if (data.durum === "tamamlandi") {
                     clearInterval(pollRef.current!);
                     pollRef.current = null;
-                    const b = (data.bolumler ?? {}) as Bolumler;
-                    setBolumler(b);
-                    setDurum("tamamlandi");
+                    // yukleBolumler bölümleri VE konsey transkriptini birlikte çeker
+                    // (polling yolunda da konsey sekmesi dolu gelsin)
+                    await yukleBolumler(job_id);
                 } else if (data.durum === "hata") {
                     clearInterval(pollRef.current!);
                     pollRef.current = null;
                     setDurum("hata");
-                    setHata("Pipeline hatası.");
+                    setHata(data.hata || "Analiz sırasında bir hata oluştu. Lütfen tekrar deneyin.");
                 }
             } catch {
                 // Geçici ağ hatası — polling devam etsin
             }
         }, 5000);
+    }
+
+    // İş hata ile bittiyse backend'in yazdığı gerçek nedeni getir (örn. geçersiz girdi)
+    async function hataDetayGetir(job_id: string): Promise<string | null> {
+        try {
+            const res = await fetch(`${API_BASE}/api/dava/${job_id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            return data.hata || null;
+        } catch {
+            return null;
+        }
     }
 
     // ── Sonuç yükle ──────────────────────────────────────────────────────────
@@ -284,6 +322,12 @@ export default function DilekceSekmesi() {
             const data = await res.json();
             setBolumler((data.bolumler ?? {}) as Bolumler);
             setDurum("tamamlandi");
+            try {
+                const kr = await fetch(`${API_BASE}/api/dava/${job_id}/konsey`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (kr.ok) setKonsey(await kr.json());
+            } catch { /* yut — canlı akış zaten var */ }
         } catch {
             setDurum("hata");
             setHata("Sonuç yüklenemedi.");
@@ -304,7 +348,7 @@ export default function DilekceSekmesi() {
             const blobUrl = URL.createObjectURL(blob);
             const a       = document.createElement("a");
             a.href        = blobUrl;
-            a.download    = `jussi-dossier.${tip}`;
+            a.download    = `jussi-hukuki-dosya.${tip}`;
             a.click();
             URL.revokeObjectURL(blobUrl);
         } catch (err) {
@@ -329,6 +373,7 @@ export default function DilekceSekmesi() {
 
     // C16: aktif sekmenin gösterilecek metni (düzenlenmiş varsa o, yoksa orijinal)
     function aktifMetin(): string {
+        if (aktifSonuc === "konsey") return "";
         const key = aktifSonuc as "analiz" | "dilekce" | "strateji" | "emsal";
         return duzenlemeler[key] ?? bolumler?.[key] ?? "";
     }
@@ -353,9 +398,10 @@ export default function DilekceSekmesi() {
 
     function aiUygula(yeniMetin: string) {
         if (!aiMenu) return;
+        if (aktifSonuc === "konsey") { setAiMenu(null); return; }  // konsey sekmesi düzenlenemez
         const mevcutMetin = aktifMetin();
         const updated = mevcutMetin.slice(0, aiMenu.selStart) + yeniMetin + mevcutMetin.slice(aiMenu.selEnd);
-        setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: updated }));
+        setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: updated }));
         setAiMenu(null);
         // İmleci yeni metnin sonuna götür
         setTimeout(() => {
@@ -380,6 +426,8 @@ export default function DilekceSekmesi() {
                 ? "/api/modular/anti-hakim"
                 : tur === "hmk"
                 ? "/api/modular/hmk-kontrol"
+                : tur === "atif"
+                ? "/api/modular/atif-kontrol"
                 : tur === "politika"
                 ? "/api/politika/denetle"
                 : "/api/uslup/uygula";
@@ -395,11 +443,12 @@ export default function DilekceSekmesi() {
             const veri = await res.json();
             if (tur === "anti-hakim")  setAntiHakimSonuc(veri as AntiHakimSonuc);
             else if (tur === "hmk")    setHmkSonuc(veri as HmkSonuc);
+            else if (tur === "atif")   setAtifSonuc(veri as AtifDenetim);
             else if (tur === "politika") setPolitikaSonuc(veri as PolitikaDenetim);
             else {
                 // Üslup: sonucu doğrudan aktif bölüme yaz (C21 mantığı)
                 const { yeni_metin } = veri as UslupSonuc;
-                setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: yeni_metin }));
+                setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: yeni_metin }));
                 setModularAktif(null);  // panele gerek yok
             }
         } catch (e) {
@@ -513,6 +562,13 @@ export default function DilekceSekmesi() {
                 <p style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
                     Bu işlem 5–10 dakika sürebilir
                 </p>
+                {konsey.length > 0 && (
+                    <div style={{ marginTop: "1rem", maxHeight: 420, overflowY: "auto",
+                                  background: "var(--bg-1)", border: "1px solid var(--border-silver)",
+                                  borderRadius: 10, padding: "8px 10px", alignSelf: "stretch" }}>
+                        <KonseyTartismasi mesajlar={konsey} canli yazan={yazan} />
+                    </div>
+                )}
             </div>
         );
     }
@@ -526,13 +582,38 @@ export default function DilekceSekmesi() {
             height: "60vh", gap: "1rem",
         }}>
                         <p style={{ color: "var(--gold)", fontSize: "1rem", fontWeight: 600 }}>
-                Dossier hazır!
+                Hukuki dosyanız hazır!
             </p>
         </div>
     );
 
     return (<>
         <div style={{ maxWidth: "900px", margin: "0 auto" }}>
+            {/* İnceleyen Avukat Notu — kaynak durumu ve doğrulama işaretleri */}
+            {bolumler?.avukat_notu && (
+                <div style={{
+                    border: "1px solid var(--border-gold)",
+                    borderLeft: "3px solid var(--gold)",
+                    borderRadius: "8px",
+                    padding: "0.85rem 1.1rem",
+                    marginBottom: "1.1rem",
+                    background: "var(--surface)",
+                    fontSize: "0.78rem",
+                    lineHeight: 1.7,
+                }}>
+                    <div style={{ color: "var(--gold)", fontWeight: 600, marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                        <Ikon name="warn" size={13} /> İnceleyen Avukat Notu
+                    </div>
+                    {bolumler.avukat_notu.split("\n")
+                        .filter(s => s.trim().startsWith("-"))
+                        .map((s, i) => (
+                            <div key={i} style={{ color: "var(--text)" }}>
+                                {s.replace(/\*\*/g, "").replace(/^\s*-\s*/, "• ")}
+                            </div>
+                        ))}
+                </div>
+            )}
+
             {/* Sonuç sekme başlıkları + stüdyo araçları */}
             <div style={{
                 display:      "flex",
@@ -566,8 +647,27 @@ export default function DilekceSekmesi() {
                     </button>
                 ))}
 
-                {/* C16: Stüdyo araçları — sağa it */}
-                <div style={{ marginLeft: "auto", display: "flex", gap: "0.4rem", alignItems: "center", paddingBottom: "2px" }}>
+                <button
+                    onClick={() => { setAktifSonuc("konsey"); setEditMod(false); goster("Konsey Tartışması", "AI konseyinin argümanları"); }}
+                    style={{
+                        padding:      "0.6rem 1.25rem",
+                        background:   "transparent",
+                        border:       "none",
+                        borderBottom: aktifSonuc === "konsey"
+                            ? "2px solid var(--gold)"
+                            : "2px solid transparent",
+                        color:      aktifSonuc === "konsey" ? "var(--gold)" : "var(--muted)",
+                        fontSize:   "0.875rem",
+                        fontWeight: aktifSonuc === "konsey" ? 600 : 400,
+                        cursor:     "pointer",
+                        fontFamily: "Georgia, serif",
+                    }}
+                >
+                    Konsey Tartışması
+                </button>
+
+                {/* C16: Stüdyo araçları — sağa it (konsey sekmesinde gizle) */}
+                {aktifSonuc !== "konsey" && <div style={{ marginLeft: "auto", display: "flex", gap: "0.4rem", alignItems: "center", paddingBottom: "2px" }}>
                     <button
                         onClick={kopyala}
                         title="Aktif bölümü panoya kopyala"
@@ -577,7 +677,7 @@ export default function DilekceSekmesi() {
                             color: kopyalandi ? "var(--success)" : "var(--muted)", fontSize: "0.75rem", cursor: "pointer",
                         }}
                     >
-                        {kopyalandi ? "✓ Kopyalandı" : "📋 Kopyala"}
+                        {kopyalandi ? <><Ikon name="check" size={13} /> Kopyalandı</> : <><Ikon name="liste" size={13} /> Kopyala</>}
                     </button>
                     <button
                         onClick={() => setEditMod(m => !m)}
@@ -591,7 +691,7 @@ export default function DilekceSekmesi() {
                             fontSize: "0.75rem", cursor: "pointer",
                         }}
                     >
-                        {editMod ? "👁 Önizle" : "✏ Düzenle"}
+                        {editMod ? <><Ikon name="goz" size={13} /> Önizle</> : <><Ikon name="kalem" size={13} /> Düzenle</>}
                     </button>
 
                     {/* C23: Modüler ajan butonları */}
@@ -609,7 +709,7 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "anti-hakim" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "anti-hakim" ? "⏳" : "🔥"} Anti-Hakim
+                        {modularYukleniyor && modularAktif === "anti-hakim" ? <Ikon name="saat" size={13} /> : <Ikon name="warn" size={13} />} Anti-Hakim
                     </button>
                     <button
                         onClick={() => modularCalistir("hmk")}
@@ -625,7 +725,23 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "hmk" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "hmk" ? "⏳" : "⚖"} HMK
+                        {modularYukleniyor && modularAktif === "hmk" ? <Ikon name="saat" size={13} /> : <Ikon name="terazi" size={13} />} HMK
+                    </button>
+                    <button
+                        onClick={() => modularCalistir("atif")}
+                        disabled={modularYukleniyor}
+                        title="Atıf kapsam denetimi — her kanun atıfını mevzuat kaynağına karşı sınar"
+                        style={{
+                            padding: "0.3rem 0.7rem",
+                            background: modularAktif === "atif" ? "var(--surface-2, var(--surface))" : "transparent",
+                            border: `1px solid ${modularAktif === "atif" ? "var(--border-gold)" : "var(--border)"}`,
+                            borderRadius: "4px",
+                            color: modularAktif === "atif" ? "var(--gold)" : "var(--muted)",
+                            fontSize: "0.75rem", cursor: modularYukleniyor ? "not-allowed" : "pointer",
+                            opacity: modularYukleniyor && modularAktif !== "atif" ? 0.45 : 1,
+                        }}
+                    >
+                        {modularYukleniyor && modularAktif === "atif" ? <Ikon name="saat" size={13} /> : <Ikon name="bilgi" size={13} />} Atıf
                     </button>
                     <button
                         onClick={() => modularCalistir("politika")}
@@ -641,7 +757,7 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "politika" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "politika" ? "⏳" : "🏛"} Politika
+                        {modularYukleniyor && modularAktif === "politika" ? <Ikon name="saat" size={13} /> : <Ikon name="bilgi" size={13} />} Politika
                     </button>
                     <button
                         onClick={() => modularCalistir("uslup")}
@@ -657,9 +773,9 @@ export default function DilekceSekmesi() {
                             opacity: modularYukleniyor && modularAktif !== "uslup" ? 0.45 : 1,
                         }}
                     >
-                        {modularYukleniyor && modularAktif === "uslup" ? "⏳" : "🎭"} Üslup
+                        {modularYukleniyor && modularAktif === "uslup" ? <Ikon name="saat" size={13} /> : <Ikon name="kalem" size={13} />} Üslup
                     </button>
-                </div>
+                </div>}
             </div>
 
             {/* Risk Badge — analiz sekmesinde kazanma ihtimali */}
@@ -669,20 +785,24 @@ export default function DilekceSekmesi() {
                 </div>
             )}
 
-            {/* Sonuç içerik — önizleme veya editör */}
+            {/* Sonuç içerik — önizleme veya editör ya da konsey tartışması */}
             <div style={{
                 background:   "var(--surface)",
-                border:       `1px solid ${editMod ? "var(--border-gold)" : "var(--border)"}`,
+                border:       `1px solid ${editMod && aktifSonuc !== "konsey" ? "var(--border-gold)" : "var(--border)"}`,
                 borderRadius: "8px",
-                padding:      editMod ? "0" : "1.5rem",
+                padding:      editMod && aktifSonuc !== "konsey" ? "0" : "1.5rem",
                 minHeight:    "320px",
                 color:        "var(--text)",
             }}>
-                {editMod ? (
+                {aktifSonuc === "konsey" ? (
+                    <div style={{ maxHeight: 520, overflowY: "auto" }}>
+                        <KonseyTartismasi mesajlar={konsey} canli={false} />
+                    </div>
+                ) : editMod ? (
                     <textarea
                         ref={textareaRef}
                         value={aktifMetin()}
-                        onChange={e => setDuzenlemeler(prev => ({ ...prev, [aktifSonuc]: e.target.value }))}
+                        onChange={e => setDuzenlemeler(prev => ({ ...prev, [aktifSonuc as keyof Bolumler]: e.target.value }))}
                         onContextMenu={handleContextMenu}
                         style={{
                             width: "100%", minHeight: "420px",
@@ -702,7 +822,7 @@ export default function DilekceSekmesi() {
                         : <span style={{ color: "var(--muted)", fontSize: "0.875rem" }}>(İçerik yüklenemedi)</span>
                 )}
             </div>
-            {editMod && (
+            {editMod && aktifSonuc !== "konsey" && (
                 <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.4rem", textAlign: "right" }}>
                     Düzenlemeler yerel olarak saklanır — PDF/Word export orijinal AI çıktısını indirir.
                     {" "}Metin seçip sağ tıklayarak AI ile yeniden yazabilirsiniz.
@@ -789,7 +909,7 @@ export default function DilekceSekmesi() {
                     <div style={{ padding: "0.5rem 0" }}>
                         {hmkSonuc.unsurlar.map((u, idx) => {
                             const renk = u.durum === "YEŞİL" ? "var(--success)" : u.durum === "SARI" ? "var(--warn)" : "var(--error-text)";
-                            const sembol = u.durum === "YEŞİL" ? "✓" : u.durum === "SARI" ? "⚠" : "✕";
+                            const sembol = u.durum === "YEŞİL" ? <Ikon name="check" size={14} /> : u.durum === "SARI" ? <Ikon name="warn" size={14} /> : <Ikon name="x" size={14} />;
                             return (
                                 <div key={idx} style={{
                                     display: "flex", alignItems: "flex-start", gap: "0.6rem",
@@ -806,6 +926,74 @@ export default function DilekceSekmesi() {
                                 </div>
                             );
                         })}
+                    </div>
+                </div>
+            )}
+
+            {/* Katman 3: Atıf kapsam denetimi paneli */}
+            {modularAktif === "atif" && atifSonuc && !modularYukleniyor && (
+                <div style={{
+                    marginTop: "0.75rem", background: "var(--surface)",
+                    border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden",
+                }}>
+                    <div style={{
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        padding: "0.55rem 0.875rem",
+                        background: "var(--blue-surface)",
+                        borderBottom: "1px solid var(--border)",
+                    }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                            <span style={{ fontSize: "0.78rem", color: "var(--blue)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                                Atıf Kapsam Denetimi
+                            </span>
+                            {[
+                                { label: `${atifSonuc.destekleyen} destekli`,          color: "var(--success)",    goster: true },
+                                { label: `${atifSonuc.kismen} kısmen`,                 color: "var(--warn)",       goster: atifSonuc.kismen > 0 },
+                                { label: `${atifSonuc.desteklemeyen} desteklemiyor`,   color: "var(--error-text)", goster: atifSonuc.desteklemeyen > 0 },
+                                { label: `${atifSonuc.kaynak_bulunamayan} denetlenemedi`, color: "var(--muted)",   goster: atifSonuc.kaynak_bulunamayan > 0 },
+                            ].filter(c => c.goster).map(({ label, color }) => (
+                                <span key={label} style={{ fontSize: "0.7rem", color, padding: "0.1rem 0.4rem", border: `1px solid color-mix(in srgb, ${color} 40%, transparent)`, borderRadius: "4px" }}>
+                                    {label}
+                                </span>
+                            ))}
+                        </div>
+                        <button onClick={() => setModularAktif(null)} style={{ background: "transparent", border: "none", color: "var(--muted)", fontSize: "1rem", cursor: "pointer" }}>×</button>
+                    </div>
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", padding: "0.5rem 0.875rem 0", lineHeight: 1.5 }}>
+                        {atifSonuc.kapsam}
+                    </p>
+                    <div style={{ padding: "0.5rem 0" }}>
+                        {atifSonuc.sonuclar.map((s, idx) => {
+                            const renk = s.sonuc === "DESTEKLIYOR" ? "var(--success)"
+                                : s.sonuc === "KISMEN" ? "var(--warn)"
+                                : s.sonuc === "DESTEKLEMIYOR" ? "var(--error-text)"
+                                : "var(--muted)";
+                            const sembol = s.sonuc === "DESTEKLIYOR" ? <Ikon name="check" size={14} />
+                                : s.sonuc === "KAYNAK_BULUNAMADI" ? <Ikon name="bilgi" size={14} />
+                                : <Ikon name="warn" size={14} />;
+                            return (
+                                <div key={idx} style={{
+                                    display: "flex", alignItems: "flex-start", gap: "0.6rem",
+                                    padding: "0.45rem 0.875rem",
+                                    borderBottom: idx < atifSonuc.sonuclar.length - 1 ? "1px solid var(--border-subtle)" : "none",
+                                }}>
+                                    <span style={{ width: "1.2rem", color: renk, flexShrink: 0 }}>{sembol}</span>
+                                    <div style={{ flex: 1 }}>
+                                        <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>
+                                            {s.atif} <span style={{ color: renk, fontWeight: 400, fontSize: "0.72rem" }}>· {s.sonuc.replace(/_/g, " ")}</span>
+                                        </p>
+                                        <p style={{ fontSize: "0.73rem", color: "var(--muted)", lineHeight: 1.4 }}>
+                                            {s.aciklama}
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {atifSonuc.sonuclar.length === 0 && (
+                            <p style={{ fontSize: "0.78rem", color: "var(--muted)", padding: "0.45rem 0.875rem" }}>
+                                Metinde kanun atıfı bulunamadı.
+                            </p>
+                        )}
                     </div>
                 </div>
             )}
@@ -856,7 +1044,7 @@ export default function DilekceSekmesi() {
                                     background: !s.uyum ? (s.onem === "kritik" ? "var(--error-bg)" : "var(--warn-bg)") : "transparent",
                                 }}>
                                     <span style={{ fontSize: "0.85rem", flexShrink: 0, color: s.uyum ? "var(--success)" : (s.onem === "kritik" ? "var(--error-text)" : "var(--warn)") }}>
-                                        {s.uyum ? "✓" : "✕"}
+                                        {s.uyum ? <Ikon name="check" size={14} /> : <Ikon name="x" size={14} />}
                                     </span>
                                     <div style={{ flex: 1 }}>
                                         <p style={{ fontSize: "0.8rem", color: "var(--text)", fontWeight: 500 }}>{s.baslik}</p>
@@ -986,7 +1174,7 @@ export default function DilekceSekmesi() {
                 borderTop: "1px solid var(--border)",
                 paddingTop: "0.75rem",
             }}>
-                ⚠ Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
+                <Ikon name="warn" size={12} /> Bu taslak hukuki tavsiye niteliği taşımamaktadır. Mahkemeye sunulmadan önce bir avukat tarafından incelenmesi zorunludur.
             </p>
         </div>
         <ToastContainer />

@@ -18,6 +18,7 @@ LIMITLER = {
     "solo_pro":      {"llm": 5,  "genel": 30},
     "buro_standard": {"llm": 10, "genel": 60},
     "buro_pro":      {"llm": 30, "genel": 200},
+    "deneme":        {"llm": 5,  "genel": 30},
 }
 
 LLM_ENDPOINTLER = frozenset({

@@ -139,3 +139,24 @@ def test_boz_sonrasi_retry_inceleme_gerekce_ile_cagirilir(
     second_call_kwargs = mock_yarg.call_args_list[1][1]
     assert "Hükum bölümü eksik" in second_call_kwargs.get("inceleme_gerekce", "")
     assert "m.4/1 uygulaması [DOGRULA]" in second_call_kwargs.get("inceleme_gerekce", "")
+
+
+@patch("router.rotalama_alt_calistir")
+@patch("router.rotalama_bas_calistir", return_value=_mock_bas("gecersiz"))
+def test_gecersiz_girdi_pipeline_baslamadan_reddedilir(mock_bas, mock_alt):
+    """Bas Hakim "gecersiz" derse GecersizDavaError yukselir, alt dal hic cagirilmaz."""
+    import pytest
+    from router import Router, GecersizDavaError
+    r = Router()
+    with pytest.raises(GecersizDavaError) as exc:
+        r.kickoff("asdf qwerty zxcv 12345", kullanici_onayi=True)
+    assert "hukuki" in str(exc.value)
+    assert mock_alt.call_count == 0
+
+
+def test_normalize_anahtar_gecersizi_kabul_eder():
+    """gecersiz listede ise normalize onu korumali, gercek dala dusurmemeli."""
+    from crews.rotalama_bas import _normalize_anahtar, GECERSIZ_DAL
+    gecerli = ["tuketici", "ticaret", GECERSIZ_DAL]
+    assert _normalize_anahtar("gecersiz", gecerli) == GECERSIZ_DAL
+    assert _normalize_anahtar("gecersiz: anlamsiz metin", gecerli) == GECERSIZ_DAL

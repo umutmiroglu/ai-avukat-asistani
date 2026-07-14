@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { Ikon } from "./icons";
 import {
     ReactFlow,
     Background,
@@ -15,12 +16,10 @@ import {
     MiniMap,
     useNodesState,
     useEdgesState,
-    addEdge,
     Position,
     Handle,
     type Node,
     type Edge,
-    type Connection,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useAuth } from "./AuthContext";
@@ -292,7 +291,7 @@ export default function ComputableLawSekmesi() {
     const [evalAgac, setEvalAgac]       = useState<KararAgaci | null>(null);
     const [cevaplar, setCevaplar]       = useState<Record<string, string>>({});
     const [evalSonuc, setEvalSonuc]     = useState<DegerlendirmeSonuc | null>(null);
-    const [evalYukleniyor, setEvalYukleniyor] = useState(false);
+    const [, setEvalYukleniyor] = useState(false);
 
     const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 
@@ -421,8 +420,8 @@ export default function ComputableLawSekmesi() {
             {/* Alt sekme nav */}
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", gap: 4 }}>
                 <button style={tabBtn("studio")}   onClick={() => { setAltSekme("studio");   goster(...CL_ACIKLAMALAR.studio);   }}>Stüdyo</button>
-                <button style={tabBtn("library")}  onClick={() => { setAltSekme("library");  goster(...CL_ACIKLAMALAR.library);  }}>Kütüphane</button>
-                <button style={tabBtn("evaluate")} onClick={() => { setAltSekme("evaluate"); goster(...CL_ACIKLAMALAR.evaluate); }}>Dava Değerlendir</button>
+                <button style={tabBtn("library")}  data-tur-tetik="computable_law:kutuphane" onClick={() => { setAltSekme("library");  goster(...CL_ACIKLAMALAR.library);  }}>Kütüphane</button>
+                <button style={tabBtn("evaluate")} data-tur-tetik="computable_law:degerlendir" onClick={() => { setAltSekme("evaluate"); goster(...CL_ACIKLAMALAR.evaluate); }}>Dava Değerlendir</button>
             </div>
 
             {/* ═══ STÜDYo ════════════════════════════════════════════════════ */}
@@ -433,7 +432,7 @@ export default function ComputableLawSekmesi() {
                             <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 4 }}>
                                 Kanun
                             </label>
-                            <select value={kanun} onChange={e => setKanun(e.target.value)} style={inp}>
+                            <select data-tur="computable_law-kanun" value={kanun} onChange={e => setKanun(e.target.value)} style={inp}>
                                 {["TBK", "HMK", "TTK", "TMK", "TCK", "CMK", "İİK", "TKHK", "KMK", "Diğer"].map(k => (
                                     <option key={k} value={k}>{k}</option>
                                 ))}
@@ -460,6 +459,7 @@ export default function ComputableLawSekmesi() {
                             Kanun Maddesi Tam Metni
                         </label>
                         <textarea
+                            data-tur="computable_law-metin"
                             value={maddeMetni}
                             onChange={e => setMaddeMetni(e.target.value)}
                             rows={6}
@@ -476,6 +476,7 @@ export default function ComputableLawSekmesi() {
                     )}
 
                     <button
+                        data-tur="computable_law-olustur"
                         onClick={analizBaslat}
                         disabled={yukleniyor || maddeMetni.trim().length < 20}
                         style={{
@@ -486,12 +487,15 @@ export default function ComputableLawSekmesi() {
                             alignSelf: "flex-start",
                         }}
                     >
-                        {yukleniyor ? "⏳ Ağaç oluşturuluyor..." : "⚙ Karar Ağacı Oluştur"}
+                        {yukleniyor
+                            ? <><Ikon name="bekle" size={14} /> Ağaç oluşturuluyor...</>
+                            : <><Ikon name="filtre" size={14} /> Karar Ağacı Oluştur</>
+                        }
                     </button>
 
                     {yukleniyor && (
                         <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
-                            R1 kanun maddesini analiz ediyor, karar ağacı çıkarılıyor...
+                            Yapay zeka kanun maddesini analiz ediyor, karar ağacı çıkarılıyor...
                         </div>
                     )}
 
@@ -541,7 +545,7 @@ export default function ComputableLawSekmesi() {
 
             {/* ═══ KÜTÜPHane ════════════════════════════════════════════════ */}
             {altSekme === "library" && (
-                <div style={{ display: "flex", gap: "1rem", height: "100%" }}>
+                <div data-tur="computable_law-kutuphane-panel" style={{ display: "flex", gap: "1rem", height: "100%" }}>
                     {/* Sol: liste */}
                     <div style={{ width: 280, flexShrink: 0, display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                         {libYukleniyor && <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>Yükleniyor...</div>}
@@ -623,7 +627,7 @@ export default function ComputableLawSekmesi() {
 
             {/* ═══ DEĞERLENDİR ══════════════════════════════════════════════ */}
             {altSekme === "evaluate" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div data-tur="computable_law-degerlendir-panel" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                     {!evalAgac && (
                         <div>
                             <div style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: "0.75rem" }}>
@@ -693,8 +697,12 @@ export default function ComputableLawSekmesi() {
                                                 fontWeight: 700,
                                                 color: adim.cevap === "evet" ? "var(--success)" : "var(--error-text)",
                                                 minWidth: 48,
+                                                display: "inline-flex", alignItems: "center", gap: "0.25rem",
                                             }}>
-                                                {adim.cevap === "evet" ? "✓ Evet" : "✗ Hayır"}
+                                                {adim.cevap === "evet"
+                                                    ? <><Ikon name="check" size={13} /> Evet</>
+                                                    : <><Ikon name="x" size={13} /> Hayır</>
+                                                }
                                             </span>
                                         </div>
                                     ))}
@@ -724,17 +732,19 @@ export default function ComputableLawSekmesi() {
                                             onClick={() => cevapVer(evalSonuc.mevcut_dugum!.id, "evet")}
                                             style={{ padding: "0.6rem 1.4rem", background: "var(--success-border)",
                                                      border: "1px solid var(--success)", borderRadius: 8,
-                                                     color: "var(--success)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
+                                                     color: "var(--success)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem",
+                                                     display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                                         >
-                                            ✓ Evet
+                                            <Ikon name="check" size={15} /> Evet
                                         </button>
                                         <button
                                             onClick={() => cevapVer(evalSonuc.mevcut_dugum!.id, "hayir")}
                                             style={{ padding: "0.6rem 1.4rem", background: "var(--error-bg)",
                                                      border: "1px solid var(--error-text)", borderRadius: 8,
-                                                     color: "var(--error-text)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
+                                                     color: "var(--error-text)", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem",
+                                                     display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                                         >
-                                            ✗ Hayır
+                                            <Ikon name="x" size={15} /> Hayır
                                         </button>
                                         {Object.keys(cevaplar).length > 0 && (
                                             <button

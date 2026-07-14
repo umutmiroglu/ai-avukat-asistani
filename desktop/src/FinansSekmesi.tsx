@@ -6,6 +6,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 // ── Ortak stiller ──────────────────────────────────────────────────────────────
 
@@ -634,7 +635,7 @@ function GiderlerSekmesi({ muvekkiller }: { muvekkiller: Muvekkil[] }) {
                                 <td style={{ padding: "0.4rem 0.5rem", color: "var(--muted)" }}>{tarihFmt(g.tarih)}</td>
                                 <td style={{ padding: "0.4rem 0.5rem" }}>
                                     {g.fatura_var
-                                        ? <span style={{ color: "var(--success)", fontSize: "0.72rem" }}>✓ Var</span>
+                                        ? <span style={{ color: "var(--success)", fontSize: "0.72rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><Ikon name="check" size={13} /> Var</span>
                                         : <span style={{ color: "var(--muted)", fontSize: "0.72rem" }}>—</span>}
                                 </td>
                                 <td style={{ padding: "0.4rem 0.5rem" }}>
@@ -675,32 +676,37 @@ export default function FinansSekmesi() {
             .then(setMuvekkiller);
     }, [token, alt]);
 
-    const TAB = (id: FinansAlt, label: string, dataTur?: string) => (
+    const TAB = (id: FinansAlt, label: string, dataTur?: string, ikon?: string) => (
         <button
             {...(dataTur ? { "data-tur": dataTur } : {})}
-            onClick={() => { setAlt(id); goster(label.replace(/^[^\w]*/, ""), FINANS_ACIKLAMALAR[id]); }}
+            {...(id !== "rapor" ? { "data-tur-tetik": `finans:${id}` } : {})}
+            onClick={() => { setAlt(id); goster(label, FINANS_ACIKLAMALAR[id]); }}
             style={{
                 padding: "0.55rem 1.1rem", background: "transparent", border: "none",
                 borderBottom: alt === id ? "2px solid var(--gold)" : "2px solid transparent",
                 color: alt === id ? "var(--gold)" : "var(--muted)",
                 fontSize: "0.85rem", fontWeight: alt === id ? 600 : 400,
                 cursor: "pointer", fontFamily: "Georgia, serif",
+                display: "inline-flex", alignItems: "center", gap: "0.3rem",
             }}
-        >{label}</button>
+        >
+            {ikon && <Ikon name={ikon} size={13} />}
+            {label}
+        </button>
     );
 
     return (
         <div>
             <div style={{ display: "flex", borderBottom: "1px solid var(--border)", marginBottom: "1.25rem" }}>
-                {TAB("rapor", "📊 Rapor", "finans-rapor")}
-                {TAB("muvekkiller", "👤 Müvekkiller", "finans-muvekkil")}
-                {TAB("gelirler", "💰 Gelirler")}
-                {TAB("giderler", "📋 Giderler")}
+                {TAB("rapor",       "Rapor",       "finans-rapor",    "grafik")}
+                {TAB("muvekkiller", "Müvekkiller", "finans-muvekkil", "kisi")}
+                {TAB("gelirler",    "Gelirler",    undefined,         "para")}
+                {TAB("giderler",    "Giderler",    undefined,         "liste")}
             </div>
             {alt === "rapor"      && <RaporSekmesi />}
-            {alt === "muvekkiller" && <MuvekkillerSekmesi />}
-            {alt === "gelirler"   && <GelirlerSekmesi muvekkiller={muvekkiller} />}
-            {alt === "giderler"   && <GiderlerSekmesi muvekkiller={muvekkiller} />}
+            {alt === "muvekkiller" && <div data-tur="finans-muvekkiller-panel"><MuvekkillerSekmesi /></div>}
+            {alt === "gelirler"   && <div data-tur="finans-gelirler-panel"><GelirlerSekmesi muvekkiller={muvekkiller} /></div>}
+            {alt === "giderler"   && <div data-tur="finans-giderler-panel"><GiderlerSekmesi muvekkiller={muvekkiller} /></div>}
         </div>
     );
 }

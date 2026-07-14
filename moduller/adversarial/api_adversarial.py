@@ -152,7 +152,7 @@ async def adversarial_durum(job_id: str, request: Request):
     """
     redis = getattr(request.app.state, "redis", None)
     if redis is None:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     veri = await redis.hgetall(f"pipe:{job_id}")
     if not veri:
@@ -195,7 +195,7 @@ async def adversarial_yeni_arguman(request: Request, girdi: YeniArgumanGirdi):
         raise HTTPException(status_code=503, detail="İş kuyruğu hazır değil.")
 
     if redis is None:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     oturum_key = f"adv_oturum:{girdi.session_id}"
     oturum = await redis.hgetall(oturum_key)
@@ -259,7 +259,7 @@ async def adversarial_oturum(session_id: str, request: Request):
     """
     redis = getattr(request.app.state, "redis", None)
     if redis is None:
-        raise HTTPException(status_code=503, detail="Redis bağlantısı yok.")
+        raise HTTPException(status_code=503, detail="İş kuyruğu bağlantısı kurulamadı.")
 
     oturum = await redis.hgetall(f"adv_oturum:{session_id}")
     if not oturum:

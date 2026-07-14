@@ -3,6 +3,7 @@ import { useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useJobStatus } from "./hooks/useJobStatus";
 import { useModulBanner } from "./BannerContext";
+import { Ikon } from "./icons";
 
 type Bolum = "basvuru" | "strateji" | "tutanak";
 
@@ -85,6 +86,7 @@ export default function ArabuluculukSekmesi() {
                     <div>
                         <label className="text-xs text-[var(--text-2)] mb-1 block">Başvurucu Taraf</label>
                         <input
+                            data-tur="arabuluculuk-taraf"
                             className="w-full rounded px-3 py-2 text-sm"
                             placeholder="Ali Yılmaz"
                             value={taraf1}
@@ -105,6 +107,7 @@ export default function ArabuluculukSekmesi() {
                 <div>
                     <label className="text-xs text-[var(--text-2)] mb-1 block">Hukuk Dalı</label>
                     <select
+                        data-tur="arabuluculuk-dal"
                         className="rounded px-3 py-2 text-sm"
                         value={dal}
                         onChange={(e) => setDal(e.target.value)}
@@ -119,6 +122,7 @@ export default function ArabuluculukSekmesi() {
                 <div>
                     <label className="text-xs text-[var(--text-2)] mb-1 block">Anlaşmazlık Konusu</label>
                     <textarea
+                        data-tur="arabuluculuk-anlasmazlik"
                         className="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm text-white h-28 resize-none focus:outline-none focus:border-[var(--blue)]"
                         placeholder="Anlaşmazlık konusunu, talep edilen tutarı ve arka planı açıklayın..."
                         value={anlasmazlik}
@@ -131,13 +135,15 @@ export default function ArabuluculukSekmesi() {
                 )}
 
                 <button
+                    data-tur="arabuluculuk-gonder"
                     onClick={gonder}
                     disabled={yukleniyor}
-                    className="bg-[var(--blue)] hover:bg-[var(--blue-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2 rounded text-sm font-medium transition-colors"
+                    className="btn-primary"
+                    style={{ padding: "0.7rem 1.6rem", fontSize: "0.95rem" }}
                 >
                     {yukleniyor
                         ? jobState.adimlar.at(-1) ?? "İşleniyor..."
-                        : "Arabuluculuk Dossieri Oluştur"}
+                        : <><Ikon name="ai" size={16} /> Arabuluculuk Belgelerini Oluştur</>}
                 </button>
             </div>
 

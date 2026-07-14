@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE, useAuth } from "./AuthContext";
 import { useToast } from "./Toast";
+import { Ikon } from "./icons";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 
@@ -203,27 +204,26 @@ export default function PolitikaSekmesi() {
         <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
 
             {/* Alt Sekme Tab Bar */}
-            <div className="flex gap-2 mb-4 border-b pb-2">
-                <button
-                    onClick={() => setAltSekme("politika")}
-                    className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
-                        altSekme === "politika"
-                            ? "bg-[var(--blue)] text-white"
-                            : "text-[var(--text-muted)] hover:text-[var(--text-2)]"
-                    }`}
-                >
-                    Büro Politikaları
-                </button>
-                <button
-                    onClick={() => setAltSekme("buro")}
-                    className={`px-3 py-1 rounded-t text-sm font-medium transition-colors ${
-                        altSekme === "buro"
-                            ? "bg-[var(--blue)] text-white"
-                            : "text-[var(--text-muted)] hover:text-[var(--text-2)]"
-                    }`}
-                >
-                    Büro Kimliği
-                </button>
+            <div style={{ display: "flex", gap: "0.25rem", borderBottom: "1px solid var(--border)", marginBottom: "1rem" }}>
+                {([["politika", "Büro Politikaları"], ["buro", "Büro Kimliği"]] as const).map(([id, label]) => (
+                    <button
+                        key={id}
+                        onClick={() => setAltSekme(id)}
+                        style={{
+                            padding: "0.5rem 1rem",
+                            fontSize: "0.85rem",
+                            fontWeight: 600,
+                            background: "transparent",
+                            border: "none",
+                            borderBottom: altSekme === id ? "2px solid var(--gold)" : "2px solid transparent",
+                            color: altSekme === id ? "var(--gold)" : "var(--muted)",
+                            cursor: "pointer",
+                            transition: "color 0.15s, border-color 0.15s",
+                        }}
+                    >
+                        {label}
+                    </button>
+                ))}
             </div>
 
             {altSekme === "politika" && (<>
@@ -258,7 +258,10 @@ export default function PolitikaSekmesi() {
                             color: formAcik ? "var(--gold)" : "var(--muted)", cursor: "pointer",
                         }}
                     >
-                        {formAcik ? "✕ İptal" : "+ Kural Ekle"}
+                        {formAcik
+                            ? <><Ikon name="x" size={13} /> İptal</>
+                            : "+ Kural Ekle"
+                        }
                     </button>
                 </div>
 
@@ -323,7 +326,7 @@ export default function PolitikaSekmesi() {
                     <p style={{ padding: "1rem", fontSize: "0.82rem", color: "var(--muted)", textAlign: "center" }}>Yükleniyor…</p>
                 ) : politikalar.length === 0 ? (
                     <div style={{ padding: "2rem", textAlign: "center" }}>
-                        <p style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>🏛</p>
+                        <div style={{ marginBottom: "0.5rem", display: "flex", justifyContent: "center", color: "var(--muted)" }}><Ikon name="terazi" size={24} /></div>
                         <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>Henüz politika tanımlanmadı.</p>
                         <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: "0.25rem" }}>
                             "+ Kural Ekle" ile büronuzun kırmızı çizgilerini belirleyin.
@@ -439,8 +442,8 @@ export default function PolitikaSekmesi() {
                                     borderBottom: idx < denetimSonuclari.length - 1 ? "1px solid var(--border-subtle)" : "none",
                                     background: !s.uyum ? `${onemStil.bg}` : "transparent",
                                 }}>
-                                    <span style={{ fontSize: "0.9rem", flexShrink: 0, marginTop: "0.05rem" }}>
-                                        {s.uyum ? "✓" : "✕"}
+                                    <span style={{ fontSize: "0.9rem", flexShrink: 0, marginTop: "0.05rem", display: "inline-flex", alignItems: "center" }}>
+                                        {s.uyum ? <Ikon name="check" size={14} /> : <Ikon name="x" size={14} />}
                                     </span>
                                     <div style={{ flex: 1 }}>
                                         <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", marginBottom: "0.15rem" }}>
@@ -506,7 +509,7 @@ export default function PolitikaSekmesi() {
                             {buroYukleniyor ? "Kaydediliyor..." : "Profili Kaydet"}
                         </button>
                         {buroBasarili && (
-                            <span className="text-[var(--success)] text-sm">✓ Profil kaydedildi.</span>
+                            <span className="text-[var(--success)] text-sm inline-flex items-center gap-1"><Ikon name="check" size={13} /> Profil kaydedildi.</span>
                         )}
                     </div>
                 </div>

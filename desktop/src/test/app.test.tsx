@@ -6,7 +6,7 @@
  *   - Dashboard                 (ağır bağımlılıkları engeller)
  *   - LoginPage                 (ağır bağımlılıkları engeller)
  */
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import App from "../App";
 
 // ── Tauri plugin-store mock ───────────────────────────────────────────────────

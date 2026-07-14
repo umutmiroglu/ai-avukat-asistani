@@ -6,6 +6,7 @@
  */
 import { useState, useEffect } from "react";
 import { useAuth, API_BASE } from "./AuthContext";
+import { Ikon } from "./icons";
 
 interface RiskItem {
     id: number;
@@ -128,8 +129,8 @@ export default function RiskTablosu({ davaId, belgeId, belgeAdi, onKapat }: Prop
                     <span style={{ fontSize: "0.78rem", color: "var(--gold)", letterSpacing: "0.06em", textTransform: "uppercase" }}>
                         Risk Analizi
                     </span>
-                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem" }}>
-                        📄 {belgeAdi}
+                    <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: "0.1rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                        <Ikon name="belge" size={13} /> {belgeAdi}
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
