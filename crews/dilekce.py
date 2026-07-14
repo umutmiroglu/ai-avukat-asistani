@@ -38,7 +38,7 @@ def atif_haritasi_cikar(metin: str) -> dict:
             harita[etiket] = cumle
     return harita
 from crewai import Agent, Crew, Process, Task
-from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, ARAC_GUVENLIK_KURALI
 # llm_yazim: araçsız yazım görevleri için güçlü model (hibrit strateji).
 # Mevzuat araması emsal gibi Python'da ÖNCEDEN yapılır; agent araç çağırmaz.
 from crews.llms import llm_yazim
@@ -346,6 +346,61 @@ def _mevzuat_onceden_ara(
     return "\n\n".join(parcalar)[:12000], len(parcalar)
 
 
+# Zorunlu arabuluculuk dava şartı olan dallar (7036 md.3, TTK 5/A, 6502 md.73/A)
+_ARABULUCULUK_SART_DALLAR = frozenset({"is_hukuku", "ticaret", "tuketici"})
+
+
+def _sonraki_adimlar_olustur(dal: str, nihai_karar: str) -> str:
+    """
+    Dossier'in sonuna eklenen 'SONRAKİ ADIMLAR' karar agacini Python uretir
+    (deterministik). claude-for-legal kalibi: AI karari vermez, secenekleri
+    isler — avukat secer. Secenekler Jussi'nin kendi modullerine baglanir.
+    """
+    from crews.nihai import _risk_tieri_cikar
+    risk = _risk_tieri_cikar(nihai_karar)
+
+    if risk["tier"] == "RED":
+        risk_notu = (f"Konsey tahmini: RED (%{risk['yuzde']} kazanma ihtimali) — "
+                     "dava yolu riskli görünüyor; uzlaşma seçeneklerini öne almaya değer.")
+    elif risk["tier"] == "GREEN":
+        risk_notu = (f"Konsey tahmini: GREEN (%{risk['yuzde']} kazanma ihtimali) — "
+                     "dava yolu güçlü görünüyor.")
+    elif risk["tier"] == "YELLOW":
+        risk_notu = (f"Konsey tahmini: YELLOW (%{risk['yuzde']} kazanma ihtimali) — "
+                     "sonuç delil ve usul yönetimine bağlı.")
+    else:
+        risk_notu = "Konsey risk tieri bu dosyada tespit edilemedi."
+
+    if dal in _ARABULUCULUK_SART_DALLAR:
+        arb = ("**Arabuluculuk başvurusu yapın** — bu dava türünde arabuluculuk DAVA "
+               "ŞARTIDIR; başvuru olmadan açılan dava usulden reddedilir. Jussi'nin "
+               "Arabuluculuk modülü başvuru formu + BATNA stratejisi üretir.")
+    else:
+        arb = ("**Uzlaşma seçeneklerini değerlendirin** — Arabuluculuk modülü başvuru "
+               "formu ve müzakere stratejisi üretir; Arabuluculuk Koçu BATNA/ZOPA hesaplar.")
+
+    satirlar = [
+        "## BÖLÜM 5 — SONRAKİ ADIMLAR",
+        "",
+        f"_{risk_notu}_",
+        "",
+        "Karar sizindir — aşağıdakiler tavsiye değil, işlenmiş seçeneklerdir:",
+        "",
+        "1. **Dilekçeyi mahkemeye hazırlayın** — Bölüm 0'daki işaretli atıfları "
+        "doğrulayın, Dilekçe Stüdyosu'nda düzenleyin, PDF/Word/UDF indirin.",
+        f"2. {arb}",
+        "3. **Argümanları sınayın** — Simülatör modülü karşı taraf itirazlarını üretir; "
+        "zayıf noktaları duruşmadan önce görün.",
+        "4. **İkinci görüş alın** — Kazanma Analizi modülü bağımsız olasılık tahmini verir; "
+        "bu dosyadaki konsey tahminiyle karşılaştırın.",
+        "5. **Eksikleri kapatın** — Bölüm 1'deki riskli noktalar için ek delil toplayın, "
+        "formu güncelleyip dosyayı yeniden çalıştırın.",
+        "",
+        "Bir seçeneği uygulamadan önce belge bir avukat tarafından incelenmelidir.",
+    ]
+    return "\n".join(satirlar)
+
+
 def _avukat_notu_olustur(
     govde: str, mevzuat_alinti_sayisi: int, emsal_karar_sayisi: int
 ) -> str:
@@ -468,6 +523,7 @@ def calistir(
                 Sana verilen MEVZUAT ALINTILARI'ndaki madde metinlerini kullanır,
                 bellekten madde metni üretmezsin.
                 Hukuki çıkarımların emin olmadıklarına [DOGRULA] etiketi koyarsun.
+                {ARAC_GUVENLIK_KURALI}
             """),
             verbose=True,
             allow_delegation=False,
@@ -687,6 +743,9 @@ def calistir(
 
         # BÖLÜM 4 dogrudan eklenir — LLM dokunmamis, gercek Bedesten verisi
         parcalar.append(emsal_bolumu)
+
+        # BÖLÜM 5 — Sonraki Adimlar: Python uretir, dal + risk-tier duyarli
+        parcalar.append(_sonraki_adimlar_olustur(dal, nihai_karar))
 
         govde = "\n\n".join(parcalar)
         # BÖLÜM 0 — İnceleyen Avukat Notu: Python uretir, en usta eklenir

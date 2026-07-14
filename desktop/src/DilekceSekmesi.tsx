@@ -31,10 +31,11 @@ const ALANLAR = [
 type Alan = (typeof ALANLAR)[number]["key"];
 
 const SONUC_SEKMELER: { key: keyof Bolumler; label: string }[] = [
-    { key: "analiz",   label: "Hukuki Analiz"   },
-    { key: "dilekce",  label: "Dilekçe Taslağı" },
-    { key: "strateji", label: "Strateji"         },
-    { key: "emsal",    label: "Emsal Kararlar"   },
+    { key: "analiz",          label: "Hukuki Analiz"   },
+    { key: "dilekce",         label: "Dilekçe Taslağı" },
+    { key: "strateji",        label: "Strateji"         },
+    { key: "emsal",           label: "Emsal Kararlar"   },
+    { key: "sonraki_adimlar", label: "Sonraki Adımlar" },
 ];
 
 // ── Tipler ───────────────────────────────────────────────────────────────────
@@ -44,7 +45,8 @@ interface Bolumler {
     dilekce:     string;
     strateji:    string;
     emsal:       string;
-    avukat_notu?: string;   // BÖLÜM 0 — kaynak durumu + doğrulama işaretleri (Python üretir)
+    avukat_notu?: string;      // BÖLÜM 0 — kaynak durumu + doğrulama işaretleri (Python üretir)
+    sonraki_adimlar?: string;  // BÖLÜM 5 — karar ağacı: avukat seçer, AI seçmez (Python üretir)
     risk_tieri?: { tier: string; yuzde: number } | null;
 }
 
@@ -115,6 +117,7 @@ const DILEKCE_ACIKLAMALAR: Record<string, string> = {
     dilekce:  "Yapay zeka tarafından üretilen dilekçe taslağı — düzenleyin, kopyalayın veya indirin",
     strateji: "Dava yönetimi, delil stratejisi ve alternatif çözüm önerileri",
     emsal:    "Harvey atıf haritası ile ilgili Yargıtay kararları ve içtihat",
+    sonraki_adimlar: "Dosya sonrası seçenekler — arabuluculuk, simülasyon, ikinci görüş",
 };
 
 export default function DilekceSekmesi() {

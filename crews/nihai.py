@@ -9,7 +9,7 @@ import time
 import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
-from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci, ARAC_GUVENLIK_KURALI
 # llm_yazim (DeepSeek): Anti-Hakim araçsız çalışır — heterojen jüri
 # (llm_analiz Llama ailesi iken denetimin farklı aileden gelmesi şart).
 from crews.llms import llm_analiz, llm_yazim
@@ -70,12 +70,13 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
                 Kanun metni icin MevzuatAramaAraci, emsal Yargitay/UYAP kararlari
                 icin search_bedesten_unified veya search_emsal_detailed_decisions kullan.
             """),
-            backstory=dedent("""\
+            backstory=dedent(f"""\
                 Turk yargisinin en ust kademesinde 25 yil gorev yapmis,
                 emsal olusturan kararlariyla tanınan bir bas hakimsin.
                 Kararlarin hem hukuka hem hakkaniyete uygun olmasini saglarsin.
                 Bellekten kaynak uretmezsin; mevzuat ve Yargitay emsal araclari
                 kullanarak buldugun kaynaklari dogrudan alintilarsın.
+                {ARAC_GUVENLIK_KURALI}
             """),
             verbose=True,
             allow_delegation=False,
@@ -92,13 +93,14 @@ def calistir(ilk_karar: str, inceleme_gerekce: str = "", yargi_araclar: list | N
                 Taslaktaki gerekce, kanun maddeleri ve emsal atiflarini
                 sorgula; ic tutarsizlik ve alternatif yorum ara.
             """),
-            backstory=dedent("""\
+            backstory=dedent(f"""\
                 Hukuki hatalarin onune gecmek icin gorevlendirilmis bagimsiz
                 bir denetim hakimsin. Karari savunmak degil, zayif yonlerini
                 ortaya cikarmak senin gorevın. Itirazin gucluyse karar revize edilir.
                 Taslakta atif yapilan kaynaklarin olaya uygunlugunu elestirel
                 degerlendirirsin; kendi bellekten yeni kaynak uydurmaz,
                 emin olmadigin atiflara [DOGRULA] koyarsun.
+                {ARAC_GUVENLIK_KURALI}
             """),
             verbose=True,
             allow_delegation=False,

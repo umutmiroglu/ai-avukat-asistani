@@ -8,7 +8,7 @@ import time
 import re as _re
 from textwrap import dedent
 from crewai import Agent, Crew, Process, Task
-from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci
+from crews.common import bekle as _bekle, yargi_mcp_baglanti as _yargi_mcp_baglanti, konsey_yayinci, ARAC_GUVENLIK_KURALI
 from crews.llms import llm_analiz
 from crews.tools import MevzuatAramaAraci, sanitize_mcp_tools
 
@@ -85,6 +85,7 @@ def calistir(
                 Kararlarinda delil ustunlugu ilkesini ve hakkaniyet dengesini gozetirsin.
                 Bellekten kanun maddeleri veya emsal uretmezsin; araclari kullanarak
                 buldugun mevzuati ve Yargitay kararlarini dogrudan alintilarsın.
+                {ARAC_GUVENLIK_KURALI}
             """),
             verbose=True,
             allow_delegation=False,
@@ -100,11 +101,12 @@ def calistir(
                 Kanun metni icin MevzuatAramaAraci, emsal Yargitay/UYAP kararlari
                 icin search_bedesten_unified veya search_emsal_detailed_decisions kullan.
             """),
-            backstory=dedent("""\
+            backstory=dedent(f"""\
                 Tuketici ve davaci haklari alaninda uzmanlasmis, 12 yillik
                 deneyimli bir avukatsin. Delilleri sistematik sunar,
                 kanun maddelerini ve emsal Yargitay kararlarini davaci lehine
                 yorumlarsın. Bellekten hukuki kaynak uretmezsin; araclari kullan.
+                {ARAC_GUVENLIK_KURALI}
             """),
             verbose=True,
             allow_delegation=False,
@@ -120,11 +122,12 @@ def calistir(
                 Kanun metni icin MevzuatAramaAraci, emsal Yargitay/UYAP kararlari
                 icin search_bedesten_unified veya search_emsal_detailed_decisions kullan.
             """),
-            backstory=dedent("""\
+            backstory=dedent(f"""\
                 Kurumsal ve ticari hukukta uzmanlasmis, agresif bir savunma
                 avukatisın. Ispat yuku eksikliklerini bulur, alternatif
                 hukuki yorumlar uretirsin. Bellekten hukuki kaynak uretmezsin;
                 emsal kararlari araclari kullanarak bulursun.
+                {ARAC_GUVENLIK_KURALI}
             """),
             verbose=True,
             allow_delegation=False,

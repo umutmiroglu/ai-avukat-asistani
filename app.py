@@ -294,9 +294,11 @@ def _bolumler_ayir(dossier: str) -> dict:
     Dossier stringini bölümlere ayırır (BÖLÜM 0 avukat notu + 4 içerik bölümü).
     Bölüm başlıkları: '## BÖLÜM N — ' ile başlar.
     """
-    bolumler = {"analiz": "", "dilekce": "", "strateji": "", "emsal": "", "avukat_notu": ""}
+    bolumler = {"analiz": "", "dilekce": "", "strateji": "", "emsal": "",
+                "avukat_notu": "", "sonraki_adimlar": ""}
     eslesme = {
-        "AVUKAT NOTU": "avukat_notu",  # BÖLÜM 0 — İnceleyen Avukat Notu (Python üretir)
+        "AVUKAT NOTU": "avukat_notu",        # BÖLÜM 0 — Python üretir
+        "SONRAKİ": "sonraki_adimlar",        # BÖLÜM 5 — Python üretir
         "ANALİZ": "analiz",
         "DİLEKÇE": "dilekce",
         "STRATEJİ": "strateji",
