@@ -53,7 +53,7 @@ def test_golden_case(vaka):
 
     # (a) 4 bolum var
     bolumler = _bolumler_ayir(dossier)
-    assert set(bolumler.keys()) == {"analiz", "dilekce", "strateji", "emsal"}
+    assert {"analiz", "dilekce", "strateji", "emsal"} <= set(bolumler.keys())
     dolu_bolum_sayisi = sum(1 for metin in bolumler.values() if metin.strip())
     assert dolu_bolum_sayisi >= 3, (
         f"[{vaka['id']}] en az 3 bolum dolu olmali, dolu olanlar: "

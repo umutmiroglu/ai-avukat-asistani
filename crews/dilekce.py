@@ -238,7 +238,7 @@ def _sorgular_olustur(dava_metni: str, nihai_karar: str, dal: str = "") -> list[
 
 def _emsal_bolumu_olustur(
     dava_metni: str, nihai_karar: str, yargi_araclar: list, dal: str = ""
-) -> str:
+) -> tuple[str, int]:
     """
     Bedesten'den GERÇEK mahkeme kararlarini ceker, Python ile formatlar.
     LLM hic devreye girmez — sifir halusinasyon garantisi.
@@ -246,19 +246,19 @@ def _emsal_bolumu_olustur(
     Tum sorgularin sonuclari birlestirilir (ilk sonuc bulununca durmak yerine),
     dal'a uygun olmayan daireler elenir ve esasNo/kararNo bazinda tekillestirilir.
 
-    Dondurur: '## BÖLÜM 4 — EMSAL KARARLAR' ile baslayan hazir string.
+    Dondurur: ('## BÖLÜM 4 — EMSAL KARARLAR' ile baslayan string, karar_sayisi).
     """
     BASLIK = "## BÖLÜM 4 — EMSAL KARARLAR"
 
     if not yargi_araclar:
-        return f"{BASLIK}\n\nEmsal karar servisi bu oturumda bağlantı kuramadı."
+        return f"{BASLIK}\n\nEmsal karar servisi bu oturumda bağlantı kuramadı.", 0
 
     bedesten = next(
         (t for t in yargi_araclar if "bedesten" in t.name.lower()),
         None,
     )
     if bedesten is None:
-        return f"{BASLIK}\n\nEmsal karar arama aracı bu oturumda kullanılamadı."
+        return f"{BASLIK}\n\nEmsal karar arama aracı bu oturumda kullanılamadı.", 0
 
     sorgular = _sorgular_olustur(dava_metni, nihai_karar, dal)
     print(f"[Emsal] {len(sorgular)} sorgu deneniyor: {sorgular}")
@@ -293,7 +293,7 @@ def _emsal_bolumu_olustur(
             f"{BASLIK}\n\n"
             "Otomatik emsal araması sonuç vermedi.\n"
             "Sorgular: " + " | ".join(f'"{s[:60]}"' for s in sorgular)
-        )
+        ), 0
 
     kararlar = kararlar[:6]
 
@@ -313,16 +313,18 @@ def _emsal_bolumu_olustur(
     satirlar.append(
         f"Kaynak: Bedesten (adalet.gov.tr) — {len(kararlar)} karar listelendi."
     )
-    return "\n".join(satirlar)
+    return "\n".join(satirlar), len(kararlar)
 
 
 def _mevzuat_onceden_ara(
     mevzuat_araci, dava_metni: str, nihai_karar: str, dal: str = ""
-) -> str:
+) -> tuple[str, int]:
     """
     Mevzuat RAG aramasini Python'da ONCEDEN yapar (emsal bolumuyle ayni kalip).
     LLM'e hazir alinti bloku verilir; agent arac cagirmaz — boylelikle yazim
     gorevleri tool-calling gerektirmeyen guclu modelde (llm_yazim) kosabilir.
+
+    Dondurur: (alinti_metni, basarili_sorgu_sayisi) — sayi 0 ise DB'ye ulasilamadi.
     """
     sorgular = _sorgular_olustur(dava_metni, nihai_karar, dal)
     parcalar, gorulen = [], set()
@@ -336,8 +338,65 @@ def _mevzuat_onceden_ara(
             gorulen.add(sonuc)
             parcalar.append(f"### Sorgu: {sorgu[:80]}\n{sonuc[:4000]}")
     if not parcalar:
-        return "(Mevzuat veritabanına bu oturumda ulaşılamadı — madde numaralarında temkinli ol, emin olmadıklarına [DOGRULA] ekle.)"
-    return "\n\n".join(parcalar)[:12000]
+        return (
+            "(Mevzuat veritabanına bu oturumda ulaşılamadı — madde numaralarında "
+            "temkinli ol, HER maddeye [model bilgisi — DOĞRULA] etiketi ekle.)",
+            0,
+        )
+    return "\n\n".join(parcalar)[:12000], len(parcalar)
+
+
+def _avukat_notu_olustur(
+    govde: str, mevzuat_alinti_sayisi: int, emsal_karar_sayisi: int
+) -> str:
+    """
+    Dossier'in tepesine eklenen 'İnceleyen Avukat Notu' blokunu Python uretir
+    (deterministik — LLM'e birakilmaz). claude-for-legal 'reviewer note' kalibi:
+    kaynak durumu, isaret sayilari ve guvenmeden-once adimlari TEK blokta.
+    """
+    dogrula = len(re.findall(r"\[DOGRULA\]", govde, re.IGNORECASE))
+    model_bilgisi = len(re.findall(r"\[model bilgisi[^\]]*\]", govde, re.IGNORECASE))
+    mevzuat_db = len(re.findall(r"\[Mevzuat DB\]", govde, re.IGNORECASE))
+
+    kaynaklar = []
+    if mevzuat_alinti_sayisi > 0:
+        kaynaklar.append(f"Mevzuat DB ✓ ({mevzuat_alinti_sayisi} sorgu alıntısı — atıflar [Mevzuat DB] etiketli)")
+    else:
+        kaynaklar.append("Mevzuat DB ✗ — kanun maddeleri model bilgisinden yazıldı, TÜMÜ doğrulanmalı")
+    if emsal_karar_sayisi > 0:
+        kaynaklar.append(f"Bedesten ✓ ({emsal_karar_sayisi} gerçek karar — Bölüm 4 LLM üretimi değildir)")
+    else:
+        kaynaklar.append("Bedesten ✗ — emsal bulunamadı, Bölüm 4'te karar listesi yok")
+
+    isaretler = []
+    if dogrula:
+        isaretler.append(f"{dogrula} adet [DOGRULA]")
+    if model_bilgisi:
+        isaretler.append(f"{model_bilgisi} adet [model bilgisi — DOĞRULA]")
+    if mevzuat_db:
+        isaretler.append(f"{mevzuat_db} adet [Mevzuat DB]")
+    isaret_satiri = ", ".join(isaretler) if isaretler else "işaretli atıf yok"
+
+    once = []
+    if dogrula or model_bilgisi:
+        once.append("işaretli madde/çıkarımları birincil kaynaktan doğrulayın (önce [model bilgisi] etiketlileri)")
+    if emsal_karar_sayisi > 0:
+        once.append("Bölüm 4'teki esas/karar numaralarını Bedesten'de açıp içeriğin davaya uygunluğunu kontrol edin")
+    if mevzuat_alinti_sayisi == 0:
+        once.append("mevzuat veritabanına ulaşılamadığı için TÜM kanun maddelerini kontrol edin")
+    once.append("mahkemeye sunulmadan önce belge bir avukat tarafından incelenmelidir")
+
+    satirlar = [
+        "## BÖLÜM 0 — İNCELEYEN AVUKAT NOTU",
+        "",
+        "- **Kaynaklar:** " + " | ".join(kaynaklar),
+        "- **İşaretler:** " + isaret_satiri,
+        "- **Etiket anahtarı:** [Mevzuat DB] = veritabanı alıntısına dayanır · "
+        "[model bilgisi — DOĞRULA] = modelin belleğinden, doğrulanmadı · "
+        "[DOGRULA] = emin olunmayan hukuki çıkarım",
+        "- **Güvenmeden önce:** " + "; ".join(once) + ".",
+    ]
+    return "\n".join(satirlar)
 
 
 def calistir(
@@ -372,10 +431,10 @@ def calistir(
         _mcp_sahip = False
 
     # BÖLÜM 4 Python tarafından üretilir — LLM'e bırakılmaz
-    emsal_bolumu = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar, dal)
+    emsal_bolumu, emsal_sayisi = _emsal_bolumu_olustur(dava_metni, nihai_karar, yargi_araclar, dal)
 
     # Mevzuat da Python'da önceden aranır — agent araçsız çalışır (llm_yazim)
-    mevzuat_alintilari = _mevzuat_onceden_ara(mevzuat_araci, dava_metni, nihai_karar, dal)
+    mevzuat_alintilari, mevzuat_sayisi = _mevzuat_onceden_ara(mevzuat_araci, dava_metni, nihai_karar, dal)
 
     try:
         uzman = Agent(
@@ -389,8 +448,15 @@ def calistir(
                 - Kanun metnini kopyalama; madde numarasını ver, yorumunu yaz.
                 - Aynı cümleyi veya fikri iki kez yazma.
                 - Köşeli parantez [] bırakma; dava metnindeki gerçek ad/tarih/yer kullan.
+                  (KAYNAK ETİKETLERİ bu kuralın istisnasıdır — onlar kalır.)
                 - Her bölümü verilen başlıkla başlat, başka başlık ekleme.
                 - Emin olmadığın her hukuki çıkarıma [DOGRULA] ekle.
+                - KAYNAK ETİKETİ ZORUNLU: Bir kanun maddesine dayanan her
+                  cümlenin sonuna etiket koy. Madde sana verilen MEVZUAT
+                  ALINTILARI içinde geçiyorsa [Mevzuat DB]; geçmiyorsa
+                  belleğinden yazıyorsun demektir — [model bilgisi — DOĞRULA].
+                  Etiket kaynağı belirtir, güveni değil: ne kadar emin olursan
+                  ol, alıntıda yoksa DOĞRULA etiketi koy.
             """),
             backstory=dedent(f"""\
                 {_profil_prompt}
@@ -536,9 +602,12 @@ def calistir(
         )
 
         strateji_gorevi = Task(
-            description=dedent("""\
+            description=dedent(f"""\
                 Analiz raporundaki tespitleri kullanarak avukat için
                 somut bir dava stratejisi yaz.
+
+                MEVZUAT ALINTILARI (veritabanından — dayanaklarda bunlara dayan):
+                {mevzuat_alintilari}
 
                 Tam olarak şu başlıkla başla:
                 ## BÖLÜM 3 — DAVA STRATEJİSİ
@@ -619,7 +688,10 @@ def calistir(
         # BÖLÜM 4 dogrudan eklenir — LLM dokunmamis, gercek Bedesten verisi
         parcalar.append(emsal_bolumu)
 
-        return "\n\n".join(parcalar)
+        govde = "\n\n".join(parcalar)
+        # BÖLÜM 0 — İnceleyen Avukat Notu: Python uretir, en usta eklenir
+        avukat_notu = _avukat_notu_olustur(govde, mevzuat_sayisi, emsal_sayisi)
+        return avukat_notu + "\n\n" + govde
     finally:
         if _mcp_sahip and _mcp is not None:
             _mcp.stop()

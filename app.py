@@ -291,11 +291,12 @@ def _alanlari_birlestir(
 
 def _bolumler_ayir(dossier: str) -> dict:
     """
-    Dossier stringini 4 bölüme ayırır.
+    Dossier stringini bölümlere ayırır (BÖLÜM 0 avukat notu + 4 içerik bölümü).
     Bölüm başlıkları: '## BÖLÜM N — ' ile başlar.
     """
-    bolumler = {"analiz": "", "dilekce": "", "strateji": "", "emsal": ""}
+    bolumler = {"analiz": "", "dilekce": "", "strateji": "", "emsal": "", "avukat_notu": ""}
     eslesme = {
+        "AVUKAT NOTU": "avukat_notu",  # BÖLÜM 0 — İnceleyen Avukat Notu (Python üretir)
         "ANALİZ": "analiz",
         "DİLEKÇE": "dilekce",
         "STRATEJİ": "strateji",

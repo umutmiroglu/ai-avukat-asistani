@@ -44,6 +44,7 @@ interface Bolumler {
     dilekce:     string;
     strateji:    string;
     emsal:       string;
+    avukat_notu?: string;   // BÖLÜM 0 — kaynak durumu + doğrulama işaretleri (Python üretir)
     risk_tieri?: { tier: string; yuzde: number } | null;
 }
 
@@ -575,6 +576,31 @@ export default function DilekceSekmesi() {
 
     return (<>
         <div style={{ maxWidth: "900px", margin: "0 auto" }}>
+            {/* İnceleyen Avukat Notu — kaynak durumu ve doğrulama işaretleri */}
+            {bolumler?.avukat_notu && (
+                <div style={{
+                    border: "1px solid var(--border-gold)",
+                    borderLeft: "3px solid var(--gold)",
+                    borderRadius: "8px",
+                    padding: "0.85rem 1.1rem",
+                    marginBottom: "1.1rem",
+                    background: "var(--surface)",
+                    fontSize: "0.78rem",
+                    lineHeight: 1.7,
+                }}>
+                    <div style={{ color: "var(--gold)", fontWeight: 600, marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                        <Ikon name="warn" size={13} /> İnceleyen Avukat Notu
+                    </div>
+                    {bolumler.avukat_notu.split("\n")
+                        .filter(s => s.trim().startsWith("-"))
+                        .map((s, i) => (
+                            <div key={i} style={{ color: "var(--text)" }}>
+                                {s.replace(/\*\*/g, "").replace(/^\s*-\s*/, "• ")}
+                            </div>
+                        ))}
+                </div>
+            )}
+
             {/* Sonuç sekme başlıkları + stüdyo araçları */}
             <div style={{
                 display:      "flex",

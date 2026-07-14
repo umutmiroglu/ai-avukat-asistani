@@ -76,3 +76,45 @@ def test_dossier_to_docx_gecerli_bytes_doner():
 
     # Disclaimer var mı?
     assert any("yapay zeka" in p.lower() for p in paragraflar)
+
+
+# ---------------------------------------------------------------------------
+# BOLUM 0 — Inceleyen Avukat Notu (claude-for-legal reviewer-note kalibi)
+# ---------------------------------------------------------------------------
+
+def test_avukat_notu_kaynak_ve_isaret_sayilari():
+    from crews.dilekce import _avukat_notu_olustur
+    govde = (
+        "TBK md. 112 uyarinca sorumluluk dogar. [Mevzuat DB]\n"
+        "Zamanasimi 10 yildir. [model bilgisi - DOGRULA]\n"
+        "Bu cikarim kesin degildir. [DOGRULA]"
+    )
+    notu = _avukat_notu_olustur(govde, mevzuat_alinti_sayisi=2, emsal_karar_sayisi=3)
+    assert notu.startswith("## BÖLÜM 0 — İNCELEYEN AVUKAT NOTU")
+    assert "Mevzuat DB ✓ (2" in notu
+    assert "Bedesten ✓ (3" in notu
+    assert "[Mevzuat DB]" in notu
+    assert "1 adet [DOGRULA]" in notu
+
+
+def test_avukat_notu_kaynak_yokken_uyari():
+    from crews.dilekce import _avukat_notu_olustur
+    notu = _avukat_notu_olustur("duz metin", 0, 0)
+    assert "Mevzuat DB ✗" in notu
+    assert "Bedesten ✗" in notu
+    assert "avukat" in notu.lower()
+
+
+def test_bolumler_ayir_avukat_notunu_tanir():
+    from app import _bolumler_ayir
+    dossier = (
+        "## BÖLÜM 0 — İNCELEYEN AVUKAT NOTU\n- Kaynaklar: test\n\n"
+        "## BÖLÜM 1 — ANALİZ RAPORU\nanaliz metni\n\n"
+        "## BÖLÜM 2 — DİLEKÇE TASLAĞI\ndilekce metni\n\n"
+        "## BÖLÜM 3 — DAVA STRATEJİSİ\nstrateji metni\n\n"
+        "## BÖLÜM 4 — EMSAL KARARLAR\nemsal metni"
+    )
+    b = _bolumler_ayir(dossier)
+    assert "Kaynaklar: test" in b["avukat_notu"]
+    assert "analiz metni" in b["analiz"]
+    assert "emsal metni" in b["emsal"]
