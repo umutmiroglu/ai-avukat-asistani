@@ -118,7 +118,19 @@ def _dava_gec(dugumler: list, sonuclar: list, cevaplar: dict) -> dict:
                 "tamamlandi":   False,
             }
 
-        cevap = cevaplar[mevcut_id].lower()
+        raw = cevaplar[mevcut_id]
+        cevap = raw.strip().lower() if isinstance(raw, str) else ""
+        if cevap == "hayır":
+            cevap = "hayir"
+        if cevap not in ("evet", "hayir"):
+            # A missing or invalid fact cannot establish a negative answer.
+            return {
+                "gecilen_yol": gecilen,
+                "mevcut_dugum": dugum,
+                "sonuc": None,
+                "tamamlandi": False,
+                "hata": "invalid_answer",
+            }
         gecilen.append({"dugum_id": mevcut_id, "soru": dugum["soru"], "cevap": cevap})
 
         if cevap == "evet":
