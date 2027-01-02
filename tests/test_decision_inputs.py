@@ -1,6 +1,6 @@
 """Offline decision checks. Run with python -m unittest discover -s tests -p test_decision_inputs.py -v."""
 import unittest
-from moduller.computable_law.api_computable_law import _dava_gec
+from moduller.computable_law.decision import _dava_gec
 
 
 class DecisionInputs(unittest.TestCase):
