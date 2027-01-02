@@ -6,6 +6,8 @@ from pathlib import Path
 
 def route(revision, offline, setup, suite):
     tasks = []
+    if not revision or revision.strip().lower() in {"", "unknown"}:
+        tasks.append("implementer: identify the tested revision and rerun checks")
     if offline != "success":
         tasks.append("implementer: reproduce offline failure")
     if setup != "success":
