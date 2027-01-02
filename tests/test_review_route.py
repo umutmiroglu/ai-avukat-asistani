@@ -19,3 +19,11 @@ class Routing(unittest.TestCase):
         result = route("abc123", "success", "failure", "skipped")
         self.assertEqual(len(result["actions"]), 1)
         self.assertIn("environment owner", result["actions"][0])
+
+    def test_success_without_revision_is_blocked(self):
+        for revision in (None, "", " ", "unknown", " UNKNOWN "):
+            with self.subTest(revision=revision):
+                result = route(revision, "success", "success", "success")
+                self.assertEqual(result["technical_status"], "blocked")
+                self.assertIn("revision", result["actions"][0])
+                self.assertFalse(result["release_approved"])
