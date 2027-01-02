@@ -7,7 +7,25 @@ on:
     branches: [main]
 
 jobs:
+  decision-inputs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -S tools/check_decisions.py --offline
+
+      - run: python -S -m unittest discover -s tests -p test_review_route.py -v
+
   pytest:
+    outputs:
+      setup: ${{ steps.install.outcome == 'success' && steps.chroma.outcome || steps.install.outcome }}
+      suite: ${{ steps.suite.outcome }}
     runs-on: ubuntu-latest
     env:
       OPENAI_API_KEY: "NA"
@@ -26,10 +44,30 @@ jobs:
         run: pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
       - name: Bagimliliklar
+        id: install
         run: pip install --no-cache-dir -r requirements.txt
 
       - name: ChromaDB versiyon kilidi
+        id: chroma
         run: pip install "chromadb>=1.3.5,<2.0.0"
 
       - name: Testler
+        id: suite
         run: pytest tests/ -v --tb=short
+
+  handoff:
+    if: always()
+    needs: [decision-inputs, pytest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Route review by evidence
+        env:
+          OFFLINE: ${{ needs.decision-inputs.result }}
+          SETUP: ${{ needs.pytest.outputs.setup }}
+          SUITE: ${{ needs.pytest.outputs.suite }}
+        run: python3 -S tools/review_route.py
